@@ -216,7 +216,7 @@ The depth of a provision is how many references a reader must follow from it, on
 
 ## Publishing
 
-Each run of one jurisdiction is published as one release of this repository, with the three files as its assets under the names above. The website reads the latest release, and earlier releases stay, so every earlier run can still be read with its findings and reviews. The release job and its tag names are written with the first real run.
+Each run of one jurisdiction is published as one release of this repository, with the three files as its assets under the names above. Its tag is `<jurisdiction>-<date>-<run>`: the `jurisdiction` and the `run.date` of `audit-summary.json`, and the number of the workflow run that made it, such as `ES-2027-01-04-12`. The tag is on the commit the run audited, `run.audit_commit`. The website reads, for each jurisdiction, the newest release whose tag starts with the jurisdiction and a hyphen. Earlier releases stay, so every earlier run can still be read with its findings and reviews. `.github/workflows/publish.yml` makes the releases, as the [README](../README.md#publishing-a-run) explains, and publishes nothing for a run that read no norm.
 
 ## Choices this contract makes
 

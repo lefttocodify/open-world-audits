@@ -1,0 +1,17 @@
+# What .github/workflows/publish.yml runs and publishes. Each week, and when
+# texts-pin.toml or this file changes on main, it runs the audit of each
+# country listed here over the mirror commit that texts-pin.toml names, and
+# publishes the three files of each run as a release of this repository.
+# tools/audit/publish.py reads this file.
+
+# The evidence store, which serves each raw copy at <address><raw_sha256>.
+evidence_address = "https://evidence.lefttocodify.com/sha256/"
+
+# The countries to run and publish, each with a Countries/<country>/audit.toml.
+# None until the evidence store serves the raw copies of the mirror commit that
+# texts-pin.toml names, and that commit holds the country's norm entries: then
+# list it here, as in ["ES"].
+countries = []
+
+# How many jobs share the kernel's check of one country's proofs.
+proof_shards = 8

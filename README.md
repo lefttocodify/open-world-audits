@@ -18,7 +18,7 @@ Each country goes through three stages:
 2. **Check.** The shared check functions run over the whole country as compiled Lean, and list the candidates. This is evaluation, not proof.
 3. **Prove.** For each candidate, a generated theorem restates it over only the norms involved, and Lean's kernel checks it. Each proof is small, so a run can split by norm across many jobs.
 
-The run then writes three files, published together as a release of this repository: `audit-summary.json`, `faults.jsonl` and `complexity.json`. The website reads the latest release and builds a country's statute health tab from them. [`schemas/README.md`](schemas/README.md) explains every field.
+The run then writes three files, published together as a release of this repository: `audit-summary.json`, `faults.jsonl` and `complexity.json`. The website reads each country's latest release and builds the country's statute health tab from it. [`schemas/README.md`](schemas/README.md) explains every field.
 
 ## What it checks at launch
 
@@ -66,6 +66,19 @@ For the invented collection, ZZ, the files a run generates under `Countries/ZZ/`
 
 Reviews of findings are recorded in `reviews/<country>.jsonl`, one line per reviewed finding: its `id`, its `state`, `confirmed` or `withdrawn`, and its `review` as contract 4 gives it. A run gives each finding the review recorded against its id, and reports any review whose finding it no longer makes.
 
+## Publishing a run
+
+[`.github/workflows/publish.yml`](.github/workflows/publish.yml) runs the audit of each country that [`publish.toml`](publish.toml) lists, over the mirror commit that `texts-pin.toml` names, and publishes the three files of each run as a release of this repository. It runs each Monday, whenever `texts-pin.toml` or `publish.toml` changes on `main`, and by hand.
+
+- The first job reads `publish.toml` and `texts-pin.toml` with [`tools/audit/publish.py`](tools/audit/publish.py).
+- For each country, one job checks out the manifest of the pinned mirror, takes each raw copy from the evidence store at the address `publish.toml` gives, parses and checks the collection, and validates the three files.
+- Then `proof_shards` jobs share the country's proofs, each with `--step prove --shard i/n`.
+- Once every job has passed, the last job creates the release `<jurisdiction>-<date>-<run>`, such as `ES-2027-01-04-12`: the jurisdiction and the date of `audit-summary.json`, and the number of the workflow run. Its tag is on the commit the run audited, and its assets are the three files. It publishes only from `main`, nothing for a run that read no norm, and nothing for a run already published.
+
+Until the evidence store exists, the workflow is harmless: `publish.toml` lists no country, so the first job finds nothing to run and the run ends there. A country listed before the store serves its raw copies reads no norm, so its run publishes nothing either.
+
+To switch it on for Spain, once the mirror commit that `texts-pin.toml` names holds Spain's norm entries and the evidence store serves their raw copies, set `countries = ["ES"]` in `publish.toml`, and change `evidence_address` if the store has another address. Merging that change starts the first run.
+
 ## What Spain's data supports
 
 [`tools/parser/es_boe.py`](tools/parser/es_boe.py) reads the raw copies of the Agencia Estatal Boletín Oficial del Estado: each is the answer of its open data API for one norm of its collection of consolidated legislation, in XML, byte for byte. Some of what the checks need, the publisher gives as data; the rest the adapter reads from the text. The table says which is which for each check, and how the adapter did on the fixture's ten norms and on a wider sample of 68 norms of the collection, the fixture's among them, which the repository does not keep. Each candidate was read against the texts it names.
@@ -102,7 +115,7 @@ Spain only: the whole of the Spanish official gazette's collection of consolidat
 
 ## Where it stands
 
-This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with an example that the run of the invented collection writes. The run of Spain's whole collection waits for the evidence store.
+This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with an example that the run of the invented collection writes. The run of Spain's whole collection waits for the evidence store, and so does the workflow that publishes each run as a release: `publish.toml` lists no country until then.
 
 ## Build and check
 
@@ -127,7 +140,8 @@ Countries/       one library per country: its audit.toml, its executable, and th
 fixtures/        raw copies and norm entries that a run can read without the mirror: ZZ is invented, ES is Spain's
 schemas/         contract 4: the files an audit run publishes, with an example the invented run writes
 texts-pin.toml   the commit of the text mirror that an audit reads
-tools/audit/     the run: reading the mirror, gathering raw copies, and the four steps
+publish.toml     the countries the scheduled workflow runs and publishes, and where it takes raw copies from
+tools/audit/     the run: reading the mirror, gathering raw copies, the four steps, and publishing a run
 tools/ci/        the helpers CI runs: the test, replay and end-to-end runner, the Lean installer
 tools/lint/      the style kit's checks of Lean files and commit messages
 tools/parser/    the parser: one adapter per publisher format, and the Lean data files it writes

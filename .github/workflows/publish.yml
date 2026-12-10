@@ -1,0 +1,199 @@
+# Runs the audit of each country that publish.toml lists, over the mirror
+# commit that texts-pin.toml names, and publishes the three files of each run
+# as a release. It runs each week, when texts-pin.toml or publish.toml changes
+# on main, and by hand. publish.toml lists no country until the evidence store
+# serves the raw copies, so until then only the first job runs, and nothing is
+# published. tools/audit/publish.py holds the logic of the first and last jobs.
+name: Publish
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - texts-pin.toml
+      - publish.toml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      countries: ${{ steps.plan.outputs.countries }}
+      shards: ${{ steps.plan.outputs.shards }}
+      evidence_address: ${{ steps.plan.outputs.evidence_address }}
+      texts_repo: ${{ steps.plan.outputs.texts_repo }}
+      texts_commit: ${{ steps.plan.outputs.texts_commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          enable-cache: false
+      - name: Read what to run from publish.toml and texts-pin.toml
+        id: plan
+        run: uv run --python 3.12 --no-project python tools/audit/publish.py plan
+
+  # Parsing and checking need the whole collection, so one job does both for
+  # each country, and keeps what the proofs and the release need.
+  audit:
+    needs: plan
+    if: needs.plan.outputs.countries != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        country: ${{ fromJSON(needs.plan.outputs.countries) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The run reads the norm entries through the manifest alone, and each
+      # raw copy from the evidence store.
+      - name: Check out the manifest of the pinned text mirror
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.plan.outputs.texts_repo }}
+          ref: ${{ needs.plan.outputs.texts_commit }}
+          path: texts
+          sparse-checkout: |
+            manifest.json
+            manifest
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          enable-cache: false
+      - name: Install elan and the pinned Lean toolchain
+        run: uv run --python 3.12 --no-project python tools/ci/install_elan.py
+      - name: Parse the collection
+        env:
+          COUNTRY: ${{ matrix.country }}
+          EVIDENCE_ADDRESS: ${{ needs.plan.outputs.evidence_address }}
+        run: >-
+          uv run --python 3.12 --no-project python tools/audit/run_audit.py "$COUNTRY"
+          --texts texts --evidence-address "$EVIDENCE_ADDRESS" --out "out/$COUNTRY" --step parse
+      - name: Check the collection
+        env:
+          COUNTRY: ${{ matrix.country }}
+        run: >-
+          uv run --python 3.12 --no-project python tools/audit/run_audit.py "$COUNTRY"
+          --out "out/$COUNTRY" --step check
+      # check-jsonschema 0.40.0, pinned by commit as the lint hooks pin it.
+      - name: Validate the three files
+        env:
+          COUNTRY: ${{ matrix.country }}
+          CHECK_JSONSCHEMA: check-jsonschema@git+https://github.com/python-jsonschema/check-jsonschema@5cd68003238a7d47422b94d96a5fa492667cc92c
+        run: >-
+          uv run --python 3.12 --no-project --with "$CHECK_JSONSCHEMA"
+          python tools/audit/run_audit.py "$COUNTRY" --out "out/$COUNTRY" --step validate
+      - name: Keep the generated Lean files for the proofs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lean-${{ matrix.country }}
+          path: |
+            Countries/${{ matrix.country }}/Collection.lean
+            Countries/${{ matrix.country }}/Norms
+            Countries/${{ matrix.country }}/Findings
+          if-no-files-found: error
+          retention-days: 7
+      - name: Keep the three files for the release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: files-${{ matrix.country }}
+          path: out/${{ matrix.country }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # The kernel checks the files of theorems in shares, each in its own job.
+  prove:
+    needs: [plan, audit]
+    if: needs.plan.outputs.countries != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        country: ${{ fromJSON(needs.plan.outputs.countries) }}
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          enable-cache: false
+      - name: Install elan and the pinned Lean toolchain
+        run: uv run --python 3.12 --no-project python tools/ci/install_elan.py
+      # The checkout holds the files the country's fixture generates; the
+      # run's own take their place.
+      - name: Remove the generated files of the fixture
+        env:
+          COUNTRY: ${{ matrix.country }}
+        run: rm -rf "Countries/$COUNTRY/Collection.lean" "Countries/$COUNTRY/Norms" "Countries/$COUNTRY/Findings"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lean-${{ matrix.country }}
+          path: Countries/${{ matrix.country }}
+      - name: Prove this share of the findings
+        env:
+          COUNTRY: ${{ matrix.country }}
+          SHARD: ${{ matrix.shard }}
+        run: >-
+          uv run --python 3.12 --no-project python tools/audit/run_audit.py "$COUNTRY"
+          --out "out/$COUNTRY" --step prove --shard "$SHARD"
+
+  # Only from main, and only once every job before it has passed.
+  release:
+    needs: [plan, audit, prove]
+    if: needs.plan.outputs.countries != '[]' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # to create the release and its tag
+    strategy:
+      fail-fast: false
+      matrix:
+        country: ${{ fromJSON(needs.plan.outputs.countries) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: files-${{ matrix.country }}
+          path: out/${{ matrix.country }}
+      - name: Publish the run as a release
+        env:
+          COUNTRY: ${{ matrix.country }}
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          uv run --python 3.12 --no-project python tools/audit/publish.py release "$COUNTRY"
+          "out/$COUNTRY" --repo "$GITHUB_REPOSITORY" --run "$GITHUB_RUN_NUMBER"
