@@ -255,16 +255,35 @@ class EndToEnd(unittest.TestCase):
 
 
 class CheckTree(unittest.TestCase):
-    def test_runs_end_to_end_where_there_is_the_audit_run(self) -> None:
+    def test_runs_the_trees_own_end_to_end_where_there_is_the_audit_run(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             write(root / "tools/a/tests/test_a.py")
             write(root / "lakefile.toml")
             write(root / checks.AUDIT)
-            with mock.patch.object(checks, "end_to_end", return_value=True) as end_to_end:
-                results = checks.check_tree(root, Recorder())
+            recorder = Recorder()
+            with mock.patch.object(checks, "end_to_end") as end_to_end:
+                results = checks.check_tree(root, recorder)
             self.assertEqual(set(results), {"lint", "tests", "build", "end to end"})
-            end_to_end.assert_called_once()
+            self.assertTrue(all(results.values()))
+            own = (sys.executable, str(checks.CHECKS), "e2e")
+            self.assertEqual(recorder.calls[-1], (own, root))
+            end_to_end.assert_not_called()
+
+    def test_a_failing_end_to_end_of_the_tree_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write(root / "tools/a/tests/test_a.py")
+            write(root / "lakefile.toml")
+            write(root / checks.AUDIT)
+            own = (sys.executable, str(checks.CHECKS), "e2e")
+
+            def runner(command: Sequence[str], folder: Path) -> bool:
+                return tuple(command) != own
+
+            results = checks.check_tree(root, runner)
+            self.assertTrue(results["build"])
+            self.assertFalse(results["end to end"])
 
     def test_builds_only_where_there_is_a_lakefile(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
