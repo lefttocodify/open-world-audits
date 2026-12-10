@@ -1,0 +1,867 @@
+"""The adapter for the consolidated legislation of Spain's official gazette, the BOE.
+
+The Agencia Estatal Boletín Oficial del Estado publishes each norm of its collection of
+consolidated legislation through its open data API. A raw copy of a norm is the API's answer for
+it in XML, byte for byte: the document at
+https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/<norm>, where <norm> is the
+norm's id, such as BOE-A-2015-10565. It holds the norm's metadata, the publisher's analysis of
+its relations to other norms, and its text as blocks, each with every version the publisher
+keeps of it.
+
+The adapter takes the publisher's data as it is:
+
+- the relations, from the analysis of the norm's relations to earlier norms: CITA (code 330) as
+  cites; MODIFICA (270 to 272), SUSTITUYE (245) and AÑADE (407) as amends; DEROGA (210 to 217),
+  DEJA SIN EFECTO (230) and SUPRIME (235) as repeals; each kind of relation to a norm once, in
+  the publisher's order. Every other relation is left out.
+- the provisions: each block of the type precepto, in the publisher's order, with the block's id
+  as its anchor on the norm's page, and the versions of each in the order the publisher lists
+  them, each with the day it came into force (fecha_vigencia) and the norm that made it
+  (id_norma). The publisher gives no day on which a provision stops being shown.
+- the parts of a norm: a block of the type encabezado whose title starts with ANEXO, NUEVO
+  ANEXO, TEXTO REFUNDIDO, REGLAMENTO or ESTATUTO opens a part, such as the regulation a royal
+  decree approves, and every provision after it belongs to that part.
+
+It reads from the text of each version, as a reader would:
+
+- the numbers, from its heading, the paragraph of the class articulo, or from the block's title
+  where the version has none. "Artículo 5 bis." carries articulo-5-bis; an article numbered in
+  words carries its number in digits, so "Artículo cuarto." carries articulo-4; "Artículos 123
+  a 134." carries each number of the range; "Disposición adicional primera." carries
+  disposicion-adicional-primera; and "Primero." carries primero. A number that a provision of
+  a part carries, and that a provision outside the part also carries, is written after the
+  part's name, as in anexo.articulo-1.
+- whether it only records that the provision is repealed, annulled or left without content:
+  its text after the heading is only "(Derogado)", "(Anulado)", "(Suprimido)" or "(Sin
+  contenido)", in any gender or number.
+- its references, read outside the publisher's notes and outside any text quoted between « and
+  », which is the text of another norm: "artículo 5", "artículos 5 y 6" and each article of
+  "artículos 5 a 7", "disposición adicional primera"; each followed by nothing that names a
+  norm, or by "de esta ley", "del presente real decreto" and the like, for the citing norm; or
+  by a norm's name, such as "de la Ley 39/2015", for that norm; and a norm named as a whole. A
+  singular "artículo" cites one article: in "artículo 4.1 y 2" the 2 is a paragraph. From a
+  provision of a part, a reference to the citing norm cites the part's number, where the part
+  has one.
+
+A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
+Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
+number, such as 39/2015 or TMA/245/2020, or "la Constitución"; it names the norm of the
+collection whose title starts with it. The state and each region number their laws apart, so a
+name can fit more than one norm. A date after the name, as in "de 1 de octubre", keeps only the
+norm that bears it, and so does the date the citing norm gives the same name elsewhere in its
+text. A name that fits no norm of the collection, or more than one, is text outside the
+collection; so is a reference followed by any other "de" or "del", as in "de la citada Ley" or
+"del Estatuto". A norm's mention of its own name is not a reference, and a version that only
+records a repeal makes none.
+
+The status and dates of the norm come from its norm entry in the text mirror.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+import unicodedata
+
+# The standard library's parser, given only a document without a DOCTYPE, so that no entity can
+# be declared, fetched or expanded.
+import xml.etree.ElementTree as ET
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
+
+from normdata import (
+    Article,
+    Norm,
+    NormEntry,
+    Notice,
+    ParseError,
+    Relation,
+    RelationKind,
+    Target,
+    Version,
+)
+
+NAME = "es-boe-consolidada"
+VERSION = "0.1.0"
+
+RELATIONS: dict[str, RelationKind] = {
+    "330": "cites",
+    **dict.fromkeys(("245", "270", "271", "272", "407"), "amends"),
+    **dict.fromkeys(("210", "211", "212", "213", "214", "215", "216", "217"), "repeals"),
+    **dict.fromkeys(("230", "235"), "repeals"),
+}
+NOTICE = re.compile(
+    r"\((?P<word>derogad|anulad|suprimid)[oa]s?\)\.?|\((?P<empty>sin contenido)\)\.?"
+)
+NOTICES: dict[str, Notice] = {
+    "derogad": "repealed",
+    "anulad": "annulled",
+    "suprimid": "emptied",
+    "sin contenido": "emptied",
+}
+
+# Numbers written in words, folded: in lower case and without accents.
+ORDINALS = {
+    "primero": 1,
+    "segundo": 2,
+    "tercero": 3,
+    "cuarto": 4,
+    "quinto": 5,
+    "sexto": 6,
+    "septimo": 7,
+    "octavo": 8,
+    "noveno": 9,
+    "decimo": 10,
+}
+UNITS = {
+    "uno": 1,
+    "dos": 2,
+    "tres": 3,
+    "cuatro": 4,
+    "cinco": 5,
+    "seis": 6,
+    "siete": 7,
+    "ocho": 8,
+    "nueve": 9,
+}
+TEENS = {
+    "diez": 10,
+    "once": 11,
+    "doce": 12,
+    "trece": 13,
+    "catorce": 14,
+    "quince": 15,
+    "dieciseis": 16,
+    "diecisiete": 17,
+    "dieciocho": 18,
+    "diecinueve": 19,
+    "veinte": 20,
+    "veintiuno": 21,
+    "veintidos": 22,
+    "veintitres": 23,
+    "veinticuatro": 24,
+    "veinticinco": 25,
+    "veintiseis": 26,
+    "veintisiete": 27,
+    "veintiocho": 28,
+    "veintinueve": 29,
+}
+TENS = {
+    "treinta": 30,
+    "cuarenta": 40,
+    "cincuenta": 50,
+    "sesenta": 60,
+    "setenta": 70,
+    "ochenta": 80,
+    "noventa": 90,
+}
+MONTHS = {
+    "enero": 1,
+    "febrero": 2,
+    "marzo": 3,
+    "abril": 4,
+    "mayo": 5,
+    "junio": 6,
+    "julio": 7,
+    "agosto": 8,
+    "septiembre": 9,
+    "setiembre": 9,
+    "octubre": 10,
+    "noviembre": 11,
+    "diciembre": 12,
+}
+FEMININE = "primera|segunda|tercera|cuarta|quinta|sexta|septima|octava|novena"
+KINDS = (
+    "ley organica",
+    "ley foral",
+    "ley",
+    "real decreto-ley",
+    "real decreto ley",
+    "real decreto legislativo",
+    "real decreto",
+    "decreto-ley",
+    "decreto ley",
+    "decreto legislativo",
+    "decreto foral legislativo",
+    "decreto foral",
+    "decreto",
+    "orden",
+)
+PARTS = ("nuevo anexo", "anexo", "texto refundido", "reglamento", "estatuto")
+# The widest range of articles read as citing each article in it.
+RANGE_MAX = 50
+
+
+def alternatives(words: Iterable[str]) -> str:
+    """Return a regular expression that matches any of the words, trying the longest first."""
+    return "|".join(re.escape(w) for w in sorted(words, key=lambda word: (-len(word), word)))
+
+
+WORD_NUMBER = (
+    rf"(?:(?:{alternatives(TENS)})(?: y (?:{alternatives(UNITS)}))?"
+    rf"|{alternatives([*TEENS, *ORDINALS, *UNITS])})\b"
+)
+SUFFIX = r"(?:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies)\b"
+# A number that a word such as párrafo follows numbers a paragraph, as in "artículo 52, segundo
+# párrafo", and is not an article's.
+ARTICLE = (
+    rf"(?:\d+(?:-\d+)*|{WORD_NUMBER}|unico\b)(?: ?{SUFFIX})?"
+    r"(?! (?:parrafos?|apartados?|incisos?|puntos?|letras?)\b)"
+)
+HEADING_NUMBER = rf"(?:\d+(?:[-.]\d+)*|{WORD_NUMBER}|unico\b)(?: ?{SUFFIX})?"
+# What follows an article's number and is not part of it: its paragraphs and letters, as in
+# 5.2.a), 149.1.28.ª, 4.ocho.dos.a or 45.i.a).a).
+SUBNUMBER = alternatives(
+    ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", *ORDINALS]
+)
+DETAIL = rf"(?:\.(?:\d+|{SUBNUMBER})\b|\.[a-z]\b\)?)*\.?(?: ?[a-z]\)\.?)*"
+JOINT = r"(?:,? y |,? e |,? o |,? u | a | al |, )"
+ORDINAL = (
+    rf"(?:(?:vigesim|trigesim|cuadragesim|quincuagesim)a(?: (?:{FEMININE}))?"
+    rf"|decimo(?:{FEMININE})|decima(?: (?:{FEMININE}))?|undecima|duodecima|{FEMININE}|unica)\b"
+)
+DISPOSITION = rf"{ORDINAL}(?: {SUFFIX})?"
+NAME_PATTERN = (
+    rf"(?P<kind>{alternatives(KINDS)}) (?P<number>(?:[a-z]{{2,5}}/)?\d+/\d{{4}})\b"
+    rf"(?:,? de (?P<day>\d{{1,2}}) de (?P<month>{alternatives(MONTHS)})\b)?"
+)
+
+ARTICLES = re.compile(
+    rf"\b(?P<word>articulos?|arts?\.?) (?P<numbers>{ARTICLE}{DETAIL}(?:{JOINT}{ARTICLE}{DETAIL})*)"
+)
+DISPOSITIONS = re.compile(
+    r"\bdisposicion(?P<plural>es)? (?P<kind>adicional|transitoria|final|derogatoria)(?:es|s)? "
+    rf"(?P<numbers>{DISPOSITION}(?:(?:, | y | e ){DISPOSITION})*)"
+)
+ARTICLE_NUMBER = re.compile(rf"(?P<number>{ARTICLE})(?P<detail>{DETAIL})")
+DISPOSITION_NUMBER = re.compile(rf"(?P<number>{DISPOSITION})")
+SEPARATOR = re.compile(JOINT)
+DISPOSITION_SEPARATOR = re.compile(r", | y | e ")
+# What may stand between the numbers of a reference and the words that name its norm.
+QUALIFIER = re.compile(
+    r"(?:,? (?:apartados?|parrafos?|letras?|numeros?|puntos?|incisos?|reglas?|subapartados?"
+    r"|grupos?|epigrafes?|tarifas?) [^,;:]{1,40}?(?=,? (?:de|del) |[,;:]|\.(?: |$)|$)"
+    r"|,? (?:primer|segundo|tercer|cuarto|quinto|ultimo) (?:parrafo|apartado|inciso)"
+    r"|,? respectivamente|,? ambos inclusive| y (?:siguientes|ss\.))+,?"
+)
+# Words before a reference that tie it to a norm named before: "su artículo 23", "el citado
+# artículo 20".
+ANAPHORA = re.compile(
+    r"(?:^| )(?:su|sus|(?:pre)?citad[oa]s?|mencionad[oa]s?|referid[oa]s?|dich[oa]s?) $"
+)
+OWN = re.compile(r",? (?:de|del) (?:la |el |los |las )?(?:presentes?|esta|este|estas|estos)\b")
+NAMED = re.compile(rf",? (?:de|del) (?:la |el |los |las )?{NAME_PATTERN}")
+CONSTITUTION = re.compile(r",? de la constitucion\b")
+OTHER = re.compile(r",? (?:de|del) (?!acuerdo\b|conformidad\b)")
+# Items joined to a reference share the words that name its norm, as in "los artículos 25 a 51
+# y las disposiciones finales de la Ley 45/1959".
+JOINED = re.compile(
+    r",? y (?:el |la |los |las |sus )?(?:articulos?|disposicion(?:es)?|anexos?|capitulos?"
+    r"|titulos?|secciones|seccion|apartados?)\b[^.;:]{0,160}?(?=,? (?:de|del) )"
+)
+# A version that amends another norm names it in its heading or its first paragraph, and the
+# numbers it cites without naming a norm are that norm's.
+AMENDING = re.compile(
+    rf"\b(?:modificacion (?:de|del)|se modifican?) [^.;:]{{0,200}}?{NAME_PATTERN}"
+)
+# Article 149.1 of the Constitution lists the State's exclusive competences, and a norm that
+# states the one it rests on often cites it without naming the Constitution.
+COMPETENCE = re.compile(r"149\.1(?:\.\d|\b)")
+MENTION = re.compile(rf"\b{NAME_PATTERN}")
+# "La constitución de los órganos" is the forming of the bodies, not the Constitution.
+CONSTITUTION_MENTION = re.compile(
+    r"\bla constitucion\b(?! de (?:los|las|la|el|un|una|sus)\b| del\b)"
+)
+TITLE = re.compile(rf"^{NAME_PATTERN}")
+
+# A heading numbers no paragraph, so its "160.1" is the article 160-1.
+HEADING_ARTICLES = re.compile(
+    rf"^(?:articulos?|arts?\.?) (?P<first>{HEADING_NUMBER})"
+    rf"(?: (?P<joint>a|al|y) (?P<last>{HEADING_NUMBER}))?"
+)
+HEADING_DISPOSITION = re.compile(
+    r"^disposicion (?P<kind>adicional|transitoria|final|derogatoria)"
+    rf"(?: (?P<number>{DISPOSITION}))?"
+)
+HEADING_ORDINAL = re.compile(
+    r"^(?P<number>(?:decimo|vigesimo)?(?:primero|segundo|tercero|cuarto|quinto|sexto|septimo"
+    r"|octavo|noveno)|decimo|undecimo|duodecimo|vigesimo|unico)\b"
+)
+HEADING_SECTION = re.compile(r"^seccion (?P<number>\d+)\b")
+PART = re.compile(rf"^(?P<part>{alternatives(PARTS)})s?\b(?: (?P<numeral>[ivxlcd]+|\d+|unico)\b)?")
+
+
+def fold(text: str) -> str:
+    """Return text as the adapter matches it: lower case, without accents, spaces made single.
+
+    The ordinal indicators of "1.º" and "23.ª" are dropped, and every kind of space, the
+    no-break space included, becomes one space.
+    """
+    text = text.casefold().replace("º", "").replace("ª", "").replace("°", "")
+    decomposed = unicodedata.normalize("NFKD", text)
+    plain = "".join(char for char in decomposed if not unicodedata.combining(char))
+    return " ".join(plain.split())
+
+
+def slug(text: str) -> str:
+    """Return folded text as one level of a provision id: its words joined by hyphens."""
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+
+
+def day_of(text: str | None) -> str | None:
+    """Return a day written YYYYMMDD as YYYY-MM-DD, or None for none."""
+    if text is None or not text.strip():
+        return None
+    if not re.fullmatch(r"\d{8}", text.strip()):
+        raise ParseError(f"not a day: {text!r}")
+    text = text.strip()
+    return f"{text[:4]}-{text[4:6]}-{text[6:]}"
+
+
+def words_value(words: str) -> int | None:
+    """Return the value of an article's number written in words, or None for another word."""
+    for table in (ORDINALS, UNITS, TEENS):
+        if words in table:
+            return table[words]
+    tens, _, unit = words.partition(" y ")
+    if tens in TENS and (not unit or unit in UNITS):
+        return TENS[tens] + UNITS.get(unit, 0)
+    return None
+
+
+def article_number(text: str) -> str:
+    """Return the number of an article from its folded number: articulo-5-bis for 5 bis."""
+    match = re.fullmatch(rf"(?P<base>.+?)(?: ?(?P<suffix>{SUFFIX}))?", text)
+    base, suffix = (match.group("base"), match.group("suffix")) if match else (text, None)
+    value = words_value(base)
+    number = "articulo-" + (str(value) if value is not None else slug(base))
+    return f"{number}-{suffix}" if suffix else number
+
+
+def number_range(a: str, b: str) -> list[str] | None:
+    """Return the numbers from a to b when they differ only in a last part of digits."""
+    head_a, _, low = a.rpartition("-")
+    head_b, _, high = b.rpartition("-")
+    digits = head_a == head_b and low.isdigit() and high.isdigit()
+    if digits and 0 < int(high) - int(low) <= RANGE_MAX:
+        return [f"{head_a}-{n}" for n in range(int(low), int(high) + 1)]
+    return None
+
+
+def article_range(first: str, last: str) -> list[str]:
+    """Return the numbers of the articles from first to last, or of the two alone."""
+    a, b = article_number(first), article_number(last)
+    return number_range(a, b) or [a, b]
+
+
+Listed = tuple[str, str | None]
+
+
+def compound(match: re.Match[str]) -> str | None:
+    """Return the number that a cited number such as 131.8 has in a norm numbered 131-8."""
+    sub = re.match(r"\.(\d+)\b", match.group("detail"))
+    return f"{article_number(match.group('number'))}-{sub.group(1)}" if sub else None
+
+
+def cited_range(first: re.Match[str], last: re.Match[str]) -> list[Listed]:
+    """Return the articles of a cited range, such as 5 a 7, or 132.1 a 132.5."""
+    a, b = article_number(first.group("number")), article_number(last.group("number"))
+    ca, cb = compound(first), compound(last)
+    if a == b and ca and cb and (numbers := number_range(ca, cb)):
+        return [(a, n) for n in numbers]
+    if numbers := number_range(a, b):
+        return [(n, None) for n in numbers]
+    return [(a, ca), (b, cb)]
+
+
+def disposition_number(kind: str, ordinal: str | None) -> str:
+    """Return the number of a disposition, such as disposicion-adicional-primera."""
+    return slug(f"disposicion {kind} {ordinal or ''}")
+
+
+def heading_articles(match: re.Match[str]) -> tuple[str, ...]:
+    """Return the numbers of the articles a heading names: one, two, or each of a range."""
+    first = match.group("first").replace(".", "-")
+    joint, last = match.group("joint", "last")
+    if last is None:
+        return (article_number(first),)
+    last = last.replace(".", "-")
+    if joint == "y":
+        return (article_number(first), article_number(last))
+    return tuple(article_range(first, last))
+
+
+def heading_numbers(heading: str) -> tuple[str, ...]:
+    """Return the numbers a folded heading carries: none when it names no provision."""
+    if match := HEADING_ARTICLES.match(heading):
+        return heading_articles(match)
+    if match := HEADING_DISPOSITION.match(heading):
+        return (disposition_number(match.group("kind"), match.group("number")),)
+    if match := HEADING_ORDINAL.match(heading):
+        return (match.group("number"),)
+    if match := HEADING_SECTION.match(heading):
+        return (f"seccion-{match.group('number')}",)
+    return ()
+
+
+def listed_articles(numbers: str, plural: bool) -> list[Listed]:
+    """Return the articles a reference lists: one, unless its word is plural.
+
+    Each is its number, and the number it has in a norm that numbers its articles 131-8, when
+    the reference cites 131.8.
+    """
+    found: list[Listed] = []
+    last: re.Match[str] | None = None
+    at = 0
+    joint = ""
+    while match := ARTICLE_NUMBER.match(numbers, at):
+        if joint.strip() in ("a", "al") and last is not None:
+            found[-1:] = cited_range(last, match)
+        else:
+            found.append((article_number(match.group("number")), compound(match)))
+        last = match
+        separator = SEPARATOR.match(numbers, match.end())
+        if not plural or separator is None:
+            break
+        joint, at = separator.group(0), separator.end()
+    return found
+
+
+def listed_dispositions(kind: str, numbers: str, plural: bool) -> list[Listed]:
+    """Return the dispositions a reference lists."""
+    found: list[Listed] = []
+    at = 0
+    while match := DISPOSITION_NUMBER.match(numbers, at):
+        found.append((disposition_number(kind, match.group("number")), None))
+        separator = DISPOSITION_SEPARATOR.match(numbers, match.end())
+        if not plural or separator is None:
+            break
+        at = separator.end()
+    return found
+
+
+def unquoted(paragraphs: Iterable[str]) -> Iterator[str]:
+    """Yield the pieces of a version's paragraphs that stand outside « and »."""
+    depth = 0
+    for paragraph in paragraphs:
+        piece = ""
+        for char in paragraph:
+            if char == "«":
+                if depth == 0 and piece.strip():
+                    yield piece
+                piece = ""
+                depth += 1
+            elif char == "»":
+                depth = max(depth - 1, 0)
+            elif depth == 0:
+                piece += char
+        if piece.strip():
+            yield piece
+
+
+def document(raw: bytes) -> ET.Element:
+    """Return the data of an answer of the API that holds a norm, or raise ParseError."""
+    if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
+        raise ParseError("the document declares a document type")
+    try:
+        root = ET.fromstring(raw)  # noqa: S314
+    except ET.ParseError as error:
+        raise ParseError(f"not XML: {error}") from error
+    data = root.find("data")
+    if root.tag != "response" or root.findtext("status/code") != "200" or data is None:
+        raise ParseError("not an answer of the API that holds a norm")
+    return data
+
+
+def relations_of(data: ET.Element) -> tuple[Relation, ...]:
+    """Return the relations the publisher records from a norm to earlier norms."""
+    found: list[Relation] = []
+    for earlier in data.iterfind("analisis/referencias/anteriores/anterior"):
+        relation = earlier.find("relacion")
+        kind = RELATIONS.get("" if relation is None else relation.get("codigo", ""))
+        norm = (earlier.findtext("id_norma") or "").strip()
+        if kind is not None and norm and Relation(kind, norm) not in found:
+            found.append(Relation(kind, norm))
+    return tuple(found)
+
+
+def part_name(title: str, taken: set[str]) -> str | None:
+    """Return the name of the part a heading's title opens, unlike any taken, or None."""
+    match = PART.match(fold(title))
+    if match is None:
+        return None
+    name = slug(" ".join(w for w in match.group("part", "numeral") if w))
+    unique, copy = name, 1
+    while unique in taken:
+        copy += 1
+        unique = f"{name}-{copy}"
+    taken.add(unique)
+    return unique
+
+
+def notice_of(body: Sequence[str]) -> Notice | None:
+    """Return what a version's text records when it records only that its provision is gone."""
+    match = NOTICE.fullmatch(fold(" ".join(body)))
+    if match is None:
+        return None
+    return NOTICES[match.group("word") or match.group("empty")]
+
+
+def paragraphs_of(version: ET.Element) -> tuple[str | None, list[str]]:
+    """Return a version's heading, if it has one, and the text of its other paragraphs.
+
+    The publisher's notes, in blockquote, are not the norm's text, and are left out.
+    """
+    heading: str | None = None
+    body: list[str] = []
+    for paragraph in version.iterfind("p"):
+        text = "".join(paragraph.itertext())
+        if heading is None and paragraph.get("class") == "articulo":
+            heading = text
+            body = []
+        else:
+            body.append(text)
+    return heading, body
+
+
+@dataclass
+class Wording:
+    """One version of a provision as the adapter reads it, before its references."""
+
+    start: str
+    made_by: str
+    heading: str
+    numbers: tuple[str, ...]
+    notice: Notice | None
+    body: list[str]
+
+
+@dataclass
+class Block:
+    """One provision as the adapter reads it: its part, anchor, title numbers and wordings."""
+
+    part: str
+    anchor: str | None
+    label: tuple[str, ...]
+    wordings: list[Wording]
+
+
+def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording:
+    """Read one version of a provision."""
+    heading, body = paragraphs_of(version)
+    numbers = heading_numbers(fold(heading)) if heading is not None else ()
+    start = day_of(version.get("fecha_vigencia")) or day_of(version.get("fecha_publicacion"))
+    if start is None:
+        raise ParseError("a version with no day")
+    return Wording(
+        start=start,
+        made_by=(version.get("id_norma") or own).strip(),
+        heading=fold(heading or ""),
+        numbers=numbers or title,
+        notice=notice_of(body),
+        body=body,
+    )
+
+
+def blocks_of(data: ET.Element, own: str) -> list[Block]:
+    """Read every provision of a norm, with the part each belongs to."""
+    blocks: list[Block] = []
+    taken: set[str] = set()
+    part = ""
+    for block in data.iterfind("texto/bloque"):
+        kind, title = block.get("tipo"), block.get("titulo") or ""
+        if kind == "encabezado":
+            part = part_name(title, taken) or part
+        elif kind == "precepto" and block.find("version") is not None:
+            label = heading_numbers(fold(title))
+            wordings = [wording_of(v, own, label) for v in block.iterfind("version")]
+            blocks.append(Block(part, block.get("id"), label, wordings))
+    return blocks
+
+
+def renumber(blocks: Sequence[Block]) -> dict[str, set[str]]:
+    """Write a part's number after the part's name where a provision outside it carries it too.
+
+    Return the numbers each part's provisions carry once renumbered.
+    """
+    parts: dict[str, set[str]] = {}
+    for block in blocks:
+        for number in block.label + tuple(n for w in block.wordings for n in w.numbers):
+            parts.setdefault(number, set()).add(block.part)
+
+    def named(part: str, number: str) -> str:
+        return f"{part}.{number}" if part and parts[number] - {part} else number
+
+    carried: dict[str, set[str]] = {}
+    for block in blocks:
+        block.label = tuple(named(block.part, n) for n in block.label)
+        for wording in block.wordings:
+            wording.numbers = tuple(named(block.part, n) for n in wording.numbers)
+            carried.setdefault(block.part, set()).update(wording.numbers)
+    return carried
+
+
+Dated = dict[tuple[str, str], set[tuple[int, int]]]
+
+
+def dated_names(data: ET.Element) -> Dated:
+    """Return the dates a norm's text gives with each name it cites, such as "de 1 de octubre"."""
+    dated: Dated = {}
+    for paragraph in data.iterfind("texto/bloque/version/p"):
+        for match in MENTION.finditer(fold("".join(paragraph.itertext()))):
+            if match.group("day") and match.group("month"):
+                key = (match.group("kind").replace("-", " "), match.group("number"))
+                dated.setdefault(key, set()).add(
+                    (int(match.group("day")), MONTHS[match.group("month")])
+                )
+    return dated
+
+
+@dataclass(frozen=True)
+class Named:
+    """A norm of the collection under a name, with the day and month of the date it bears."""
+
+    norm: str
+    day: int | None
+    month: int | None
+
+
+@dataclass
+class Citing:
+    """What the references of one version are read against.
+
+    amended is the norm a version that amends another names, "" when that norm is outside the
+    collection, and None for a version that amends no norm. repealing says that the provision is
+    a repealing disposition, whose references name no norm only when the norm is another one.
+    """
+
+    own: str
+    part: str
+    carried: dict[str, set[str]]
+    dated: Dated
+    amended: str | None = None
+    repealing: bool = False
+
+    def carries(self, number: str) -> bool:
+        """Say whether some provision of the citing norm carries a number."""
+        return any(
+            number in numbers or f"{part}.{number}" in numbers
+            for part, numbers in self.carried.items()
+        )
+
+    def own_target(self, number: str, compound: str | None = None) -> Target:
+        """Return a reference to the citing norm's number, in the citing part where it has it.
+
+        A norm that numbers its articles 131-8 may cite one as 131.8: the reference cites
+        131-8 when the norm has such an article and no article 131.
+        """
+        if compound and not self.carries(number) and self.carries(compound):
+            number = compound
+        named = f"{self.part}.{number}"
+        if self.part and named in self.carried.get(self.part, set()):
+            return Target(self.own, named)
+        return Target(self.own, number)
+
+
+class Adapter:
+    """The adapter of the BOE's consolidated legislation, with the names of its collection."""
+
+    name = NAME
+    version = VERSION
+
+    def __init__(self, entries: Sequence[NormEntry]) -> None:
+        """Index the norms of the collection by the names a text cites them by."""
+        self.names: dict[tuple[str, str], list[Named]] = {}
+        for entry in sorted(entries, key=lambda e: e["norm"]):
+            title = fold(entry["title"])
+            key: tuple[str, str] | None = None
+            day = month = None
+            if title.startswith("constitucion espanola"):
+                key = ("constitucion", "")
+            elif match := TITLE.match(title):
+                key = (match.group("kind").replace("-", " "), match.group("number"))
+                if match.group("day") and match.group("month"):
+                    day, month = int(match.group("day")), MONTHS[match.group("month")]
+            if key is None:
+                continue
+            if entry["dated"]:
+                day, month = int(entry["dated"][8:10]), int(entry["dated"][5:7])
+            named = self.names.setdefault(key, [])
+            if all(n.norm != entry["norm"] for n in named):
+                named.append(Named(entry["norm"], day, month))
+
+    def resolve(self, match: re.Match[str], dated: Dated) -> str:
+        """Return the norm a name cites, or "" when no norm of the collection, or several, fit."""
+        key = (match.group("kind").replace("-", " "), match.group("number"))
+        found = self.names.get(key, [])
+        if match.group("day") and match.group("month"):
+            dates = {(int(match.group("day")), MONTHS[match.group("month")])}
+        else:
+            dates = dated.get(key, set())
+        if dates:
+            found = [n for n in found if (n.day, n.month) in dates]
+        return found[0].norm if len(found) == 1 else ""
+
+    def constitution(self) -> str:
+        """Return the Constitution, if the collection holds it and nothing else of that name."""
+        found = self.names.get(("constitucion", ""), [])
+        return found[0].norm if len(found) == 1 else ""
+
+    def cited(self, text: str, span: tuple[int, int], citing: Citing) -> tuple[str | None, int]:
+        """Return the norm cited by a reference whose words span the text, and where it ends.
+
+        The norm is None when nothing after the reference names a norm, and "" for text outside
+        the collection, as when "su" or "el citado" before it ties it to a norm named before.
+        """
+        start, end = span
+        qualifier = QUALIFIER.match(text, end)
+        at = qualifier.end() if qualifier else end
+        if ANAPHORA.search(text, max(start - 20, 0), start):
+            return "", at
+        if named := self.named_at(text, at, citing):
+            return named
+        if match := JOINED.match(text, at):
+            norm, _ = self.cited(text, (start, match.end()), citing)
+            return norm, end
+        return None, end
+
+    def named_at(self, text: str, at: int, citing: Citing) -> tuple[str, int] | None:
+        """Return the norm that words at a place in the text name, and where they end.
+
+        None when no such words stand there; "" for a norm outside the collection.
+        """
+        if match := OWN.match(text, at):
+            return citing.own, match.end()
+        if match := NAMED.match(text, at):
+            return self.resolve(match, citing.dated), match.end()
+        if match := CONSTITUTION.match(text, at):
+            return self.constitution(), match.end()
+        if match := OTHER.match(text, at):
+            return "", match.end()
+        return None
+
+    def amended(self, wording: Wording, citing: Citing) -> str | None:
+        """Return the norm a version amends, as its heading or first paragraph names it."""
+        texts = [wording.heading, *(fold(p) for p in unquoted(wording.body[:1]))]
+        for text in texts:
+            if match := AMENDING.search(text):
+                norm = self.resolve(match, citing.dated)
+                return None if norm == citing.own else norm
+        return None
+
+    def piece_references(self, text: str, citing: Citing) -> list[tuple[int, Target]]:
+        """Return the references one piece of folded text makes, each with where it starts."""
+        found: list[tuple[int, Target]] = []
+        covered: list[tuple[int, int]] = []
+        listed: list[tuple[re.Match[str], list[Listed]]] = [
+            (m, listed_articles(m.group("numbers"), m.group("word") in ("articulos", "arts.")))
+            for m in ARTICLES.finditer(text)
+        ]
+        listed += [
+            (m, listed_dispositions(m.group("kind"), m.group("numbers"), bool(m.group("plural"))))
+            for m in DISPOSITIONS.finditer(text)
+        ]
+        for match, numbers in listed:
+            norm, end = self.cited(text, match.span(), citing)
+            if norm is None and match.re is ARTICLES and COMPETENCE.match(match["numbers"]):
+                norm = self.constitution()
+            if norm is None:
+                norm = citing.amended
+            if norm is None and citing.repealing:
+                norm = ""
+            covered.append((match.start(), end))
+            for number, alternative in numbers:
+                if norm is None or norm == citing.own:
+                    target = citing.own_target(number, alternative)
+                else:
+                    target = Target(norm, number) if norm else Target()
+                found.append((match.start(), target))
+        mentions = [(m, self.resolve(m, citing.dated)) for m in MENTION.finditer(text)]
+        mentions += [(m, self.constitution()) for m in CONSTITUTION_MENTION.finditer(text)]
+        for match, norm in mentions:
+            inside = any(a <= match.start() < b for a, b in covered)
+            if not inside and norm != citing.own:
+                found.append((match.start(), Target(norm) if norm else Target()))
+        return sorted(found, key=lambda item: item[0])
+
+    def reading(self, wording: Wording, citing: Citing) -> Citing:
+        """Return what one version's references are read against."""
+        return dataclasses.replace(citing, amended=self.amended(wording, citing))
+
+    def references(self, body: Sequence[str], citing: Citing) -> tuple[Target, ...]:
+        """Return the references a version's text makes, in the order of the text."""
+        targets: list[Target] = []
+        for piece in unquoted(body):
+            targets += [t for _, t in self.piece_references(fold(piece), citing)]
+        return tuple(targets)
+
+    def parse(self, raw: bytes, entry: NormEntry) -> Norm:
+        """Read a raw copy and the norm entry that names it."""
+        data = document(raw)
+        own = entry["norm"]
+        identifier = (data.findtext("metadatos/identificador") or "").strip()
+        if identifier != own:
+            raise ParseError(f"the raw copy is of {identifier or 'no norm'}, not {own}")
+        slug_ = own.lower()
+        blocks = blocks_of(data, own)
+        carried = renumber(blocks)
+        dated = dated_names(data)
+        articles: list[Article] = []
+        ids: set[str] = set()
+        for block in blocks:
+            repealing = any(n.startswith("disposicion-derogatoria") for n in block.label)
+            citing = Citing(own, block.part, carried, dated, repealing=repealing)
+            versions = tuple(
+                Version(
+                    start=w.start,
+                    made_by=w.made_by,
+                    numbers=w.numbers,
+                    refs=() if w.notice else self.references(w.body, self.reading(w, citing)),
+                    notice=w.notice,
+                )
+                for w in block.wordings
+            )
+            articles.append(
+                Article(
+                    id=provision_id(slug_, block, ids),
+                    anchor=block.anchor,
+                    expires=None,
+                    versions=versions,
+                )
+            )
+        return Norm(
+            jurisdiction=entry["jurisdiction"],
+            id=own,
+            slug=slug_,
+            status=entry["status"],
+            published=entry["published"],
+            in_force_from=entry["in_force_from"],
+            ended=entry["ended"],
+            relations=relations_of(data),
+            articles=tuple(articles),
+            raw_sha256=entry["raw_sha256"],
+            url=entry["url"],
+            language="es",
+            authentic=False,
+        )
+
+
+def provision_id(norm_slug: str, block: Block, taken: set[str]) -> str:
+    """Return a provision's id, from the numbers of its block's title, unlike any taken.
+
+    A range of articles is named by its first and last numbers; a provision whose title names
+    no number is named by its anchor.
+    """
+    if len(block.label) == 1:
+        level = block.label[0]
+    elif block.label:
+        level = f"{block.label[0]}-a-{block.label[-1].rsplit('-', 1)[-1]}"
+    else:
+        level = slug(fold(block.anchor or "")) or "precepto"
+    base = f"{norm_slug}/{level}"
+    unique, copy = base, 1
+    while unique in taken:
+        copy += 1
+        unique = f"{base}-{copy}"
+    taken.add(unique)
+    return unique

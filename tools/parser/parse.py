@@ -22,6 +22,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Protocol
 
+import es_boe
 import zz_consolidated
 from normdata import (
     Norm,
@@ -47,6 +48,7 @@ class Adapter(Protocol):
 
 
 ADAPTERS: dict[str, Callable[[Sequence[NormEntry]], Adapter]] = {
+    es_boe.NAME: es_boe.Adapter,
     zz_consolidated.NAME: zz_consolidated.Adapter,
 }
 

@@ -1,0 +1,596 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <metadatos>
+      <fecha_actualizacion>20260601T090308Z</fecha_actualizacion>
+      <identificador>BOE-A-1981-12774</identificador>
+      <ambito codigo="1">Estatal</ambito>
+      <departamento codigo="7723">Jefatura del Estado</departamento>
+      <rango codigo="1290">Ley Orgánica</rango>
+      <fecha_disposicion>19810601</fecha_disposicion>
+      <numero_oficial>4/1981</numero_oficial>
+      <titulo>Ley Orgánica 4/1981, de 1 de junio, de los estados de alarma, excepción y sitio.</titulo>
+      <diario>Boletín Oficial del Estado</diario>
+      <fecha_publicacion>19810605</fecha_publicacion>
+      <diario_numero>134</diario_numero>
+      <fecha_vigencia>19810606</fecha_vigencia>
+      <estatus_derogacion>N</estatus_derogacion>
+      <estatus_anulacion>N</estatus_anulacion>
+      <vigencia_agotada>N</vigencia_agotada>
+      <estado_consolidacion codigo="3">Finalizado</estado_consolidacion>
+      <url_eli>https://www.boe.es/eli/es/lo/1981/06/01/4</url_eli>
+      <url_html_consolidada>https://www.boe.es/buscar/act.php?id=BOE-A-1981-12774</url_html_consolidada>
+    </metadatos>
+    <analisis>
+      <materias>
+        <materia codigo="6">Abastecimientos</materia>
+        <materia codigo="289">Armas</materia>
+        <materia codigo="669">Catástrofes</materia>
+        <materia codigo="856">Cinematografía</materia>
+        <materia codigo="858">Circulación vial</materia>
+        <materia codigo="1000">Comercio</materia>
+        <materia codigo="1320">Comunidades Autónomas</materia>
+        <materia codigo="1742">Correos y Telecomunicaciones</materia>
+        <materia codigo="2493">Detención</materia>
+        <materia codigo="3087">Domicilio</materia>
+        <materia codigo="3439">Espectáculos</materia>
+        <materia codigo="3458">Estado de alarma</materia>
+        <materia codigo="3460">Estado de excepción</materia>
+        <materia codigo="3465">Estado de sitio</materia>
+        <materia codigo="3513">Explosivos</materia>
+        <materia codigo="3528">Extranjeros</materia>
+        <materia codigo="4038">Hostelería</materia>
+        <materia codigo="4039">Huelga</materia>
+        <materia codigo="4157">Industrias</materia>
+        <materia codigo="4858">Manifestaciones</materia>
+        <materia codigo="5254">Orden público</materia>
+        <materia codigo="5792">Publicaciones</materia>
+        <materia codigo="5821">Radiodifusión</materia>
+        <materia codigo="6237">Reuniones</materia>
+        <materia codigo="6278">Sanidad</materia>
+        <materia codigo="6845">Teatro</materia>
+        <materia codigo="6860">Teléfonos</materia>
+        <materia codigo="6861">Telégrafos</materia>
+        <materia codigo="6862">Televisión</materia>
+      </materias>
+      <referencias>
+        <anteriores>
+          <anterior>
+            <id_norma>BOE-A-1959-10346</id_norma>
+            <relacion codigo="210">DEROGA</relacion>
+            <texto>los arts. 25 a 51 y las disposiciones Finales y transitorias de la Ley 45/1959, de 30 de julio (Gazeta)</texto>
+          </anterior>
+        </anteriores>
+        <posteriores>
+          <posterior>
+            <id_norma>BOE-A-2020-12898</id_norma>
+            <relacion codigo="440">SE DICTA DE CONFORMIDAD</relacion>
+            <texto>y se declara el estado de alarma con el fin de contener la propagación de infecciones causadas por el SARS-CoV-2: Real Decreto de 25 de octubre de 2020</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2020-12109</id_norma>
+            <relacion codigo="440">SE DICTA DE CONFORMIDAD</relacion>
+            <texto>el art. 4.b) y se declara el estado de alarma para responder ante situaciones de especial riesgo por transmisión no controlada de infecciones causadas por el SARS-CoV-2: Real Decreto 900/2020, de 9 de octubre</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2020-3692</id_norma>
+            <relacion codigo="440">SE DICTA DE CONFORMIDAD</relacion>
+            <texto>con el art. 4.b) y d), sobre la gestión de la crisis sanitaria ocasionada por el COVID-19: Real Decreto 463/2020, de 14 de marzo</texto>
+          </posterior>
+          <posterior>
+            <id_norma>BOE-A-2010-18683</id_norma>
+            <relacion codigo="440">SE DICTA DE CONFORMIDAD</relacion>
+            <texto>con el art. 4.c), declarando el estado de alarma en relación al transporte aéreos: Real Decreto 1673/2010, de 4 de diciembre</texto>
+          </posterior>
+        </posteriores>
+      </referencias>
+    </analisis>
+    <metadata-eli xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:eli="http://data.europa.eu/eli/ontology#">
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:eli="http://data.europa.eu/eli/ontology#">
+        <eli:LegalResource rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4">
+          <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es"/>
+          <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/lo"/>
+          <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-1981-12774</eli:id_local>
+          <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1981-06-01</eli:date_document>
+          <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">4</eli:number>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/289"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/669"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/856"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/858"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1000"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1320"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1742"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/2493"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3087"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3439"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3458"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3460"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3465"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3513"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3528"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4038"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4039"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4157"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4858"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5254"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5792"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5821"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6237"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6278"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6845"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6860"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6861"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6862"/>
+          <eli:has_member>
+            <eli:LegalResource rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/dof">
+              <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es"/>
+              <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/lo"/>
+              <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-1981-12774</eli:id_local>
+              <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1981-06-01</eli:date_document>
+              <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">4</eli:number>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/289"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/669"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/856"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/858"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1000"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1320"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1742"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/2493"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3087"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3439"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3458"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3460"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3465"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3513"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3528"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4038"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4039"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4157"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4858"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5254"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5792"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5821"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6237"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6278"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6845"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6860"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6861"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6862"/>
+              <eli:version rdf:resource="http://www.elidata.es/mdr/authority/version/dof"/>
+              <eli:is_member_of rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4"/>
+              <eli:consolidated_by rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/con/19810605"/>
+              <eli:is_realized_by>
+                <eli:LegalExpression rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/spa">
+                  <eli:language rdf:resource="http://www.elidata.es/mdr/authority/language/spa"/>
+                  <eli:title rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Ley Orgánica 4/1981, de 1 de junio, de los estados de alarma, excepción y sitio.</eli:title>
+                  <eli:publisher_agent rdf:resource="https://www.boe.es"/>
+                  <eli:date_publication rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1981-06-05</eli:date_publication>
+                  <eli:realizes rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/dof"/>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/spa/html">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/text/html"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/spa/pdf">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/application/pdf"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/spa/xml">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/application/xml"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                </eli:LegalExpression>
+              </eli:is_realized_by>
+              <eli:is_realized_by>
+                <eli:LegalExpression rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/cat">
+                  <eli:language rdf:resource="http://www.elidata.es/mdr/authority/language/cat"/>
+                  <eli:title rdf:datatype="http://www.w3.org/2001/XMLSchema#string">LLEI ORGÀNICA 4/1981, d'1 de juny, dels estats d'alarma, excepció i setge.</eli:title>
+                  <eli:publisher_agent rdf:resource="https://www.boe.es"/>
+                  <eli:date_publication rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1981-12-31</eli:date_publication>
+                  <eli:realizes rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/dof"/>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/cat/pdf">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/application/pdf"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/dof/cat"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                </eli:LegalExpression>
+              </eli:is_realized_by>
+            </eli:LegalResource>
+          </eli:has_member>
+          <eli:has_member>
+            <eli:LegalResource rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/con/19810605">
+              <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es"/>
+              <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/lo"/>
+              <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-1981-12774</eli:id_local>
+              <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1981-06-01</eli:date_document>
+              <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">4</eli:number>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/289"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/669"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/856"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/858"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1000"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1320"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/1742"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/2493"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3087"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3439"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3458"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3460"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3465"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3513"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/3528"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4038"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4039"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4157"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/4858"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5254"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5792"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5821"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6237"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6278"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6845"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6860"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6861"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/6862"/>
+              <eli:version rdf:resource="http://www.elidata.es/mdr/authority/version/con"/>
+              <eli:version_date rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1981-06-05</eli:version_date>
+              <eli:is_member_of rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4"/>
+              <eli:consolidates rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/dof"/>
+              <eli:is_realized_by>
+                <eli:LegalExpression rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/con/19810605/spa">
+                  <eli:language rdf:resource="http://www.elidata.es/mdr/authority/language/spa"/>
+                  <eli:title rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Ley Orgánica 4/1981, de 1 de junio, de los estados de alarma, excepción y sitio.</eli:title>
+                  <eli:publisher_agent rdf:resource="https://www.boe.es"/>
+                  <eli:realizes rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/con/19810605"/>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es/lo/1981/06/01/4/con/19810605/spa/html">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/text/html"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es/lo/1981/06/01/4/con/19810605/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                </eli:LegalExpression>
+              </eli:is_realized_by>
+            </eli:LegalResource>
+          </eli:has_member>
+        </eli:LegalResource>
+      </rdf:RDF>
+    </metadata-eli>
+    <texto>
+      <bloque id="preambulo" tipo="preambulo">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="centro_redonda">DON JUAN CARLOS I, REY DE ESPAÑA</p>
+          <p class="parrafo_2">A todos los que la presente vieren y entendieren,</p>
+          <p class="parrafo">Sabed: Que las Cortes Generales han aprobado y Yo vengo en sancionar la siguiente Ley Orgánica:</p>
+        </version>
+      </bloque>
+      <bloque id="cprimero" tipo="encabezado" titulo="CAPÍTULO PRIMERO">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="capitulo_num">CAPÍTULO PRIMERO</p>
+          <p class="capitulo_tit">Disposiciones comunes a los tres estados</p>
+        </version>
+      </bloque>
+      <bloque id="aprimero" tipo="precepto" titulo="Artículo primero">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo primero.</p>
+          <p class="parrafo">Uno. Procederá la declaración de los estados de alarma, excepción o sitio cuando circunstancias extraordinarias hiciesen imposible el mantenimiento de la normalidad mediante los poderes ordinarios de las Autoridades competentes.</p>
+          <p class="parrafo">Dos. Las medidas a adoptar en los estados de alarma, excepción y sitio, así como la duración de los mismos, serán en cualquier caso las estrictamente indispensables para asegurar el restablecimiento de la normalidad. Su aplicación se realizará de forma proporcionada a las circunstancias.</p>
+          <p class="parrafo">Tres. Finalizada la vigencia de los estados de alarma, excepción y sitio decaerán en su eficacia cuantas competencias en materia sancionadora y en orden a actuaciones preventivas correspondan a las Autoridades competentes, así como las concretas medidas adoptadas en base a éstas, salvo las que consistiesen en sanciones firmes.</p>
+          <p class="parrafo">Cuatro. La declaración de los estados de alarma, excepción y sitio no interrumpe el normal funcionamiento de los poderes constitucionales del Estado.</p>
+        </version>
+      </bloque>
+      <bloque id="asegundo" tipo="precepto" titulo="Artículo segundo">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo segundo.</p>
+          <p class="parrafo">La declaración de los estados de alarma, excepción o sitio será publicada de inmediato en el «Boletín Oficial del Estado», y difundida obligatoriamente por todos los medios de comunicación públicos y por los privados que se determinen, y entrará en vigor desde el instante mismo de su publicación en aquél. También serán de difusión obligatoria las disposiciones que la Autoridad competente dicte durante la vigencia de cada uno de dichos estados.</p>
+        </version>
+      </bloque>
+      <bloque id="atercero" tipo="precepto" titulo="Artículo tercero">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo tercero.</p>
+          <p class="parrafo">Uno. Los actos y disposiciones de la Administración Pública adoptados durante la vigencia de los estados de alarma, excepción y sitio serán impugnables en vía jurisdiccional de conformidad con lo dispuesto en las leyes.</p>
+          <p class="parrafo">Dos. Quienes como consecuencia de la aplicación de los actos y disposiciones adoptadas durante la vigencia de estos estados sufran, de forma directa, o en su persona, derechos o bienes, daños o perjuicios por actos que no les sean imputables, tendrán derecho a ser indemnizados de acuerdo con lo dispuesto en las leyes.</p>
+        </version>
+      </bloque>
+      <bloque id="cii" tipo="encabezado" titulo="CAPÍTULO II">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="capitulo_num">CAPÍTULO II</p>
+          <p class="capitulo_tit">El estado de alarma</p>
+        </version>
+      </bloque>
+      <bloque id="acuao" tipo="precepto" titulo="Artículo cuarto">
+        <version id_norma="BOE-A-1981-12774" fpub="" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo cuarto.</p>
+          <p class="parrafo">El Gobierno, en uso de las facultades que le otorga el artículo ciento dieciséis, dos, de la Constitución podrá declarar el estado de alarma, en todo o parte del territorio nacional, cuando se produzca alguna de las siguientes alteraciones graves de la normalidad.</p>
+          <p class="parrafo_2">a) Catástrofes, calamidades o desgracias públicas, tales como terremotos, inundaciones, incendios urbanos y forestales o accidentes de gran magnitud.</p>
+          <p class="parrafo">b) Crisis sanitarias, tales como epidemias y situaciones de contaminación graves.</p>
+          <p class="parrafo">c) Paralización de servicios públicos esenciales para la comunidad, cuando no se garantice lo dispuesto en los artículos veintiocho, dos, y treinta y siete, dos, de la Constitución, y concurra alguna de las demás circunstancia o situaciones contenidas en este artículo.</p>
+          <p class="parrafo">d) Situaciones de desabastecimiento de productos de primera necesidad.</p>
+        </version>
+      </bloque>
+      <bloque id="aquinto" tipo="precepto" titulo="Artículo quinto">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo quinto.</p>
+          <p class="parrafo">Cuando los supuestos a que se refiere el artículo anterior afecten exclusivamente a todo, o parte del ámbito territorial de una Comunidad Autónoma, el Presidente de la misma, podrá solicitar del Gobierno la declaración de estado de alarma.</p>
+        </version>
+      </bloque>
+      <bloque id="asexto" tipo="precepto" titulo="Artículo sexto">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo sexto.</p>
+          <p class="parrafo">Uno. La declaración del estado de alarma se llevará a cabo mediante decreto acordado en Consejo de Ministros.</p>
+          <p class="parrafo">Dos. En el decreto se determinará el ámbito territorial, la duración y los efectos del estado de alarma, que no podrá exceder de quince días. Sólo se podrá prorrogar con autorización expresa del Congreso de los Diputados, que en este caso podrá establecer el alcance y las condiciones vigentes durante la prórroga.</p>
+        </version>
+      </bloque>
+      <bloque id="aseptimo" tipo="precepto" titulo="Artículo séptimo">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo séptimo.</p>
+          <p class="parrafo">A los efectos del estado de alarma la Autoridad competente será el Gobierno o, por delegación de éste, el Presidente de la Comunidad Autónoma cuando la declaración afecte exclusivamente a todo o parte del territorio de una Comunidad.</p>
+        </version>
+      </bloque>
+      <bloque id="aoctavo" tipo="precepto" titulo="Artículo octavo">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo octavo.</p>
+          <p class="parrafo">Uno. El Gobierno dará cuenta al Congreso de los Diputados de la declaración del estado de alarma y le suministrará la información que le sea requerida.</p>
+          <p class="parrafo">Dos. El Gobierno también dará cuenta al Congreso de los Diputados de los decretos que dicte durante la vigencia del estado de alarma en relación con éste.</p>
+        </version>
+      </bloque>
+      <bloque id="anoveno" tipo="precepto" titulo="Artículo noveno">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo noveno.</p>
+          <p class="parrafo">Uno. Por la declaración del estado de alarma todas las Autoridades civiles de la Administración Pública del territorio afectado por la declaración, los integrantes de los Cuerpos de Policía de las Comunidades Autónomas y de las Corporaciones Locales, y los demás funcionarios y trabajadores al servicio de las mismas, quedarán bajo las órdenes directas de la Autoridad competente en cuanto sea necesaria para la protección de personas, bienes y lugares, pudiendo imponerles servicios extraordinarios por su duración o por su naturaleza.</p>
+          <p class="parrafo">Dos. Cuando la Autoridad competente sea el Presidente de una Comunidad Autónoma podrá requerir la colaboración de los Cuerpos y Fuerzas de Seguridad del Estado, que actuarán bajo la dirección de sus mandos naturales.</p>
+        </version>
+      </bloque>
+      <bloque id="adiez" tipo="precepto" titulo="Artículo diez">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo diez.</p>
+          <p class="parrafo">Uno. El incumplimiento o la resistencia a las órdenes de la Autoridad competente en el estado de alarma será sancionado con arreglo a lo dispuesto en las leyes.</p>
+          <p class="parrafo">Dos. Si estos actos fuesen cometidos por funcionarios, las Autoridades podrán suspenderlos de inmediato en el ejercicio de sus cargos, pasando, en su caso, el tanto de culpa al juez, y se notificará al superior jerárquico, a los efectos del oportuno expediente disciplinario.</p>
+          <p class="parrafo">Tres. Si fuesen cometidos por Autoridades, las facultades de éstas que fuesen necesarias para el cumplimiento de las medidas acordadas en ejecución de la declaración de estado de alarma podrán ser asumidas por la Autoridad competente durante su vigencia.</p>
+        </version>
+      </bloque>
+      <bloque id="aonce" tipo="precepto" titulo="Artículo once">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo once.</p>
+          <p class="parrafo">Con independencia de lo dispuesto en el artículo anterior, el decreto de declaración del estado de alarma, o los sucesivos que durante su vigencia se dicten, podrán acordar las medidas siguientes:</p>
+          <p class="parrafo_2">a) Limitar la circulación o permanencia de personas o vehículos en horas y lugares determinados, o condicionarlas al cumplimiento de ciertos requisitos.</p>
+          <p class="parrafo">b) Practicar requisas temporales de todo tipo de bienes e imponer prestaciones personales obligatorias.</p>
+          <p class="parrafo">c) Intervenir y ocupar transitoriamente industrias, fábricas, talleres, explotaciones o locales de cualquier naturaleza, con excepción de domicilios privados, dando cuenta de ello a los Ministerios interesados.</p>
+          <p class="parrafo">d) Limitar o racionar el uso de servicios o el consumo de artículos de primera necesidad.</p>
+          <p class="parrafo">e) Impartir las órdenes necesarias para asegurar el abastecimiento de los mercados y el funcionamiento de los servicios de los centros de producción afectados por el apartado d) del artículo cuarto.</p>
+        </version>
+      </bloque>
+      <bloque id="adoce" tipo="precepto" titulo="Artículo doce">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo doce.</p>
+          <p class="parrafo">Uno. En los supuestos previstos en los apartados a) y b) del artículo cuarto, la Autoridad competente podrá adoptar por sí, según los casos, además de las medidas previstas en los artículos anteriores, las establecidas en las normas para la lucha contra las enfermedades infecciosas, la protección del medio ambiente, en materia de aguas y sobre incendios forestales.</p>
+          <p class="parrafo">Dos. En los casos previstos en los apartados c) y d) del artículo cuarto el Gobierno podrá acordar la intervención de empresas o servicios, así como la movilización de su personal, con el fin de asegurar su funcionamiento. Será de aplicación al personal movilizado la normativa vigente sobre movilización que, en todo caso, será supletoria respecto de lo dispuesto en el presente artículo.</p>
+        </version>
+      </bloque>
+      <bloque id="ciii" tipo="encabezado" titulo="CAPÍTULO III">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="capitulo_num">CAPÍTULO III</p>
+          <p class="capitulo_tit">El estado de excepción</p>
+        </version>
+      </bloque>
+      <bloque id="atrece" tipo="precepto" titulo="Artículo trece">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo trece.</p>
+          <p class="parrafo">Uno. Cuando el libre ejercicio de los derechos y libertades de los ciudadanos, el normal funcionamiento de las instituciones democráticas, el de los servicios públicos esenciales para la comunidad, o cualquier otro aspecto del orden público, resulten tan gravemente alterados que el ejercicio de las potestades ordinarias fuera insuficiente para restablecerlo y mantenerlo, el Gobierno, de acuerdo con el apartado tres del artículo ciento dieciséis de la Constitución, podrá solicitar del Congreso de los Diputados autorización para declarar el estado de excepción.</p>
+          <p class="parrafo">Dos. A los anteriores efectos, el Gobierno remitirá al Congreso de los Diputados una solicitud de autorización que deberá contener los siguientes extremos:</p>
+          <p class="parrafo_2">a) Determinación de los efectos del estado de excepción, con mención expresa de los derechos cuya suspensión se solicita, que no podrán ser otros que los enumerados en el apartado uno del artículo cincuenta y cinco de la Constitución.</p>
+          <p class="parrafo">b) Relación de las medidas a adoptar referidas a los derechos cuya suspensión específicamente se solicita.</p>
+          <p class="parrafo">c) Ámbito territorial del estado de excepción, así como duración del mismo, que no podrá exceder de treinta días.</p>
+          <p class="parrafo">d) La cuantía máxima de las sanciones pecuniarias que la Autoridad gubernativa esté autorizada para imponer, en su caso, a quienes contravengan las disposiciones que dicte durante el estado de excepción.</p>
+          <p class="parrafo_2">Tres. El Congreso debatirá la solicitud de autorización remitida por el Gobierno, pudiendo aprobarla en sus propios términos o introducir modificaciones en la misma.</p>
+        </version>
+      </bloque>
+      <bloque id="acatorce" tipo="precepto" titulo="Artículo catorce">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo catorce.</p>
+          <p class="parrafo">El Gobierno, obtenida la autorización a que hace referencia el artículo anterior, procederá a declarar el estado de excepción, acordando para ello en Consejo de Ministros un decreto con el contenido autorizado por el Congreso de los Diputados.</p>
+        </version>
+      </bloque>
+      <bloque id="aquince" tipo="precepto" titulo="Artículo quince">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo quince.</p>
+          <p class="parrafo">Uno. Si durante el estado de excepción, el Gobierno considerase conveniente la adopción de medidas distintas de las previstas en el decreto que lo declaró, procederá a solicitar del Congreso de los Diputados la autorización necesaria para la modificación del mismo, para lo que se utilizará el procedimiento, que se establece en los artículos anteriores.</p>
+          <p class="parrafo">Dos. El Gobierno, mediante decreto acordado en Consejo de Ministros, podrá poner fin al estado de excepción antes de que finalice el período para el que fue declarado, dando cuenta de ello inmediatamente al Congreso de los Diputados.</p>
+          <p class="parrafo">Tres. Si persistieran las circunstancias que dieron lugar a la declaración del estado de excepción, el Gobierno podrá solicitar del Congreso de los Diputados la prórroga de aquél, que no podrá exceder de treinta días.</p>
+        </version>
+      </bloque>
+      <bloque id="adieciseis" tipo="precepto" titulo="Artículo dieciséis">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo dieciséis.</p>
+          <p class="parrafo">Uno. La Autoridad gubernativa podrá detener a cualquier persona si lo considera necesario para la conservación del orden, siempre que, cuando menos, existan fundadas sospechas de que dicha persona vaya a provocar alteraciones del orden público. La detención no podrá exceder de diez días y los detenidos disfrutarán de los derechos que les reconoce el artículo diecisiete, tres, de la Constitución.</p>
+          <p class="parrafo">Dos. La detención habrá de ser comunicada al juez competente en el plazo de veinticuatro horas. Durante la detención, el Juez podrá, en todo momento, requerir información y conocer personalmente, o mediante delegación en el Juez de Instrucción del partido o demarcación donde se encuentre el detenido la situación de éste.</p>
+        </version>
+      </bloque>
+      <bloque id="adiecisiete" tipo="precepto" titulo="Artículo diecisiete">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo diecisiete.</p>
+          <p class="parrafo">Uno. Cuando la autorización del Congreso comprenda la suspensión del artículo dieciocho, dos, de la Constitución, la Autoridad gubernativa podrá disponer inspecciones, registros domiciliarios si lo considera necesario para el esclarecimiento de los hechos presuntamente delictivos o para el mantenimiento del orden público.</p>
+          <p class="parrafo">Dos. La inspección o el registro se llevarán a cabo por la propia Autoridad o por sus agentes, a los que proveerá de orden formal y escrita.</p>
+          <p class="parrafo">Tres. El reconocimiento de la casa, papeles y efectos, podrá ser presenciado por el titular o encargado de la misma o por uno o más individuos de su familia mayores de edad y, en todo caso, por dos vecinos de la casa o de las inmediaciones, si en ellas los hubiere, o, en su defecto, por dos vecinos del mismo pueblo o del pueblo o pueblos limítrofes.</p>
+          <p class="parrafo">Cuatro. No hallándose en ella al titular o encargado de la casa ni a ningún individuo de la familia, se hará el reconocimiento en presencia únicamente de los dos vecinos indicados.</p>
+          <p class="parrafo">Cinco. La asistencia de los vecinos requeridos para presenciar el registro será obligatoria y coercitivamente exigible.</p>
+          <p class="parrafo">Seis. Se levantará acta de la inspección o registro, en la que se harán constar los nombres de las personas que asistieren y las circunstancias que concurriesen, así como las incidencias a que diere lugar. El acta será firmada por la autoridad o el agente que efectuare el reconocimiento y por el dueño o familiares y vecinos. Si no supieran o no quisiesen firmar se anotará también esta incidencia.</p>
+          <p class="parrafo">Siete. La autoridad gubernativa comunicará inmediatamente al Juez competente las inspecciones y registros efectuados, las causas que los motivaron y los resultados de los mismos, remitiéndole copia del acta levantada.</p>
+        </version>
+      </bloque>
+      <bloque id="adieciocho" tipo="precepto" titulo="Artículo dieciocho">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo dieciocho.</p>
+          <p class="parrafo">Uno. Cuando la autorización del Congreso comprenda la suspensión del artículo dieciocho, tres, de la Constitución, la autoridad gubernativa podrá intervenir toda clase de comunicaciones, incluidas las postales, telegráficas y telefónicas. Dicha intervención sólo podrá ser realizada si ello resulta necesario para el esclarecimiento de los hechos presuntamente delictivos o el mantenimiento del orden público.</p>
+          <p class="parrafo">Dos. La intervención decretada será comunicada inmediatamente por escrito motivado al Juez competente.</p>
+        </version>
+      </bloque>
+      <bloque id="adiecinueve" tipo="precepto" titulo="Artículo diecinueve">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo diecinueve.</p>
+          <p class="parrafo">La autoridad gubernativa podrá intervenir y controlar toda clase de transportes, y la carga de los mismos.</p>
+        </version>
+      </bloque>
+      <bloque id="aveinte" tipo="precepto" titulo="Artículo veinte">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veinte.</p>
+          <p class="parrafo">Uno. Cuando la autorización del Congreso comprenda la suspensión del artículo diecinueve de la Constitución, la autoridad gubernativa podrá prohibir la circulación de personas y vehículos en las horas y lugares que se determine, y exigir a quienes se desplacen de un lugar a otro que acrediten su identidad, señalándoles el itinerario a seguir.</p>
+          <p class="parrafo">Dos. Igualmente podrá delimitar zonas de protección o seguridad y dictar las condiciones de permanencia en las mismas y prohibir en lugares determinados la presencia de persona que puedan dificultar la acción de la fuerza pública.</p>
+          <p class="parrafo">Tres. Cuando ello resulte necesario, la Autoridad gubernativa podrá exigir a personas determinadas que comuniquen, con una antelación de dos días, todo desplazamiento fuera de la localidad en que tengan su residencia habitual.</p>
+          <p class="parrafo">Cuatro. Igualmente podrá disponer su desplazamiento fuera de dicha localidad cuando lo estime necesario.</p>
+          <p class="parrafo">Cinco. Podrá también fijar transitoriamente la residencia de personas determinadas en localidad o territorio adecuados a sus condiciones personales.</p>
+          <p class="parrafo">Seis. Corresponde a la Autoridad gubernativa proveer de los recursos necesarios para el cumplimiento de las medidas previstas en este artículo y, particularmente, de las referidas a viajes, alojamiento y manutención de la persona afectada.</p>
+          <p class="parrafo">Siete. Para acordar las medidas a que se refieren los apartados tres, cuatro y cinco de este artículo, la Autoridad gubernativa habrá de tener fundados motivos en razón a la peligrosidad que para el mantenimiento del orden público suponga la persona afectada por tales medidas.</p>
+        </version>
+      </bloque>
+      <bloque id="aveintiuno" tipo="precepto" titulo="Artículo veintiuno">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veintiuno.</p>
+          <p class="parrafo">Uno. La Autoridad gubernativa podrá suspender todo tipo de publicaciones, emisiones de radio y televisión, proyecciones, cinematográficas y representaciones teatrales, siempre y cuando la autorización del Congreso comprenda la suspensión del artículo veinte, apartados uno, a) y d), y cinco de la Constitución. Igualmente podrá ordenar el secuestro de publicaciones.</p>
+          <p class="parrafo">Dos. El ejercicio de las potestades a que se refiere el apartado anterior no podrá llevar aparejado ningún tipo de censura previa.</p>
+        </version>
+      </bloque>
+      <bloque id="aveintidos" tipo="precepto" titulo="Artículo veintidós">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veintidós.</p>
+          <p class="parrafo">Uno. Cuando la autorización del Congreso comprenda la suspensión del artículo veintiuno de la Constitución, la autoridad gubernativa podrá someter a autorización previa o prohibir la celebración de reuniones y manifestaciones.</p>
+          <p class="parrafo">Dos. También podrá disolver las reuniones y manifestaciones a que se refiere el párrafo anterior.</p>
+          <p class="parrafo">Tres. Las reuniones orgánicas que los partidos políticos, los sindicatos y las asociaciones empresariales realicen en cumplimiento de los fines que respectivamente les asignen los artículos sexto y séptimo de la Constitución, y de acuerdo con sus Estatutos, no podrán ser prohibidas, disueltas ni sometidas a autorización previa.</p>
+          <p class="parrafo">Cuatro. Para penetrar en los locales en que tuvieran lugar las reuniones, la Autoridad gubernativa deberá proveer a sus agentes de autorización formal y escrita. Esta autorización no será necesaria cuando desde dichos locales se estuviesen produciendo alteraciones graves del orden público constitutivas del delito o agresiones a las Fuerzas de Seguridad y en cualesquiera otros casos de flagrante delito.</p>
+        </version>
+      </bloque>
+      <bloque id="aveintitres" tipo="precepto" titulo="Artículo veintitrés">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veintitrés.</p>
+          <p class="parrafo">La Autoridad gubernativa podrá prohibir las huelgas y la adopción de medidas de conflicto colectivo, cuando la autorización del Congreso comprenda la suspensión de los artículos veintiocho, dos, y treinta y siete, dos de la Constitución.</p>
+        </version>
+      </bloque>
+      <bloque id="aveinticuatro" tipo="precepto" titulo="Artículo veinticuatro">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veinticuatro.</p>
+          <p class="parrafo">Uno. Los extranjeros que se encuentren en España vendrán obligados a realizar las comparecencias que se acuerden, a cumplir las normas que se dicten sobre renovación o control de permisos de residencia y cédulas de inscripción consular y a observar las demás formalidades que se establezcan.</p>
+          <p class="parrafo">Dos. Quienes contravinieren las normas o medidas que se adopten, o actuaren en connivencia con los perturbadores del orden público, podrán ser expulsados de España, salvo que sus actos presentaren indicios de ser constitutivos de delito, en cuyo caso se les someterá a los procedimientos judiciales correspondientes.</p>
+          <p class="parrafo">Tres. Los apátridas y refugiados respecto de los cuales no sea posible la expulsión se someterán al mismo régimen que los españoles.</p>
+          <p class="parrafo">Cuatro. Las medidas de expulsión deberán ir acompañadas de una previa justificación sumaria de las razones que la motivan.</p>
+        </version>
+      </bloque>
+      <bloque id="aveinticinco" tipo="precepto" titulo="Artículo veinticinco">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veinticinco.</p>
+          <p class="parrafo">La autoridad gubernativa podrá proceder a la incautación de toda clase de armas, municiones o sustancias explosivas.</p>
+        </version>
+      </bloque>
+      <bloque id="aveintiseis" tipo="precepto" titulo="Artículo veintiséis">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veintiséis.</p>
+          <p class="parrafo">Uno. La Autoridad gubernativa podrá ordenar la intervención de industrias o comercios que puedan motivar la alteración del orden público o coadyuvar a ella, y la suspensión temporal de las actividades de los mismos, dando cuenta a los Ministerios interesados.</p>
+          <p class="parrafo">Dos. Podrá, asimismo, ordenar el cierre provisional de salas de espectáculos, establecimientos de bebidas y locales de similares características.</p>
+        </version>
+      </bloque>
+      <bloque id="aveintisiete" tipo="precepto" titulo="Artículo veintisiete">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veintisiete.</p>
+          <p class="parrafo">La Autoridad gubernativa podrá ordenar las medidas necesarias de vigilancia y protección de edificaciones, instalaciones, obras, servicios públicos e industrias o explotaciones de cualquier género. A estos efectos podrá emplazar puestos armados en los lugares más apropiados para asegurar la vigilancia, sin perjuicio de lo establecido en el artículo dieciocho, uno de la Constitución.</p>
+        </version>
+      </bloque>
+      <bloque id="aveintiocho" tipo="precepto" titulo="Artículo veintiocho">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veintiocho.</p>
+          <p class="parrafo">Cuando la alteración del orden público haya dado lugar a alguna de las circunstancias especificadas en el artículo cuarto coincida con ellas, el Gobierno podrá adoptar además de las medidas propias del estado de excepción, las previstas para el estado de alarma en la presente ley.</p>
+        </version>
+      </bloque>
+      <bloque id="aveintinueve" tipo="precepto" titulo="Artículo veintinueve">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo veintinueve.</p>
+          <p class="parrafo">Si algún funcionario o personal al servicio de una Administración pública o entidad o instituto de carácter público u oficial favoreciese con su conducta la actuación de los elementos perturbadores del orden, la Autoridad gubernativa podrá suspenderlo en el ejercicio de su cargo, pasando el tanto de culpa al Juez competente y notificándolo al superior jerárquico a los efectos del oportuno expediente disciplinario.</p>
+        </version>
+      </bloque>
+      <bloque id="atreinta" tipo="precepto" titulo="Artículo treinta">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo treinta.</p>
+          <p class="parrafo">Uno. Si durante el estado de excepción el Juez estimase la existencia de hechos contrarios al orden público o a la seguridad ciudadana que puedan ser constitutivos de delito, oído el Ministerio Fiscal, decretará la prisión provisional del presunto responsable, la cual mantendrá, según su arbitrio, durante dicho estado.</p>
+          <p class="parrafo">Dos. Los condenados en estos procedimientos quedan exceptuados de los beneficios de la remisión condicional durante la vigencia del estado de excepción.</p>
+        </version>
+      </bloque>
+      <bloque id="atreintayuno" tipo="precepto" titulo="Artículo treinta y uno">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo treinta y uno.</p>
+          <p class="parrafo">Cuando la declaración del estado de excepción afecte exclusivamente a todo o parte del ámbito territorial de una Comunidad Autónoma, la Autoridad gubernativa podrá coordinar el ejercicio de sus competencias con el Gobierno de dicha Comunidad.</p>
+        </version>
+      </bloque>
+      <bloque id="civ" tipo="encabezado" titulo="CAPÍTULO IV">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="capitulo_num">CAPÍTULO IV</p>
+          <p class="capitulo_tit">El estado de sitio</p>
+        </version>
+      </bloque>
+      <bloque id="atreintaydos" tipo="precepto" titulo="Artículo treinta y dos">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo treinta y dos.</p>
+          <p class="parrafo">Uno. Cuando se produzca o amenace producirse una insurrección o acto de fuerza contra la soberanía o independencia de España, su integridad territorial o el ordenamiento constitucional, que no pueda resolverse por otros medios, el Gobierno, de conformidad con lo dispuesto en el apartado cuatro del artículo ciento dieciséis de la Constitución, podrá proponer al Congreso de los Diputados la declaración de estado de sitio.</p>
+          <p class="parrafo">Dos. La correspondiente declaración determinará el ámbito territorial, duración y condiciones del estado de sitio.</p>
+          <p class="parrafo">Tres. La declaración podrá autorizar, además de lo previsto para los estados de alarma y excepción, la suspensión temporal de las garantías jurídicas del detenido que se reconocen en el apartado tres del artículo diecisiete de la Constitución.</p>
+        </version>
+      </bloque>
+      <bloque id="atreintaytres" tipo="precepto" titulo="Artículo treinta y tres">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo treinta y tres.</p>
+          <p class="parrafo">Uno. En virtud de la declaración del estado de sitio, el Gobierno, que dirige la política militar y de la defensa, de acuerdo con el artículo noventa y siete de la Constitución, asumirá todas las facultades extraordinarias previstas en la misma y en la presente ley.</p>
+          <p class="parrafo">Dos. A efectos de lo dispuesto en el párrafo anterior, el Gobierno designará la Autoridad militar que, bajo su dirección, haya de ejecutar las medidas que procedan en el territorio a que el estado de sitio se refiera.</p>
+        </version>
+      </bloque>
+      <bloque id="atreintaycuatro" tipo="precepto" titulo="Artículo treinta y cuatro">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo treinta y cuatro.</p>
+          <p class="parrafo">La Autoridad militar procederá a publicar y difundir los oportunos bandos, que contendrán las medidas y prevenciones necesarias, de acuerdo con la Constitución, la presente ley y las condiciones de la declaración del estado de sitio.</p>
+        </version>
+      </bloque>
+      <bloque id="atreintaycinco" tipo="precepto" titulo="Artículo treinta y cinco">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo treinta y cinco.</p>
+          <p class="parrafo">En la declaración del estado de sitio el Congreso de los Diputados podrá determinar los delitos que durante su vigencia quedan sometidos a la Jurisdicción Militar.</p>
+        </version>
+      </bloque>
+      <bloque id="atreintayseis" tipo="precepto" titulo="Artículo treinta y seis">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="articulo">Artículo treinta y seis.</p>
+          <p class="parrafo">Las Autoridades civiles continuarán en el ejercicio de las facultades que no hayan sido conferidas a la Autoridad militar de acuerdo con la presente Ley. Aquellas Autoridades darán a la militar las informaciones que ésta le solicite y cuantas noticias referentes al orden público lleguen a su conocimiento.</p>
+        </version>
+      </bloque>
+      <bloque id="dd" tipo="precepto" titulo="DISPOSICIÓN DEROGATORIA">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="capitulo">DISPOSICIÓN DEROGATORIA</p>
+          <p class="parrafo">Quedan derogados los artículos veinticinco a cincuenta y uno y disposiciones finales y transitorias de la Ley cuarenta y cinco mil novecientos cincuenta y nueve, de treinta de julio, de Orden Público, así como cuantas disposiciones se opongan a lo preceptuado en la presente Ley Orgánica.</p>
+        </version>
+      </bloque>
+      <bloque id="df" tipo="precepto" titulo="DISPOSICIÓN FINAL">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="capitulo">DISPOSICIÓN FINAL</p>
+          <p class="parrafo">La presente Ley entrará en vigor el día siguiente al de su publicación en el «Boletín Oficial del Estado».</p>
+        </version>
+      </bloque>
+      <bloque id="firma" tipo="firma">
+        <version id_norma="BOE-A-1981-12774" fecha_publicacion="19810605" fecha_vigencia="19810606">
+          <p class="parrafo_2">Por tanto.</p>
+          <p class="parrafo">Mando a todos los españoles, particulares y autoridades, que guarden y hagan guardar esta Ley Orgánica,</p>
+          <p class="parrafo_2">Palacio Real, de Madrid, a uno de junio de mil novecientos ochenta y uno.</p>
+          <p class="firma_rey">JUAN CARLOS R.</p>
+          <p class="firma_ministro">El Presidente del Gobierno,</p>
+          <p class="firma_ministro">LEOPOLDO CALVO-SOTELO Y BUSTELO</p>
+        </version>
+      </bloque>
+    </texto>
+  </data>
+</response>
