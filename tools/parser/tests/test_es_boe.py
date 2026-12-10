@@ -93,9 +93,14 @@ def version(
     return f'<version id_norma="{made_by}" {days}>{head}{body}</version>'
 
 
-def block(anchor: str, title: str, *versions: str, kind: str = "precepto") -> str:
-    """Return one block of a norm's text."""
-    return f'<bloque id="{anchor}" tipo="{kind}" titulo="{title}">{"".join(versions)}</bloque>'
+def block(
+    anchor: str, title: str, *versions: str, kind: str = "precepto", expires: str | None = None
+) -> str:
+    """Return one block of a norm's text, with the day the publisher stops showing it, if any."""
+    shown = f' fecha_caducidad="{expires}"' if expires is not None else ""
+    return (
+        f'<bloque id="{anchor}" tipo="{kind}" titulo="{title}"{shown}>{"".join(versions)}</bloque>'
+    )
 
 
 def relation(norm: str, code: str) -> str:
@@ -556,6 +561,29 @@ class RawCopies(unittest.TestCase):
             ],
         )
 
+    def test_a_block_expires_on_the_day_the_publisher_stops_showing_it(self) -> None:
+        # As the publisher replaces the blocks of two repealed articles with one block of both.
+        norm = self.parse(
+            block(
+                "as58a59",
+                "Artículos 58 a 59",
+                version("Artículos 58 a 59.", "(Derogados)", start="20060101"),
+            ),
+            block("a58", "Artículo 58", version("Artículo 58.", "Texto."), expires="20051202"),
+            block("a59", "Artículo 59", version("Artículo 59.", "Texto."), expires="20051202"),
+            block("a60", "Artículo 60", version("Artículo 60.", "Según el artículo 59.")),
+        )
+        self.assertEqual(
+            [(a.id, a.expires) for a in norm.articles],
+            [
+                ("boe-a-2015-3178/articulo-58-a-59", None),
+                ("boe-a-2015-3178/articulo-58", "2005-12-02"),
+                ("boe-a-2015-3178/articulo-59", "2005-12-02"),
+                ("boe-a-2015-3178/articulo-60", None),
+            ],
+        )
+        self.assertEqual(norm.articles[0].versions[0].notice, "repealed")
+
     def test_blocks_that_would_share_an_id_are_named_by_their_anchors(self) -> None:
         seventh = block("a7", "Artículo 7", version("Artículo 7.", "Texto."))
         again = block("a7-2", "Artículo 7", version("Artículo 7.", "Texto."))
@@ -595,6 +623,7 @@ class RawCopies(unittest.TestCase):
             raw_copy(one, norm="BOE-A-2015-3179"),
             raw_copy(block("a1", "Artículo 1", version("Artículo 1.", start=""))),
             raw_copy(block("a1", "Artículo 1", version("Artículo 1.", start="2015-03-26"))),
+            raw_copy(block("a1", "Artículo 1", version("Artículo 1."), expires="2005-12-02")),
         ]
         for raw in unreadable:
             with self.subTest(raw=raw[:80]), self.assertRaises(ParseError):

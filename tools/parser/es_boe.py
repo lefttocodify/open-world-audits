@@ -17,7 +17,9 @@ The adapter takes the publisher's data as it is:
 - the provisions: each block of the type precepto, in the publisher's order, with the block's id
   as its anchor on the norm's page, and the versions of each in the order the publisher lists
   them, each with the day it came into force (fecha_vigencia) and the norm that made it
-  (id_norma). The publisher gives no day on which a provision stops being shown.
+  (id_norma). A block may give the day from which the publisher stops showing it
+  (fecha_caducidad): the provision expires on that day, as when the publisher replaces the
+  blocks of articles 58 to 73 with one block "Artículos 58 a 73. (Derogados)".
 - the parts of a norm: a block of the type encabezado whose title starts with ANEXO, NUEVO
   ANEXO, TEXTO REFUNDIDO, REGLAMENTO or ESTATUTO opens a part, such as the regulation a royal
   decree approves, and every provision after it belongs to that part. A part is named by those
@@ -603,12 +605,17 @@ class Wording:
 
 @dataclass
 class Block:
-    """One provision as the adapter reads it: its part, anchor, title numbers and wordings."""
+    """One provision as the adapter reads it: its part, anchor, title numbers and wordings.
+
+    expires is the day from which the publisher stops showing the block, its fecha_caducidad,
+    or None when the publisher gives none.
+    """
 
     part: str
     anchor: str | None
     label: tuple[str, ...]
     wordings: list[Wording]
+    expires: str | None = None
 
 
 def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording:
@@ -650,7 +657,8 @@ def blocks_of(data: ET.Element, own: str) -> list[Block]:
         elif kind == "precepto" and block.find("version") is not None:
             label = heading_numbers(fold(title))
             wordings = [wording_of(v, own, label) for v in block.iterfind("version")]
-            blocks.append(Block(part, block.get("id"), label, wordings))
+            expires = day_of(block.get("fecha_caducidad"))
+            blocks.append(Block(part, block.get("id"), label, wordings, expires))
     return blocks
 
 
@@ -904,7 +912,7 @@ class Adapter:
                 Article(
                     id=provision,
                     anchor=block.anchor,
-                    expires=None,
+                    expires=block.expires,
                     versions=versions,
                 )
             )
