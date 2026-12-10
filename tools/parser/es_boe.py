@@ -47,11 +47,12 @@ It reads from the text of each version, as a reader would:
   norm, or by "de esta ley", "del presente real decreto" and the like, for the citing norm; or
   by a norm's name, such as "de la Ley 39/2015", for that norm; and a norm named as a whole.
   Paragraphs and letters may stand between the numbers and the norm's name, as in "artículo
-  veinte, apartados uno, a) y d), y cinco de la Constitución". A singular "artículo" cites one
-  article: in "artículo 4.1 y 2" the 2 is a paragraph. From a provision of a part, a reference
-  to the citing norm cites the part's number, where the part has one. Numbers in words are read
-  as in headings, an article's ordinal in the masculine and a disposition's in the feminine; an
-  article's number in Roman numerals is not read.
+  veinte, apartados uno, a) y d), y cinco de la Constitución". Numbers that carry the ordinal
+  indicator may be listed with spaces alone, as in "artículos 3.º 4.º y 7.º". A singular
+  "artículo" cites one article: in "artículo 4.1 y 2" the 2 is a paragraph. From a provision
+  of a part, a reference to the citing norm cites the part's number, where the part has one.
+  Numbers in words are read as in headings, an article's ordinal in the masculine and a
+  disposition's in the feminine; an article's number in Roman numerals is not read.
 
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
@@ -263,7 +264,9 @@ SUBNUMBER = alternatives(
     + ["decimo"]
 )
 DETAIL = rf"(?:\.(?:\d+|{SUBNUMBER})\b|\.[a-z]\b\)?)*\.?(?:,? ?[a-z]\)\.?)*"
-JOINT = r"(?:,? y |,? e |,? o |,? u | a | al |, )"
+# What sets the numbers of a list apart. Numbers that carry the ordinal indicator may be set apart
+# by a space alone, as in "artículos 3.º 4.º y 7.º", which folds to "3. 4. y 7.".
+JOINT = r"(?:,? y |,? e |,? o |,? u | a | al |, |(?<=\d\.) (?=\d+\.))"
 DISPOSITION = rf"{ordinal('a')}(?: {SUFFIX})?"
 NAME_PATTERN = (
     rf"(?P<kind>{alternatives(KINDS)}) (?P<number>(?:[a-z]{{2,5}}/)?\d+/\d{{4}})\b"
