@@ -35,7 +35,7 @@
       ]
     },
     "rests_on": {
-      "description": "What the finding rests on. publisher-data: only what the publisher gives as data about whole norms, such as their status, dates and relations. parsed-text: the parser's reading of the text of provisions, where a candidate most needs a reader.",
+      "description": "What the finding rests on. publisher-data: only what the publisher gives as data, not read from prose, such as the status, dates and relations of norms and the dates and order of the versions of their provisions. parsed-text: the parser's reading of the text of provisions, where a candidate most needs a reader.",
       "enum": [
         "publisher-data",
         "parsed-text"

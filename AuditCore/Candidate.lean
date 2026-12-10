@@ -48,7 +48,7 @@ def referenceChainDepthId : String := "reference-chain-depth"
 
 /-- What a finding rests on, as contract 4's `rests_on` names it. -/
 inductive Basis where
-  /-- Only what the publisher gives as data. -/
+  /-- Only what the publisher gives as data, not read from prose. -/
   | publisherData
   /-- The parser's reading of the text of provisions. -/
   | parsedText
