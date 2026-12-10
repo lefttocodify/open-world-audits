@@ -11,11 +11,13 @@ Three ways to run it:
 The run end to end parses the invented fixture, fixtures/ZZ, checks it, proves
 every finding and validates the three files, with tools/audit/run_audit.py; it
 reads no network. It then checks that every launch check fired, and that the
-files the run generates under Countries/ZZ are the ones committed. Each other
-country with a fixture and a configuration, such as fixtures/ES with
-Countries/ES/audit.toml, is run the same way after it, and its generated files
-are checked too; its checks need not all fire. Validating needs
-check-jsonschema on PATH.
+files the run generates under Countries/ZZ are the ones committed. Where
+contract 4's example says how it was made, in schemas/examples/example.toml,
+the invented fixture runs with that date, audit commit and reviews, and the run
+must write exactly the example's three files. Each other country with a
+fixture and a configuration, such as fixtures/ES with Countries/ES/audit.toml,
+is run after it, and its generated files are checked too; its checks need not
+all fire. Validating needs check-jsonschema on PATH.
 
 The replay checks each commit out into a temporary worktree and runs the lint
 (pre-commit), the unit tests and, where the commit has a lakefile.toml, the
@@ -31,6 +33,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import tomllib
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -40,6 +43,8 @@ BUILD = ("lake", "build", "--wfail")
 REPLAY_LIMIT = 30
 AUDIT = Path("tools/audit/run_audit.py")
 INVENTED = "ZZ"
+EXAMPLE = Path("schemas/examples")
+OUTPUTS = ("audit-summary.json", "faults.jsonl", "complexity.json")
 FAULT_CHECKS = (
     "reference-to-repealed",
     "reference-to-nothing",
@@ -116,17 +121,56 @@ def fixture_countries(root: Path) -> list[str]:
     return [INVENTED, *found]
 
 
+def example_options(root: Path) -> list[str]:
+    """Return the options that remake contract 4's example, or none where it does not say how."""
+    recipe = root / EXAMPLE / "example.toml"
+    if not recipe.is_file():
+        return []
+    with recipe.open("rb") as file:
+        made = tomllib.load(file)
+    reviews = root / EXAMPLE / made["reviews"]
+    return [
+        "--date",
+        made["date"],
+        "--audit-commit",
+        made["audit_commit"],
+        "--reviews",
+        str(reviews),
+    ]
+
+
+def same_bytes(a: Path, b: Path) -> bool:
+    """Say whether two files hold the same bytes; a missing file is never the same."""
+    try:
+        return a.read_bytes() == b.read_bytes()
+    except OSError:
+        return False
+
+
+def example_differences(root: Path, out: Path) -> list[str]:
+    """Return a complaint for each file of the example that a run did not write the same."""
+    return [
+        f"{EXAMPLE / name} is not what the run writes; copy the run's file there"
+        for name in OUTPUTS
+        if not same_bytes(out / name, root / EXAMPLE / name)
+    ]
+
+
 def run_fixture(root: Path, country: str, runner: Runner) -> list[str]:
     """Run one country's fixture end to end; return what is wrong with what it found and wrote.
 
-    Every launch check must fire on the invented collection only.
+    Every launch check must fire on the invented collection only, and its run must remake
+    contract 4's example where the example says how it was made.
     """
+    options = example_options(root) if country == INVENTED else []
     with tempfile.TemporaryDirectory(prefix="audit-") as folder:
         out = Path(folder)
         command = (sys.executable, str(AUDIT), country, "--fixture", f"fixtures/{country}")
-        if not runner([*command, "--out", str(out)], root):
+        if not runner([*command, *options, "--out", str(out)], root):
             return [f"the run of {country} failed"]
         problems = unfired(out) if country == INVENTED else []
+        if options:
+            problems += example_differences(root, out)
     generated = changes(root, f"Countries/{country}")
     if generated:
         problems.append(f"the run of {country} changed generated files; commit what it writes:")

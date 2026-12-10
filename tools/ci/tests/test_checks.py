@@ -144,7 +144,7 @@ class EndToEnd(unittest.TestCase):
                 documents = summary(found)
             else:
                 documents = summary(dict.fromkeys(found, 0), 1, 0)
-            for name, text in documents.items():
+            for name, text in (documents | {"faults.jsonl": ""}).items():
                 write(out / name, text)
             if change == country:
                 write(folder / f"Countries/{country}/Norms/{country}_A_1.lean", "-- new\n")
@@ -184,6 +184,41 @@ class EndToEnd(unittest.TestCase):
         passed, output = self.end_to_end(self.runner(EVERY_CHECK, change="ZZ"))
         self.assertFalse(passed)
         self.assertIn("?? Countries/ZZ/Norms/ZZ_A_1.lean", output)
+
+    def add_example(self, faults: str = "") -> None:
+        """Commit contract 4's example, made from the invented fixture, and how it was made."""
+        example = self.root / checks.EXAMPLE
+        for name, text in (summary(EVERY_CHECK) | {"faults.jsonl": faults}).items():
+            write(example / name, text)
+        write(example / "reviews.jsonl")
+        write(
+            example / "example.toml",
+            'date = "2026-12-09"\naudit_commit = "' + "a" * 40 + '"\nreviews = "reviews.jsonl"\n',
+        )
+        for command in (["add", "--all"], ["commit", "-q", "-m", "example"]):
+            subprocess.run(["git", *command], cwd=self.root, check=True, capture_output=True)
+
+    def test_remakes_the_example_as_it_says_it_was_made(self) -> None:
+        self.add_example()
+        recorder = Recorder()
+        with contextlib.redirect_stdout(io.StringIO()):
+            checks.end_to_end(self.root, recorder)
+        [(command, _)] = recorder.calls
+        reviews = str(self.root / checks.EXAMPLE / "reviews.jsonl")
+        self.assertEqual(
+            command[5:11],
+            ("--date", "2026-12-09", "--audit-commit", "a" * 40, "--reviews", reviews),
+        )
+        self.assertEqual(self.end_to_end(self.runner(EVERY_CHECK)), (True, ""))
+
+    def test_fails_when_the_example_is_not_what_the_run_writes(self) -> None:
+        self.add_example(faults="{}\n")
+        passed, output = self.end_to_end(self.runner(EVERY_CHECK))
+        self.assertFalse(passed)
+        self.assertEqual(
+            output,
+            "schemas/examples/faults.jsonl is not what the run writes; copy the run's file there\n",
+        )
 
     def test_runs_each_country_with_a_fixture_after_the_invented_one(self) -> None:
         self.add_country("ES")

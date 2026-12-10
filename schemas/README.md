@@ -10,7 +10,7 @@ This folder defines the three files. The schemas are the definition; this page e
 | `faults.jsonl` | `finding/1`, on each line | `finding.schema.json` | The findings, one per line |
 | `complexity.json` | `complexity/1` | `complexity.schema.json` | The measures of each norm the parser read |
 
-`examples/` holds one made-up run in the jurisdiction `ZZ`, which the project reserves for invented law. None of it is real law: the norms, their numbers, dates, hashes, links and commits are invented, and `example.org` stands in for a publisher.
+`examples/` holds one run of the invented collection of `ZZ`, the jurisdiction the project reserves for invented law: the three files that `tools/audit/run_audit.py` writes for the fixture `fixtures/ZZ`, with the date, the audit commit and the reviews that `examples/example.toml` names. None of it is real law: the norms, their texts and their publisher are invented, the commit is made up, and `laws.zz.example` stands in for a publisher's site. CI runs the fixture the same way and checks that the run still writes exactly these files, so the example is always what the export writes.
 
 ## What the files are not
 
@@ -32,8 +32,8 @@ These fields mean the same thing in every contract of the project. This contract
 | Field | Meaning |
 | --- | --- |
 | `jurisdiction` | The jurisdiction id, such as `ES`: an ISO 3166-1 or ISO 3166-2 code; such a code, a slash and a lowercase slug, for a place below; or `INT-` and a slug, for a supranational body |
-| `norm` | One act or other instrument, under the identifier its publisher gives it, such as `BOE-A-2015-11430` |
-| `provision` | The provision id: the publisher's own citation form as a slug, with slashes for subdivisions |
+| `norm` | One act or other instrument, under the identifier its publisher gives it, as the text mirror lists it, such as `BOE-A-2015-11430`, or `ZZ-A-2025-7` in the invented world |
+| `provision` | The provision id of the text mirror's contract 1: the publisher's own citation form as a lowercase slug, with a slash between subdivisions, such as `wage-act/3` |
 | `version` | The date a wording came into force |
 | `language` | A BCP 47 tag, such as `es` |
 | `raw_sha256` | The SHA-256 of a norm's raw copy as it was fetched, which is also its key in the evidence store |
@@ -65,8 +65,8 @@ The four faults make findings, in `faults.jsonl`. The measure makes none: it say
 | `run.model_version` | The version of `AuditCore`, the model every country shares. |
 | `run.parser.name` | The parser that read the raw copies. There is one parser for each publisher format. |
 | `run.parser.version` | That parser's version. |
-| `run.texts.repo` | The text mirror, as `owner/name` on GitHub. |
-| `run.texts.commit` | The mirror commit the run read, as `texts-pin.toml` named it. A run always reads a pinned commit, so all zeros is refused. |
+| `run.texts.repo` | The text mirror, as `owner/name` on GitHub. A run over a fixture of this repository, such as the example, names this repository instead. |
+| `run.texts.commit` | The mirror commit the run read, as `texts-pin.toml` named it, or the commit of this repository a fixture was read from. A run always reads a pinned commit, so all zeros is refused. |
 | `run.texts.manifest_sha256` | The SHA-256 of the mirror's manifest at that commit, also from `texts-pin.toml`. |
 | `collection.description` | One line saying what the collection is, such as a gazette's collection of consolidated legislation. |
 | `collection.authentic` | `false` when the collection's texts are consolidated texts that the publisher marks as informative, not authentic. Spain's are. |
@@ -106,8 +106,8 @@ Each entry of `texts`:
 | --- | --- |
 | `role` | The part the text plays: `citing` and `cited` for a reference, `amending` and `amended` for an amendment, `dated` for a text whose dates are impossible, `numbered` for each provision that carries a duplicate number. |
 | `jurisdiction` | The jurisdiction whose mirror folder lists the norm. It may differ from the run's, when a provision cites another jurisdiction's law. |
-| `norm` | The norm. |
-| `provision` | The provision, or `null` when the text is the norm as a whole. |
+| `norm` | The norm, under its publisher's identifier, such as `ZZ-A-2025-7`. |
+| `provision` | The provision's id, as contract 1 forms it, such as `wage-act/6`; `null` when the text is the norm as a whole. A provision that the cited norm does not contain has the id it would have. |
 | `version` | The date the wording read came into force; `null` for a norm as a whole, and for a provision the cited norm does not contain. |
 | `language` | The language of the text read. |
 | `raw_sha256` | The hash of the norm's raw copy that the run read. The text can be fetched from the evidence store under it. |
@@ -121,7 +121,7 @@ What each check puts in `texts`:
 | `reference-to-repealed` | `citing`, then `cited`. Either may be a whole norm, when the finding rests on the publisher's relations between norms. |
 | `reference-to-nothing` | `citing`, then `cited`. The cited text names a provision and has no `version`, since its norm does not contain it. |
 | `impossible-dates` | One `dated` text, whose interval ends before it starts; or `amending`, then `amended`. |
-| `duplicate-numbering` | Two or more `numbered` provisions, of one norm, in one version. Two provisions cannot share an id, so the parser tells them apart; in the example, `tax-code/9-2` is the second article numbered 9. |
+| `duplicate-numbering` | Two or more `numbered` provisions, of one norm, in one version. Two provisions cannot share an id, so the parser tells them apart; in the example, `tax-code-2025/9-2` is the second provision numbered 9. |
 
 `review`, when it is not `null`:
 
@@ -134,7 +134,7 @@ What each check puts in `texts`:
 
 ### The statement
 
-The run renders the statement mechanically from the parsed structure; no person and no model writes it. It names the texts and says what they do, or what the publisher's data says about them, so that a reader with the official pages open can check it. It never says that a law is wrong, invalid or in conflict, and never what should be done about it. For example: "Article 4 of wage-act, in its wording in force from 1 January 2024, cites article 2 of leave-act, which the publisher marks as repealed from 1 July 2023."
+The run renders the statement mechanically from the parsed structure; no person and no model writes it. It names the texts and says what they do, or what the publisher's data says about them, so that a reader with the official pages open can check it. It never says that a law is wrong, invalid or in conflict, and never what should be done about it. For example: "Provision wage-act/6 of ZZ-A-2025-7, in its wording in force from 1 January 2026, cites provision wage-act/5 of ZZ-A-2025-7, whose wording from 1 July 2026 records that it is repealed."
 
 ### Consolidated texts
 
@@ -146,25 +146,25 @@ Each text carries what the site needs to show it without another file: the offic
 
 ## The finding id
 
-An id is the jurisdiction, the check and 16 hexadecimal digits, joined by colons: `ZZ:reference-to-repealed:c2bf8e8c8fdf81ff`. The digits are the start of the SHA-256 of the finding's key:
+An id is the jurisdiction, the check and 16 hexadecimal digits, joined by colons: `ZZ:reference-to-repealed:d7a5d9e02d35a753`. The digits are the start of the SHA-256 of the finding's key:
 
 1. Start with the check id.
 2. Write one line for each text: its `role`, `jurisdiction`, `norm`, `provision`, `version` and `language`, joined by tabs, with an empty field for a `null`. None of these fields can hold a tab or a line break.
 3. Sort those lines in code-point order, and put them after the check id, one per line, with no line break at the end.
 4. Take the SHA-256 of the UTF-8 bytes, and keep its first 16 hexadecimal digits.
 
-For the confirmed finding in the example, the key is (`\t` stands for a tab):
+For the finding a person confirmed in the example, the key is (`\t` stands for a tab):
 
 ```text
 reference-to-repealed
-cited\tZZ\tleave-act\tleave-act/2\t2023-07-01\ten
-citing\tZZ\twage-act\twage-act/4\t2024-01-01\ten
+cited\tZZ\tZZ-A-2025-7\twage-act/5\t2026-07-01\ten
+citing\tZZ\tZZ-A-2025-7\twage-act/6\t2026-01-01\ten
 ```
 
-and this prints `c2bf8e8c8fdf81ff`:
+and this prints `d7a5d9e02d35a753`:
 
 ```sh
-printf 'reference-to-repealed\ncited\tZZ\tleave-act\tleave-act/2\t2023-07-01\ten\nciting\tZZ\twage-act\twage-act/4\t2024-01-01\ten' \
+printf 'reference-to-repealed\ncited\tZZ\tZZ-A-2025-7\twage-act/5\t2026-07-01\ten\nciting\tZZ\tZZ-A-2025-7\twage-act/6\t2026-01-01\ten' \
   | shasum -a 256 | cut -c1-16
 ```
 
@@ -184,7 +184,7 @@ Norm ids are the publisher's own, and provision ids are permanent in the project
 - It becomes **confirmed** once a person, or a second model, has read the texts it involves and found what its statement says.
 - It becomes **withdrawn** once a reading has shown that the parser misread the text. A withdrawn finding stays in the file, so the share that held up can be counted, and it becomes a test case for the parser.
 
-A finding is the same finding in every run that produces its id, so a review is recorded once, against the id, and every later run that produces the id gives it the same state and review. A finding whose texts a run no longer produces is not in that run's file; earlier releases keep it with its review. Where reviews are recorded between runs is decided with the export.
+A finding is the same finding in every run that produces its id, so a review is recorded once, against the id, and every later run that produces the id gives it the same state and review. A finding whose texts a run no longer produces is not in that run's file; earlier releases keep it with its review. Reviews are recorded between runs in `reviews/<country>.jsonl` in this repository, one line for each reviewed finding: its `id`, its `state` and its `review`. The example's are in `examples/reviews.jsonl`.
 
 ## `complexity.json`
 
@@ -200,12 +200,12 @@ Each entry of `norms`:
 
 | Field | Meaning |
 | --- | --- |
-| `norm` | The norm. |
+| `norm` | The norm, under its publisher's identifier. |
 | `provisions` | How many provisions the parser found in it. |
 | `references_made` | How many references the parser found in its provisions, to any norm or provision. |
 | `references_received` | How many references to it, or to its provisions, the parser found in the other norms of the collection. |
 | `reference_chain_depth` | The measure `reference-chain-depth` for the norm: the greatest depth of any of its provisions, by the rules below. |
-| `deepest_provision` | The provision where that longest chain starts, the first in code-point order when several do; `null` when the depth is 0. |
+| `deepest_provision` | The id of the provision where that longest chain starts, as contract 1 forms it, the first in code-point order when several do; `null` when the depth is 0. |
 | `provisions_in_loops` | How many of its provisions sit on a loop: references that lead back to where they started. |
 
 The depth of a provision is how many references a reader must follow from it, on the longest chain, before reaching text that cites nothing further:

@@ -1,0 +1,7 @@
+# How the example in this folder was made: tools/audit/run_audit.py ran the
+# invented fixture, fixtures/ZZ, on this date, at this made-up audit commit,
+# with the reviews in reviews.jsonl. tools/ci/checks.py e2e runs it the same
+# way, and checks that the run writes exactly the three files here.
+date = "2026-12-09"
+audit_commit = "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72"
+reviews = "reviews.jsonl"

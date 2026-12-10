@@ -24,7 +24,7 @@ open AuditCore
 
 -- The key of the confirmed finding in contract 4's example, and the start of its hash.
 #guard (Sha256.ofString ("reference-to-repealed\n" ++
-  "cited\tZZ\tleave-act\tleave-act/2\t2023-07-01\ten\n" ++
-  "citing\tZZ\twage-act\twage-act/4\t2024-01-01\ten")).take 16 == "c2bf8e8c8fdf81ff"
+  "cited\tZZ\tZZ-A-2025-7\twage-act/5\t2026-07-01\ten\n" ++
+  "citing\tZZ\tZZ-A-2025-7\twage-act/6\t2026-01-01\ten")).take 16 == "d7a5d9e02d35a753"
 
 end AuditTests.Sha256

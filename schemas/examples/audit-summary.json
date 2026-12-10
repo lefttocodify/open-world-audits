@@ -7,47 +7,47 @@
     "audit_commit": "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72",
     "model_version": "0.1.0",
     "parser": {
-      "name": "zz-example",
+      "name": "zz-consolidated",
       "version": "0.1.0"
     },
     "texts": {
-      "repo": "lefttocodify/open-world-texts",
-      "commit": "31d682756ed23c7bc3bc195ddfa13280260ccf6d",
-      "manifest_sha256": "6b86341b7c07ba1193e8a322fdbfc9290c0bbc76038f2f12ec05d5581b8005cf"
+      "repo": "lefttocodify/open-world-audits",
+      "commit": "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72",
+      "manifest_sha256": "6b21d758334dd40e3756839fb76c03d6c46c048bb94fb2b77e8213933311bf9d"
     }
   },
   "collection": {
-    "description": "Made-up laws of ZZ, the jurisdiction the project reserves for invented law, published as consolidated texts. None of it is real law.",
+    "description": "Invented laws of Zedland (ZZ), the jurisdiction the project reserves for invented law, as consolidated texts of an invented publisher. None of it is real law.",
     "authentic": false,
-    "norms": 6,
-    "norms_parsed": 6,
-    "provisions_parsed": 31
+    "norms": 7,
+    "norms_parsed": 7,
+    "provisions_parsed": 21
   },
   "findings": {
     "file": "faults.jsonl",
     "schema": "finding/1",
-    "total": 6,
+    "total": 10,
     "by_state": {
-      "candidate": 3,
+      "candidate": 8,
       "confirmed": 2,
-      "withdrawn": 1
+      "withdrawn": 0
     },
     "by_check": [
       {
         "check": "reference-to-repealed",
-        "candidate": 1,
+        "candidate": 3,
         "confirmed": 1,
         "withdrawn": 0
       },
       {
         "check": "reference-to-nothing",
-        "candidate": 0,
+        "candidate": 2,
         "confirmed": 0,
-        "withdrawn": 1
+        "withdrawn": 0
       },
       {
         "check": "impossible-dates",
-        "candidate": 1,
+        "candidate": 2,
         "confirmed": 1,
         "withdrawn": 0
       },
