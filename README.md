@@ -32,6 +32,8 @@ Every check is structural: it can be decided from the shape of the text.
 | Duplicate numbering | `duplicate-numbering` | Two provisions of one norm carry the same number in the same version |
 | Depth of reference chains | `reference-chain-depth` | How many references a reader must follow from a provision before reaching text that cites nothing further. It is a measure, not a fault |
 
+Nothing unreliable is published. A published finding says something specific about a real text, so a check that reads the text of provisions is published for a country only once a sample of its candidates, each read by hand against the texts it names, shows that they hold. A check held back still runs, and the run's `audit-summary.json` gives the reason and counts what it found, but `faults.jsonl` leaves its findings out. `Countries/<country>/audit.toml` lists the checks a country publishes and gives each other check its reason; [What Spain's data supports](#what-spains-data-supports) says which Spain publishes, and why.
+
 Reading whole collections for meaning, such as two provisions that contradict each other, needs a model to read every text, and is not part of the audits at launch.
 
 ## What each check decides
@@ -52,7 +54,7 @@ The checks read the model a parser writes for each norm: its status and dates, t
 uv run --python 3.12 --no-project python tools/audit/run_audit.py ZZ --fixture fixtures/ZZ --out out/ZZ
 ```
 
-`Countries/<country>/audit.toml` names the mirror folders that make the country's collection, the parser that reads them and the executable that runs the checks. The run reads the current entry of each norm through the mirror's manifest, checking every hash on the way, and takes each raw copy from a local folder (`--evidence`) or from the evidence store at the address it is given (`--evidence-address`). No address is set by default, so a run reads no network unless it is told to. A raw copy that no place has leaves its norm out, and the run counts it as not parsed. `--texts` reads a checkout of the mirror at the commit `texts-pin.toml` names; `--fixture` reads a fixture of this repository instead, and names this repository and its commit as the texts read.
+`Countries/<country>/audit.toml` names the mirror folders that make the country's collection, the parser that reads them, the executable that runs the checks, and the checks the country publishes. The run reads the current entry of each norm through the mirror's manifest, checking every hash on the way, and takes each raw copy from a local folder (`--evidence`) or from the evidence store at the address it is given (`--evidence-address`). No address is set by default, so a run reads no network unless it is told to. A raw copy that no place has leaves its norm out, and the run counts it as not parsed. `--texts` reads a checkout of the mirror at the commit `texts-pin.toml` names; `--fixture` reads a fixture of this repository instead, and names this repository and its commit as the texts read.
 
 A run writes:
 
@@ -93,6 +95,8 @@ To switch it on for Spain, once the mirror commit that `texts-pin.toml` names ho
 | `reference-chain-depth`, a measure | Nothing | Every reference | The longest chain is 4 references, from article 6 of BOE-A-2020-3692 through BOE-A-1981-12774, and the one loop joins article 4 of BOE-A-2011-17402 and its fourth transitional disposition, both as the texts read |
 
 On the fixture, the adapter read the number of each of its 169 provisions correctly, and found the three wordings that only record a repeal or an annulment, and no others. Each of the 170 references it reads in the provisions' last wordings points where the text points, and a reading by hand found none that it misses. The publisher gives no day on which a provision expires, so that kind of impossible date never shows for Spain.
+
+Spain publishes `reference-to-repealed`, `impossible-dates` and `duplicate-numbering`, whose candidates held on the sample, and holds `reference-to-nothing` back, as [`Countries/ES/audit.toml`](Countries/ES/audit.toml) records: no sample read by hand has yet shown that its candidates hold, and the two it made on the sample did not.
 
 ## What a finding is, and is not
 

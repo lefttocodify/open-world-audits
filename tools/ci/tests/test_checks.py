@@ -104,6 +104,14 @@ class Fired(unittest.TestCase):
     def test_every_check_fired(self) -> None:
         self.assertEqual(self.check(summary(EVERY_CHECK)), [])
 
+    def test_a_check_held_back_fired_if_it_made_findings(self) -> None:
+        documents = summary(EVERY_CHECK | {"impossible-dates": 0})
+        data = json.loads(documents["audit-summary.json"])
+        held = {"reason": "Not yet shown.", "candidate": 2, "confirmed": 0, "withdrawn": 0}
+        data["findings"]["by_check"][2]["held_back"] = held
+        documents["audit-summary.json"] = json.dumps(data)
+        self.assertEqual(self.check(documents), [])
+
     def test_names_each_check_that_found_nothing(self) -> None:
         found = EVERY_CHECK | {"impossible-dates": 0}
         self.assertEqual(

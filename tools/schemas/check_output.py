@@ -8,8 +8,9 @@ and each line of faults.jsonl, is validated against its schema with
 check-jsonschema, which must be on PATH: the pre-commit hook installs it.
 Then come the rules a JSON Schema cannot state: each finding's id follows from
 its check and its texts, ids and norms are unique and sorted, the summary's
-counts match the findings and the norms, and the three files describe one run.
-The contract is written out in schemas/README.md.
+counts match the findings and the norms, faults.jsonl holds no finding of a
+check held back, and the three files describe one run. The contract is written
+out in schemas/README.md.
 """
 
 from __future__ import annotations
@@ -170,7 +171,7 @@ def read_folder(folder: Path) -> tuple[dict[str, Json], list[str], list[str]]:
 
 
 def tally(findings: list[Json]) -> Json:
-    """Return the counts a summary must give for a list of findings."""
+    """Return the counts a summary must give for a list of findings, but for held_back."""
     states = Counter(finding["state"] for finding in findings)
     by_check = []
     for check in FAULT_CHECKS:
@@ -236,9 +237,21 @@ def check_run(folder: Path, summary: Json, findings: list[Json], complexity: Jso
         if finding["jurisdiction"] != jurisdiction:
             problems.append(f"{folder / FAULTS}:{n}: the jurisdiction is not {jurisdiction}")
     expected = tally(findings)
+    counted = summary["findings"] | {
+        "by_check": [
+            {key: value for key, value in item.items() if key != "held_back"}
+            for item in summary["findings"]["by_check"]
+        ]
+    }
     for key, value in expected.items():
-        if summary["findings"][key] != value:
+        if counted[key] != value:
             problems.append(f"{folder / SUMMARY}: findings.{key} does not match {FAULTS}")
+    held = {item["check"] for item in summary["findings"]["by_check"] if item["held_back"]}
+    for n, finding in enumerate(findings, 1):
+        if finding["check"] in held:
+            problems.append(
+                f"{folder / FAULTS}:{n}: a finding of {finding['check']}, which is held back"
+            )
     collection = summary["collection"]
     if collection["norms_parsed"] > collection["norms"]:
         problems.append(f"{folder / SUMMARY}: more norms parsed than the collection holds")

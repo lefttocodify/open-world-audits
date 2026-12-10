@@ -3,8 +3,11 @@
     python tools/audit/run_audit.py <country> --out <folder> (--fixture <folder> | --texts <folder>)
 
 Countries/<country>/audit.toml says which mirror folders make the collection, which parser
-reads them, which executable runs the checks, and how to describe the collection. The run has
-four steps, which --step runs one at a time, so that they can run in separate jobs:
+reads them, which executable runs the checks, how to describe the collection, and which checks
+the country publishes: publish lists them, and held_back gives each other check that finds
+faults with the reason it is held back. A check held back still runs, and the summary counts its
+findings, but faults.jsonl leaves them out. The run has four steps, which --step runs one at a
+time, so that they can run in separate jobs:
 
 - parse: read the current norm entries through the mirror's manifest, gather the raw copies
   they name, and write Countries/<country>/Norms/ and Collection.lean with tools/parser.
@@ -44,6 +47,7 @@ import fixture
 import mirror
 
 ROOT = Path(__file__).resolve().parents[2]
+SUMMARY_SCHEMA = ROOT / "schemas" / "audit-summary.schema.json"
 THIS_REPOSITORY = "lefttocodify/open-world-audits"
 STEPS = ("parse", "check", "prove", "validate")
 
@@ -89,6 +93,32 @@ def reviews_of(path: Path) -> list[Json]:
     return [json.loads(line) for line in lines if line.strip()]
 
 
+def fault_checks(schema: Path = SUMMARY_SCHEMA) -> list[str]:
+    """Return the checks that find faults, in the order contract 4 gives them."""
+    data = json.loads(schema.read_text(encoding="utf-8"))
+    return list(data["$defs"]["check_counts"]["properties"]["check"]["enum"])
+
+
+def held_back_of(config: Json, checks: Sequence[str]) -> list[Json]:
+    """Return the checks a country holds back, each with its reason, in the order of checks.
+
+    audit.toml must name every check once, in publish or in held_back, and give a reason for
+    each check it holds back.
+    """
+    publish, held = list(config.get("publish", [])), dict(config.get("held_back", {}))
+    named = [*publish, *held]
+    for check in named:
+        if check not in checks:
+            raise SystemExit(f"audit.toml names {check}, which is not a check that finds faults")
+    for check in checks:
+        if named.count(check) != 1:
+            raise SystemExit(f"audit.toml must name {check} once, in publish or in held_back")
+    for check, reason in held.items():
+        if not isinstance(reason, str) or not reason.strip():
+            raise SystemExit(f"audit.toml holds {check} back with no reason")
+    return [{"check": check, "reason": held[check]} for check in checks if check in held]
+
+
 def inputs_of(run_data: Json, config: Json, norms: int, reviews: list[Json]) -> Json:
     """Return the run's inputs, which the country's executable reads."""
     collection = {
@@ -96,7 +126,13 @@ def inputs_of(run_data: Json, config: Json, norms: int, reviews: list[Json]) -> 
         "authentic": config["authentic"],
         "norms": norms,
     }
-    return {"run": run_data, "collection": collection, "reviews": reviews}
+    return {
+        "run": run_data,
+        "collection": collection,
+        "reviews": reviews,
+        "publish": list(config.get("publish", [])),
+        "held_back": held_back_of(config, fault_checks()),
+    }
 
 
 def texts_of(options: argparse.Namespace, work: Path, commit: str) -> tuple[Path, Json, list[Path]]:

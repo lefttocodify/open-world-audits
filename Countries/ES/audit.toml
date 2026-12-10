@@ -8,3 +8,12 @@ parser = "es-boe-consolidada"
 executable = "audit-es"
 description = "Consolidated legislation of Spain, from the collection of the Agencia Estatal Boletín Oficial del Estado: consolidated texts of a merely informative character, not the texts published in the gazette. Basado en datos de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es)."
 authentic = false
+# The checks whose findings Spain's runs publish. A published finding says
+# something specific about a real text, so a check that reads prose is
+# published only once a sample read by hand shows that its candidates hold. A
+# check held back still runs, and the summary counts its findings, with the
+# reason, but faults.jsonl leaves them out.
+publish = ["reference-to-repealed", "impossible-dates", "duplicate-numbering"]
+
+[held_back]
+reference-to-nothing = "Its findings rest on the parser's reading of references in the text, and no sample read by hand has yet shown that they hold for this collection."

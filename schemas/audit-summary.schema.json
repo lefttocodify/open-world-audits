@@ -90,7 +90,7 @@
           "const": "finding/1"
         },
         "total": {
-          "description": "How many findings the file holds.",
+          "description": "How many findings the file holds. A check held back has none of its findings there.",
           "type": "integer",
           "minimum": 0
         },
@@ -99,7 +99,7 @@
           "$ref": "#/$defs/state_counts"
         },
         "by_check": {
-          "description": "The findings counted by check and by state: one entry per check that finds faults, in this order.",
+          "description": "One entry per check that finds faults, in this order: its findings in faults.jsonl counted by state, and whether the jurisdiction holds the check back.",
           "type": "array",
           "minItems": 4,
           "prefixItems": [
@@ -300,14 +300,15 @@
       }
     },
     "check_counts": {
-      "description": "The findings of one check, counted by state.",
+      "description": "The findings of one check in faults.jsonl, counted by state, and whether the check is held back.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "check",
         "candidate",
         "confirmed",
-        "withdrawn"
+        "withdrawn",
+        "held_back"
       ],
       "properties": {
         "check": {
@@ -320,17 +321,61 @@
           ]
         },
         "candidate": {
-          "description": "How many of its findings no one has read yet.",
+          "description": "How many of its findings in faults.jsonl no one has read yet.",
           "type": "integer",
           "minimum": 0
         },
         "confirmed": {
-          "description": "How many of its findings a reader confirmed.",
+          "description": "How many of its findings in faults.jsonl a reader confirmed.",
           "type": "integer",
           "minimum": 0
         },
         "withdrawn": {
-          "description": "How many of its findings a reader withdrew as parser errors.",
+          "description": "How many of its findings in faults.jsonl a reader withdrew as parser errors.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "held_back": {
+          "description": "Null when the jurisdiction publishes the check. Otherwise the check ran but is held back: faults.jsonl holds none of its findings, and this gives the reason and counts the findings the run made, by state.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/held_back"
+            }
+          ]
+        }
+      }
+    },
+    "held_back": {
+      "description": "Why a check is held back, and the findings of it that the run made but did not publish, counted by state.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason",
+        "candidate",
+        "confirmed",
+        "withdrawn"
+      ],
+      "properties": {
+        "reason": {
+          "description": "Why the jurisdiction holds the check back, in one or two sentences.",
+          "type": "string",
+          "minLength": 1
+        },
+        "candidate": {
+          "description": "How many of the findings held back no one has read yet.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed": {
+          "description": "How many of the findings held back a reader confirmed.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "withdrawn": {
+          "description": "How many of the findings held back a reader withdrew as parser errors.",
           "type": "integer",
           "minimum": 0
         }

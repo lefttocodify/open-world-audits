@@ -49,9 +49,22 @@ class Inputs(unittest.TestCase):
         self.assertEqual(config["executable"], "audit-zz")
         self.assertFalse(config["authentic"])
         inputs = run_audit.inputs_of({"date": "2026-12-10"}, config, 7, [])
-        self.assertEqual(set(inputs), {"run", "collection", "reviews"})
+        self.assertEqual(set(inputs), {"run", "collection", "reviews", "publish", "held_back"})
         self.assertEqual(inputs["collection"]["norms"], 7)
         self.assertEqual(inputs["collection"]["description"], config["description"])
+        self.assertEqual(inputs["publish"], run_audit.fault_checks())
+        self.assertEqual(inputs["held_back"], [])
+
+    def test_the_checks_are_contract_4s(self) -> None:
+        self.assertEqual(
+            run_audit.fault_checks(),
+            [
+                "reference-to-repealed",
+                "reference-to-nothing",
+                "impossible-dates",
+                "duplicate-numbering",
+            ],
+        )
 
     def test_the_files_of_theorems_are_listed_as_modules(self) -> None:
         folder = self.root / "Countries" / "ZZ" / "Findings"
@@ -62,6 +75,44 @@ class Inputs(unittest.TestCase):
             run_audit.findings_modules("ZZ", self.root),
             ["Countries.ZZ.Findings.ZZ_A_2015_8", "Countries.ZZ.Findings.ZZ_A_2025_7"],
         )
+
+
+class Publishing(unittest.TestCase):
+    checks = ("reference-to-repealed", "reference-to-nothing", "impossible-dates")
+
+    def test_a_check_held_back_comes_with_its_reason(self) -> None:
+        config = {
+            "publish": ["reference-to-repealed", "impossible-dates"],
+            "held_back": {"reference-to-nothing": "Not yet shown to hold."},
+        }
+        self.assertEqual(
+            run_audit.held_back_of(config, self.checks),
+            [{"check": "reference-to-nothing", "reason": "Not yet shown to hold."}],
+        )
+
+    def test_every_check_is_named_once(self) -> None:
+        broken: list[dict[str, object]] = [
+            {"publish": ["reference-to-repealed", "impossible-dates"]},
+            {"publish": list(self.checks), "held_back": {"impossible-dates": "Twice."}},
+            {"publish": [*self.checks, "loops"]},
+            {"publish": list(self.checks[:2]), "held_back": {"impossible-dates": " "}},
+        ]
+        for config in broken:
+            with self.subTest(config=config), self.assertRaises(SystemExit):
+                run_audit.held_back_of(config, self.checks)
+
+    def test_every_country_names_each_check_once(self) -> None:
+        checks = run_audit.fault_checks()
+        for path in sorted((ROOT / "Countries").glob("*/audit.toml")):
+            with self.subTest(country=path.parent.name):
+                config = run_audit.config_of(path.parent.name, ROOT)
+                run_audit.held_back_of(config, checks)
+
+    def test_spain_holds_reference_to_nothing_back_and_zedland_publishes_all(self) -> None:
+        checks = run_audit.fault_checks()
+        spain = run_audit.held_back_of(run_audit.config_of("ES", ROOT), checks)
+        self.assertEqual([item["check"] for item in spain], ["reference-to-nothing"])
+        self.assertEqual(run_audit.held_back_of(run_audit.config_of("ZZ", ROOT), checks), [])
 
 
 class Texts(unittest.TestCase):
