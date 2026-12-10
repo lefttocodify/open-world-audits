@@ -30,9 +30,10 @@ NUMBER_MAX = 64
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 WORD = re.compile(r"\S+")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-# The most norms Collection.lean lists in one list. Lean 4.36 elaborates a list of 2,500 of them
-# with its default limit of recursion, and stops at 5,000.
-COLLECTION_PART = 1000
+# The most terms a file gives in one list: the norms of Collection.lean, and the provisions of a
+# norm. With its default limit of recursion, Lean 4.36 elaborates a list of 2,500 norms or 3,000
+# provisions, and stops at 5,000 norms or 6,000 provisions.
+LIST_PART = 1000
 
 RelationKind = Literal["cites", "amends", "repeals"]
 Notice = Literal["repealed", "annulled", "emptied"]
@@ -379,6 +380,28 @@ def wrapped(text: str, indent: str = "") -> str:
     )
 
 
+def articles_of(names: Sequence[str]) -> tuple[list[str], str]:
+    """Return the definitions of the parts of a norm's provisions, and the field that lists them.
+
+    The provisions are named by their definitions. Lean cannot elaborate one list of many
+    thousands of terms, in one definition or joined in one, so a norm of more than LIST_PART
+    provisions gives parts of at most that many, each a definition of its own, and the field
+    joins them.
+    """
+    if len(names) <= LIST_PART:
+        return [], fill("  articles := [", names, "]", 4)
+    parts = [names[i : i + LIST_PART] for i in range(0, len(names), LIST_PART)]
+    definitions = []
+    for number, part in enumerate(parts, start=1):
+        definitions += [
+            f"/-- Part {number} of {len(parts)} of the provisions. -/",
+            fill(f"def part{number} : List Article := [", part, "]", 2),
+            "",
+        ]
+    names_of_parts = [f"part{number}" for number in range(1, len(parts) + 1)]
+    return definitions, fill("  articles := List.flatten [", names_of_parts, "]", 4)
+
+
 def lean_module(norm: Norm, country: str, parser: str) -> str:
     """Return the Lean data file of one norm, for the library of country."""
     space = f"Countries.{module_name(country)}.Norms.{module_name(norm.id)}"
@@ -401,6 +424,8 @@ def lean_module(norm: Norm, country: str, parser: str) -> str:
         "",
     ]
     parts += [article_lean(a, n) + "\n" for a, n in zip(norm.articles, names, strict=True)]
+    definitions, articles = articles_of(names)
+    parts += definitions
     parts += [
         f"/-- `{norm.id}`, as the parser read its raw copy. -/",
         "def norm : Norm where",
@@ -412,7 +437,7 @@ def lean_module(norm: Norm, country: str, parser: str) -> str:
         field("inForceFrom", 2, lean_option_day(norm.in_force_from)),
         field("ended", 2, lean_option_day(norm.ended)),
         field("relations", 2, lean_list(relations, column("relations", 2), 4)),
-        fill("  articles := [", names, "]", 4),
+        articles,
         "  source :=",
         "    { " + field("rawSha256", 0, lean_string(norm.raw_sha256)),
         field("url", source, lean_string(norm.url, column("url", source))),
@@ -437,7 +462,7 @@ def collection_module(country: str, norm_ids: Sequence[str]) -> str:
     """Return the Lean file that lists every norm of a country's collection.
 
     Lean cannot elaborate one list of many thousands of terms: past its limit of recursion, it
-    stops. So a collection of more than COLLECTION_PART norms joins parts of at most that many,
+    stops. So a collection of more than LIST_PART norms joins parts of at most that many,
     each a list of its own.
     """
     modules = sorted(module_name(n) for n in norm_ids)
@@ -448,11 +473,11 @@ def collection_module(country: str, norm_ids: Sequence[str]) -> str:
         "/-- Every norm of the collection that the parser read. -/",
         collection_list("collection", modules),
     ]
-    if len(modules) > COLLECTION_PART:
-        parts = [modules[i : i + COLLECTION_PART] for i in range(0, len(modules), COLLECTION_PART)]
+    if len(modules) > LIST_PART:
+        parts = [modules[i : i + LIST_PART] for i in range(0, len(modules), LIST_PART)]
         about += (
             " Lean cannot elaborate one list of so many, so the collection joins parts of at most"
-            f" {COLLECTION_PART}."
+            f" {LIST_PART}."
         )
         definitions = []
         for number, part in enumerate(parts, start=1):

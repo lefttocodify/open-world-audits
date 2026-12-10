@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -158,7 +159,7 @@ class LeanModule(unittest.TestCase):
         self.assertIn("def collection : AuditCore.Collection := []", text)
 
     def test_a_large_collection_joins_parts_that_lean_can_elaborate(self) -> None:
-        ids = [f"ZZ-A-2025-{number}" for number in range(1, 2 * normdata.COLLECTION_PART + 2)]
+        ids = [f"ZZ-A-2025-{number}" for number in range(1, 2 * normdata.LIST_PART + 2)]
         text = normdata.collection_module("ZZ", ids)
         self.assertTrue(lines_fit(text))
         self.assertEqual(text.count("import Countries.ZZ.Norms."), len(ids))
@@ -170,8 +171,29 @@ class LeanModule(unittest.TestCase):
         listed = [line.strip(" ,]") for line in lines if line.endswith((".norm,", ".norm]"))]
         modules = sorted(normdata.module_name(norm) for norm in ids)
         self.assertEqual(listed, [f"Norms.{module}.norm" for module in modules])
-        within = normdata.collection_module("ZZ", ids[: normdata.COLLECTION_PART])
+        within = normdata.collection_module("ZZ", ids[: normdata.LIST_PART])
         self.assertNotIn("part1", within)
+
+    def test_a_norm_of_many_provisions_joins_parts_that_lean_can_elaborate(self) -> None:
+        article = sample().articles[1]
+        count = 2 * normdata.LIST_PART + 1
+        norm = dataclasses.replace(sample(), articles=(article,) * count)
+        text = normdata.lean_module(norm, "ZZ", "zz-consolidated 0.1.0")
+        self.assertTrue(lines_fit(text))
+        self.assertIn("  articles := List.flatten [part1, part2, part3]\n", text)
+        parts = text.split("def part")[1:]
+        self.assertEqual(len(parts), 3)
+        self.assertTrue(parts[0].startswith("1 : List Article := [p1, p2, p3,"))
+        names = [re.findall(r"\bp[0-9]+\b", part.split("\n\n")[0]) for part in parts]
+        self.assertEqual([len(part) for part in names], [1000, 1000, 1])
+        listed = [name for part in names for name in part]
+        self.assertEqual(listed, [f"p{i}" for i in range(1, count + 1)])
+        self.assertLess(text.index("def p2001 "), text.index("def part1 "))
+        self.assertLess(text.index("def part3 "), text.index("def norm "))
+        within = dataclasses.replace(sample(), articles=(article,) * normdata.LIST_PART)
+        text = normdata.lean_module(within, "ZZ", "zz-consolidated 0.1.0")
+        self.assertIn("  articles := [p1, p2, p3,", text)
+        self.assertNotIn("def part", text)
 
 
 class Check(unittest.TestCase):
