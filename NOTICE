@@ -1,0 +1,23 @@
+Open World Audits
+Copyright 2026 the Open World Laws contributors
+
+This repository holds the corpus audits of Open World Laws
+(https://lefttocodify.com): structural checks over a whole collection of
+legislation, written in Lean 4.
+
+Code (Lean, Python and the workflows) is licensed under the Apache
+License, Version 2.0. See LICENSE.
+
+Findings, measures and the other data this project writes, and its
+documentation, are licensed under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0). See LICENSE-DATA. Credit them as:
+"Open World Laws contributors, lefttocodify.com".
+
+Law text is covered by neither licence. Where a finding or a document
+quotes the text of a law, that text stays under its publisher's terms.
+The text mirror lists each publisher's terms, with the attribution each
+one asks for, in its NOTICE:
+https://github.com/lefttocodify/open-world-texts/blob/main/NOTICE
+
+Nothing here is legal advice, comes with a warranty, or is an official
+publication of any law. See DISCLAIMER.md.
