@@ -1,4 +1,4 @@
-"""Tests for the parser's command: raw copies in, one Lean file per norm out."""
+"""Tests for the parser's commands: raw copies in, one Lean file per norm out, in shares or not."""
 
 from __future__ import annotations
 
@@ -9,11 +9,13 @@ import shutil
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import join
 import parse
 import zz_consolidated
 from normdata import Norm, NormEntry
@@ -27,7 +29,7 @@ def files(folder: Path) -> dict[Path, bytes]:
     return {p.relative_to(folder): p.read_bytes() for p in folder.rglob("*") if p.is_file()}
 
 
-class Collection(unittest.TestCase):
+class FixtureCase(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -54,6 +56,8 @@ class Collection(unittest.TestCase):
         result: dict[str, object] = json.loads(summary.read_text(encoding="utf-8"))
         return result
 
+
+class Collection(FixtureCase):
     def test_writes_one_file_per_norm_and_the_collection(self) -> None:
         out = self.root / "ZZ"
         summary = self.run_parser(out)
@@ -111,6 +115,111 @@ class Collection(unittest.TestCase):
         self.run_parser(out)
         self.assertFalse((out / "Norms" / "ZZ_A_1999_1.lean").exists())
         self.assertTrue((out / "Norms" / "notes.txt").exists())
+
+
+class RemarkingTwice(zz_consolidated.Adapter):
+    """The invented adapter, with two remarks on each norm it reads, to see where remarks go."""
+
+    def parse(self, raw: bytes, entry: NormEntry) -> Norm:
+        """Remark on the norm, then read it."""
+        self.remarks.append(f"{entry['norm']}: a remark")
+        self.remarks.append(f"{entry['norm']}: another remark")
+        return super().parse(raw, entry)
+
+
+class Shares(FixtureCase):
+    def run_shares(self, out: Path, count: int) -> bytes:
+        """Parse the collection in count shares, join them, and return the joined summary."""
+        shares = [self.root / f"share-{index}-of-{count}.json" for index in range(1, count + 1)]
+        for index, share in enumerate(shares, start=1):
+            arguments = [str(self.listed), str(self.evidence), str(out), "--summary", str(share)]
+            arguments += ["--shard", f"{index}/{count}"]
+            self.assertEqual(self.quietly(parse.main, arguments), 0)
+            self.assertFalse((out / "Collection.lean").exists())
+        summary = self.root / f"joined-{count}.json"
+        given = ["ZZ", str(out), *map(str, shares[::-1]), "--summary", str(summary)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(join.main(given), 0)
+        return summary.read_bytes()
+
+    def quietly(self, command: Callable[[list[str]], int], arguments: list[str]) -> int:
+        """Run the parser's command on the invented collection, and hide what it prints."""
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            return command(["zz-consolidated", "ZZ", *arguments])
+
+    def test_shares_joined_write_what_one_parse_writes(self) -> None:
+        (self.evidence / "sha256" / self.entries[3]["raw_sha256"]).unlink()
+        self.entries[5]["status"] = "lapsed"
+        self.write_entries()
+        with mock.patch.dict(parse.ADAPTERS, {zz_consolidated.NAME: RemarkingTwice}):
+            self.run_parser(self.root / "whole")
+            whole = (self.root / "summary.json").read_bytes()
+            for count in (1, 2, 3, 9):
+                with self.subTest(count=count):
+                    out = self.root / f"in-{count}"
+                    (out / "Norms").mkdir(parents=True)
+                    (out / "Norms" / "ZZ_A_1999_1.lean").write_text("stale", encoding="utf-8")
+                    self.assertEqual(self.run_shares(out, count), whole)
+                    self.assertEqual(files(out), files(self.root / "whole"))
+        summary = json.loads(whole)
+        self.assertEqual(summary["parsed"], 5)
+        self.assertEqual(len(summary["left_out"]), 2)
+        self.assertEqual(len(summary["remarks"]), 12)
+
+    def test_a_share_is_every_nth_norm_from_the_ith(self) -> None:
+        norms = sorted(entry["norm"] for entry in self.entries)
+        share = parse.share_of(self.entries[::-1], "2/3")
+        self.assertEqual([entry["norm"] for entry in share], [norms[1], norms[4]])
+        for shard in ("0/3", "4/3", "a/b", "3", "1/2/3"):
+            with self.subTest(shard=shard), self.assertRaises(ValueError):
+                parse.shard_numbers(shard)
+
+    def test_a_share_needs_a_summary_and_a_share_that_exists(self) -> None:
+        arguments = ["zz-consolidated", "ZZ", str(self.listed), str(self.evidence), str(self.root)]
+        for extra in (["--shard", "1/2"], ["--shard", "3/2", "--summary", "share.json"]):
+            with (
+                self.subTest(extra=extra),
+                contextlib.redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                parse.main([*arguments, *extra])
+
+    def test_the_join_takes_only_the_shares_of_one_parse(self) -> None:
+        shares = []
+        for index in (1, 2, 3):
+            share = self.root / f"share-{index}.json"
+            arguments = [str(self.listed), str(self.evidence), str(self.root / "out")]
+            arguments += ["--summary", str(share), "--shard", f"{index}/3"]
+            self.assertEqual(self.quietly(parse.main, arguments), 0)
+            shares.append(json.loads(share.read_text(encoding="utf-8")))
+        self.assertEqual(len(join.results_of(shares)), 7)
+        other_parser = {**shares[2], "parser": {"name": "zz-consolidated", "version": "0.2.0"}}
+        other_entries = {**shares[2], "entries_sha256": "0" * 64}
+        fewer_norms = {**shares[2], "norms": 8}
+        moved = {**shares[2], "results": shares[2]["results"] + shares[1]["results"][:1]}
+        broken = {
+            "a share missing": shares[:2],
+            "a share twice": [shares[0], shares[1], shares[1]],
+            "shares of another count": [*shares[:2], {**shares[2], "shard": "3/4"}],
+            "another parser": [*shares[:2], other_parser],
+            "other entries": [*shares[:2], other_entries],
+            "another count of norms": [*shares[:2], fewer_norms],
+            "a norm in two shares": [*shares[:2], moved],
+            "not a share": [*shares[:2], {"parsed": 7}],
+        }
+        for name, given in broken.items():
+            with self.subTest(name), self.assertRaises(join.JoinError):
+                join.results_of(given)
+
+    def test_the_join_needs_the_lean_file_of_each_norm_read(self) -> None:
+        out = self.root / "out"
+        self.run_shares(out, 2)
+        (out / "Norms" / "ZZ_A_2016_1.lean").unlink()
+        shares = [str(self.root / f"share-{index}-of-2.json") for index in (1, 2)]
+        summary = str(self.root / "joined.json")
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(join.main(["ZZ", str(out), *shares, "--summary", summary]), 1)
+        self.assertIn("ZZ-A-2016-1", errors.getvalue())
 
 
 if __name__ == "__main__":
