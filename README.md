@@ -92,7 +92,7 @@ To switch it on for Spain, once the mirror commit that `texts-pin.toml` names ho
 | `duplicate-numbering` (`parsed-text`) | The provisions, which are the publisher's blocks, and the day each version comes into force | The number each heading carries | No candidate; on the sample, 1, which holds as the text reads: an annex where the publisher titles two provisions "Disposición final única" |
 | `reference-chain-depth`, a measure | Nothing | Every reference | The longest chain is 4 references, from article 6 of BOE-A-2020-3692 through BOE-A-1981-12774, and the one loop joins article 4 of BOE-A-2011-17402 and its fourth transitional disposition, both as the texts read |
 
-On the fixture, the adapter read the number of each of its 169 provisions correctly, and found the three wordings that only record a repeal or an annulment, and no others. Each of the 168 references it reads in the provisions' last wordings points where the text points, and it misses two: of "los artículos 3.º 4.º y 7.º" it reads only the 3. The publisher gives no day on which a provision expires, so that kind of impossible date never shows for Spain.
+On the fixture, the adapter read the number of each of its 169 provisions correctly, and found the three wordings that only record a repeal or an annulment, and no others. Each of the 170 references it reads in the provisions' last wordings points where the text points, and a reading by hand found none that it misses. The publisher gives no day on which a provision expires, so that kind of impossible date never shows for Spain.
 
 ## What a finding is, and is not
 

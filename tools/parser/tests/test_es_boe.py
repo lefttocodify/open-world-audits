@@ -207,6 +207,14 @@ class Fixture(unittest.TestCase):
         # fixture does not hold.
         self.assertEqual(self.articles(ALARM)["articulo-21"].versions[0].refs, (Target(),))
 
+    def test_a_list_of_numbers_with_the_ordinal_indicator(self) -> None:
+        # "los artículos 3.º 4.º y 7.º"
+        marks = "BOE-A-1984-9093"
+        self.assertEqual(
+            self.articles(marks)["articulo-6"].versions[0].refs[1:],
+            tuple(Target(marks, f"articulo-{n}") for n in (3, 4, 7)),
+        )
+
     def test_a_part_keeps_numbers_nothing_else_carries(self) -> None:
         regulation = self.articles("BOE-A-2009-17893")
         self.assertIn("articulo-unico", regulation)
@@ -348,6 +356,17 @@ class References(unittest.TestCase):
         for text, targets in cases.items():
             with self.subTest(text=text):
                 self.assertEqual(self.refs(text), targets)
+
+    def test_numbers_with_the_ordinal_indicator_listed_with_spaces(self) -> None:
+        self.assertEqual(
+            self.refs("a que se refieren los artículos 3.º 4.º y 7.º, a cuyo efecto"),
+            (Target(OWN, "articulo-3"), Target(OWN, "articulo-4"), Target(OWN, "articulo-7")),
+        )
+        # A number after the end of a sentence is not one of the list.
+        self.assertEqual(
+            self.refs("según los artículos 3 y 4. 5 solicitudes"),
+            (Target(OWN, "articulo-3"), Target(OWN, "articulo-4")),
+        )
 
     def test_ordinals_above_ten(self) -> None:
         self.assertEqual(

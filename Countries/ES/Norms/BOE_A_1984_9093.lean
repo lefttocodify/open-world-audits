@@ -81,12 +81,20 @@ def p6 : Article where
     { start := ⟨19841018⟩
       madeBy := "BOE-A-1984-9093"
       numbers := ["articulo-6"]
-      refs := [.provision "BOE-A-1984-9093" "articulo-2", .provision "BOE-A-1984-9093" "articulo-3"]
+      refs := [
+        .provision "BOE-A-1984-9093" "articulo-2",
+        .provision "BOE-A-1984-9093" "articulo-3",
+        .provision "BOE-A-1984-9093" "articulo-4",
+        .provision "BOE-A-1984-9093" "articulo-7"]
       notice := none },
     { start := ⟨19880226⟩
       madeBy := "BOE-A-1988-4727"
       numbers := ["articulo-6"]
-      refs := [.provision "BOE-A-1984-9093" "articulo-2", .provision "BOE-A-1984-9093" "articulo-3"]
+      refs := [
+        .provision "BOE-A-1984-9093" "articulo-2",
+        .provision "BOE-A-1984-9093" "articulo-3",
+        .provision "BOE-A-1984-9093" "articulo-4",
+        .provision "BOE-A-1984-9093" "articulo-7"]
       notice := none }]
 
 /-- Provision `boe-a-1984-9093/articulo-7`. -/
