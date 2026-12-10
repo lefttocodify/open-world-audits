@@ -82,6 +82,25 @@ Until the evidence store exists, the workflow is harmless: `publish.toml` lists 
 
 To switch it on for Spain, once the mirror commit that `texts-pin.toml` names holds Spain's norm entries and the evidence store serves their raw copies, set `countries = ["ES"]` in `publish.toml`, and change `evidence_address` if the store has another address. Merging that change starts the first run.
 
+## What a run of Spain's whole collection needs
+
+No run of the whole collection has been made, as the evidence store does not serve its raw copies yet. The publisher lists 12,507 norms, whose raw copies come to about 2.1 GB, the largest about 92 MB (BOE-A-2023-26631). What could be measured was measured on a laptop with 10 processor cores, over the sample of 168 norms that [What Spain's data supports](#what-spains-data-supports) describes, over that largest raw copy, and over a synthetic collection of 12,600 norms, the sample copied 75 times under other ids, which built and ran whole. With `parse_shards` and `proof_shards` at 8:
+
+| Step | Measured | In each job |
+| --- | --- | --- |
+| Parse | The sample's 26 MB of raw copies in 3.5 seconds, one norm at a time. The 92 MB raw copy in 1.2 seconds, with 1 GB of memory | 1 of 8 parse jobs: about 1,600 norms, from about 260 MB of raw copies |
+| Build | The 12,600 norms in 16 minutes, 2 hours of processor time, with 10.8 GB of what Lake builds, which zips to 1.75 GB | The same parse job: about 1.4 GB, kept as an artifact of about 220 MB |
+| Check | From the built norms, `Collection.lean` and the executable, 0.8 GB, in 30 seconds, with 4.9 GB of memory. The checks in 6 seconds, with 0.4 GB | The one check job, which holds what every share built |
+| Prove | One eighth of the 3,000 files of theorems in 30 seconds, with 0.5 GB | 1 of 8 prove jobs |
+| Validate | The three files, with 8,400 findings, in 5 seconds | The check job |
+
+What could not be measured:
+
+- **Time on a hosted runner.** A hosted runner for a public repository has 4 processors and 16 GB of memory, and stops a job after six hours. This package builds from scratch in 9 seconds in CI and in 3.8 on the laptop. At that ratio or a little worse, the build of the whole collection would take one runner about 40 to 80 minutes, so each of the 8 parse jobs about 5 to 10 minutes, and the check job, which links and runs what they built, a few minutes. No job should come near six hours, but none has run.
+- **Disk.** The check job holds what every share built, about 11 GB for 12,600 norms, beside the executable and the Lean toolchain, which take about 4 GB on the laptop: about 15 GB in all, against the 14 GB of disk GitHub states for such a runner. How much room a runner has free has not been measured, so this job is the first to watch. If it runs out of disk, it needs room made on the runner, such as by removing preinstalled tools it does not use, or a larger runner.
+- **The real norms.** The synthetic collection repeats 168 real norms. The real collection holds larger ones, such as the codes, whose files take longer to build and whose proofs take more memory: a finding about a synthetic norm of 6,000 provisions took 4.2 GB to prove. A norm of more than 1,000 provisions is listed in parts, so no norm stops the build, but how long the largest take is not known.
+- **The evidence store.** How long a share takes to download its raw copies depends on the store.
+
 ## What Spain's data supports
 
 [`tools/parser/es_boe.py`](tools/parser/es_boe.py) reads the raw copies of the Agencia Estatal Boletín Oficial del Estado: each is the answer of its open data API for one norm of its collection of consolidated legislation, in XML, byte for byte. Some of what the checks need, the publisher gives as data; the rest the adapter reads from the text. The table says which is which for each check, and how the adapter did on the fixture's ten norms and on a wider sample of 168 norms of the collection, which the repository does not keep: the 68 norms of an earlier sample, the fixture's among them, and 100 more drawn at random from the publisher's list of the collection. Each candidate was read by hand against the texts it names.
