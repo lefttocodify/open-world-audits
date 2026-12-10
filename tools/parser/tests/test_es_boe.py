@@ -202,6 +202,11 @@ class Fixture(unittest.TestCase):
             Target(own, "articulo-4"), articles["disposicion-transitoria-cuarta"].versions[0].refs
         )
 
+    def test_a_reference_with_letters_before_the_name_of_its_norm(self) -> None:
+        # "artículo veinte, apartados uno, a) y d), y cinco de la Constitución", which the
+        # fixture does not hold.
+        self.assertEqual(self.articles(ALARM)["articulo-21"].versions[0].refs, (Target(),))
+
     def test_a_part_keeps_numbers_nothing_else_carries(self) -> None:
         regulation = self.articles("BOE-A-2009-17893")
         self.assertIn("articulo-unico", regulation)
@@ -326,6 +331,23 @@ class References(unittest.TestCase):
             self.refs("el artículo octavo.dos de la Ley Orgánica 4/1981"),
             (Target(ALARM, "articulo-8"),),
         )
+
+    def test_letters_and_paragraphs_before_the_name_of_a_norm(self) -> None:
+        cases = {
+            "el artículo veinte, apartados uno, a) y d), y cinco de la Constitución": (
+                Target(CONSTITUTION, "articulo-20"),
+            ),
+            "el artículo 4.octavo. dos a) de la Ley del Impuesto sobre el Patrimonio": (Target(),),
+            "el artículo 5 a) y b) de la Ley 39/2015": (Target(PROCEDURE, "articulo-5"),),
+            "los artículos 26, g), y 33, e), de la Ley 39/2015": (
+                Target(PROCEDURE, "articulo-26"),
+                Target(PROCEDURE, "articulo-33"),
+            ),
+            "el artículo 33, a), de la mencionada ley": (Target(),),
+        }
+        for text, targets in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(self.refs(text), targets)
 
     def test_ordinals_above_ten(self) -> None:
         self.assertEqual(
