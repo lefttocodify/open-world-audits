@@ -22,7 +22,10 @@ all fire. Validating needs check-jsonschema on PATH.
 The replay checks each commit out into a temporary worktree and runs the lint
 (pre-commit), the unit tests and, where the commit has a lakefile.toml, the
 Lean build there, then the run end to end where the commit has the audit run,
-so that a commit that does not stand on its own fails. Above 30 commits it is
+so that a commit that does not stand on its own fails. Each commit is checked
+by its own checks: its run end to end is the one its own copy of this file
+runs, as its lint, tests and build are its own, so a commit that changes how
+the run is driven does not fail the commits before it. Above 30 commits it is
 skipped with a notice. The rules are written out in docs/style.md.
 """
 
@@ -42,6 +45,7 @@ LINT = ("uvx", "--python", "3.12", "pre-commit", "run", "--all-files", "--show-d
 BUILD = ("lake", "build", "--wfail")
 REPLAY_LIMIT = 30
 AUDIT = Path("tools/audit/run_audit.py")
+CHECKS = Path("tools/ci/checks.py")
 INVENTED = "ZZ"
 EXAMPLE = Path("schemas/examples")
 OUTPUTS = ("audit-summary.json", "faults.jsonl", "complexity.json")
@@ -191,13 +195,14 @@ def end_to_end(root: Path, runner: Runner = run) -> bool:
 def check_tree(root: Path, runner: Runner = run) -> dict[str, bool]:
     """Run the lint, the tests and, where there is Lean, the build; return each result.
 
-    Where the tree has the audit run, each fixture is then run end to end.
+    Where the tree has the audit run, each fixture is then run end to end, by the tree's own copy
+    of this file.
     """
     results = {"lint": runner(LINT, root), "tests": run_tests(root, runner)}
     if (root / "lakefile.toml").is_file():
         results["build"] = runner(BUILD, root)
         if (root / AUDIT).is_file():
-            results["end to end"] = end_to_end(root, runner)
+            results["end to end"] = runner((sys.executable, str(CHECKS), "e2e"), root)
     return results
 
 
