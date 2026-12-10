@@ -362,6 +362,20 @@ class References(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(self.refs(text), targets)
 
+    def test_paragraphs_and_items_before_the_name_of_a_norm(self) -> None:
+        cases = {
+            "el artículo 108.4 bis de la Ley 39/2015": "articulo-108",
+            "el artículo 71 bis 4 de la Ley 39/2015": "articulo-71-bis",
+            "el artículo 16. nueve de la Ley 39/2015": "articulo-16",
+            "el artículo 34.1.g) 3. de la Ley 39/2015": "articulo-34",
+            "el artículo 4.1.(86) de la Ley 39/2015": "articulo-4",
+            "el artículo 4.1.146) de la Ley 39/2015": "articulo-4",
+            "el artículo 2.2, in fine, de la Ley 39/2015": "articulo-2",
+        }
+        for text, number in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(self.refs(text), (Target(PROCEDURE, number),))
+
     def test_numbers_with_the_ordinal_indicator_listed_with_spaces(self) -> None:
         self.assertEqual(
             self.refs("a que se refieren los artículos 3.º 4.º y 7.º, a cuyo efecto"),
@@ -419,6 +433,43 @@ class References(unittest.TestCase):
                 Target(PROCEDURE, "articulo-27"),
                 Target(PROCEDURE, "disposicion-final-primera"),
                 Target(PROCEDURE, "disposicion-final-segunda"),
+            ),
+        )
+
+    def test_references_joined_by_y_en_or_o(self) -> None:
+        cases = {
+            "el artículo 129 y en el artículo 130 de la Ley 39/2015": (129, 130),
+            "el artículo 25 o en el artículo 36 de la Ley 39/2015": (25, 36),
+            "el artículo 11.6 o el artículo 22 de la Ley 39/2015": (11, 22),
+        }
+        for text, numbers in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(
+                    self.refs(text), tuple(Target(PROCEDURE, f"articulo-{n}") for n in numbers)
+                )
+        # Only an article or a disposition with its numbers is joined after "y en".
+        self.assertEqual(
+            self.refs(
+                "el artículo 5 y en la disposición adicional primera resultará de aplicación"
+            ),
+            (Target(OWN, "articulo-5"), Target(OWN, "disposicion-adicional-primera")),
+        )
+
+    def test_a_piece_of_a_norm_names_no_norm(self) -> None:
+        self.assertEqual(
+            self.refs(
+                "en el artículo 5 y el apartado 3 del artículo 70, el director de la agencia"
+            ),
+            (Target(OWN, "articulo-5"), Target(OWN, "articulo-70")),
+        )
+        self.assertEqual(
+            self.refs(
+                "el artículo 5 y el artículo 4 al amparo del artículo 149.1.1.ª de la Constitución"
+            ),
+            (
+                Target(OWN, "articulo-5"),
+                Target(OWN, "articulo-4"),
+                Target(CONSTITUTION, "articulo-149"),
             ),
         )
 
