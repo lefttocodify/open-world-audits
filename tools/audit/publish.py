@@ -6,10 +6,11 @@
     python tools/audit/publish.py release <country> <folder> --repo <owner/name> --run <number>
 
 plan reads publish.toml, which lists the countries to run and publish, gives the address of
-the evidence store, and says how many jobs share the proofs of one country; and texts-pin.toml,
-which names the mirror commit to read. It writes what the later jobs need as the outputs of
-its job, to the file that GITHUB_OUTPUT names, or prints them where that is not set. No country
-runs while publish.toml lists none, or while texts-pin.toml names no commit.
+the evidence store, and says how many jobs share the parse and the build of one country's
+norms, and how many its proofs; and texts-pin.toml, which names the mirror commit to read. It
+writes what the later jobs need as the outputs of its job, to the file that GITHUB_OUTPUT
+names, or prints them where that is not set. No country runs while publish.toml lists none, or
+while texts-pin.toml names no commit.
 
 release reads the three files of one country's run from a folder, and creates the release
 <jurisdiction>-<date>-<run> with the GitHub CLI, gh: its tag on the commit the run audited, a
@@ -36,7 +37,7 @@ from typing import Any, NamedTuple
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = "publish.toml"
 PIN = "texts-pin.toml"
-KEYS = {"evidence_address", "countries", "proof_shards"}
+KEYS = {"evidence_address", "countries", "parse_shards", "proof_shards"}
 NO_COMMIT = "0" * 40
 FILES = ("audit-summary.json", "faults.jsonl", "complexity.json")
 COUNTRY = re.compile(r"[A-Z]{2}")
@@ -83,8 +84,23 @@ def read_toml(path: Path) -> Json:
         return tomllib.load(file)
 
 
-def checked(config: Json, root: Path) -> tuple[list[str], str, int]:
-    """Return the countries, the evidence address and the proof shards that publish.toml gives.
+def shards_of(config: Json, key: str, countries: Sequence[str]) -> int:
+    """Return how many jobs share one country's parse and build, or its proofs, as given.
+
+    Raises:
+        ConfigError: where the count is not a whole number, 1 or more, or makes more jobs in
+            all than one matrix makes.
+    """
+    shards = config[key]
+    if isinstance(shards, bool) or not isinstance(shards, int) or shards < 1:
+        raise ConfigError(f"{key}: expected a whole number, 1 or more")
+    if len(countries) * shards > JOB_LIMIT:
+        raise ConfigError(f"{key}: more than {JOB_LIMIT} jobs in all")
+    return shards
+
+
+def checked(config: Json, root: Path) -> tuple[list[str], str, int, int]:
+    """Return the countries, the evidence address, the parse shards and the proof shards.
 
     Raises:
         ConfigError: where publish.toml leaves out a key or gives one it should not, lists a
@@ -105,21 +121,23 @@ def checked(config: Json, root: Path) -> tuple[list[str], str, int]:
     address = config["evidence_address"]
     if not isinstance(address, str) or not ADDRESS.fullmatch(address):
         raise ConfigError("evidence_address: expected an https address that ends in /")
-    shards = config["proof_shards"]
-    if isinstance(shards, bool) or not isinstance(shards, int) or shards < 1:
-        raise ConfigError("proof_shards: expected a whole number, 1 or more")
-    if len(countries) * shards > JOB_LIMIT:
-        raise ConfigError(f"proof_shards: more than {JOB_LIMIT} jobs of proofs in all")
-    return countries, address, shards
+    parse = shards_of(config, "parse_shards", countries)
+    proof = shards_of(config, "proof_shards", countries)
+    return countries, address, parse, proof
+
+
+def shares(count: int) -> str:
+    """Return the shares 1/n to n/n of n jobs, as a JSON list for a matrix."""
+    return json.dumps([f"{i}/{count}" for i in range(1, count + 1)], separators=(",", ":"))
 
 
 def plan(root: Path = ROOT) -> tuple[dict[str, str], list[str]]:
     """Return the outputs of the first job, and the notices to show with them.
 
-    The outputs are countries and shards, each a JSON list for a matrix, evidence_address,
-    texts_repo and texts_commit.
+    The outputs are countries, parse_shards and proof_shards, each a JSON list for a matrix,
+    evidence_address, texts_repo and texts_commit.
     """
-    countries, address, shards = checked(read_toml(root / CONFIG), root)
+    countries, address, parse, proof = checked(read_toml(root / CONFIG), root)
     pin = read_toml(root / PIN)
     notices = []
     if not countries:
@@ -129,9 +147,8 @@ def plan(root: Path = ROOT) -> tuple[dict[str, str], list[str]]:
         countries = []
     outputs = {
         "countries": json.dumps(countries, separators=(",", ":")),
-        "shards": json.dumps(
-            [f"{i}/{shards}" for i in range(1, shards + 1)], separators=(",", ":")
-        ),
+        "parse_shards": shares(parse),
+        "proof_shards": shares(proof),
         "evidence_address": address,
         "texts_repo": pin["repo"],
         "texts_commit": pin["commit"],

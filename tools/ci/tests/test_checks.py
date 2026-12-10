@@ -182,6 +182,7 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(folder, self.root)
         self.assertEqual(command[1:5], (str(checks.AUDIT), "ZZ", "--fixture", "fixtures/ZZ"))
         self.assertNotIn("--evidence-address", command)
+        self.assertNotIn("--step", command)
 
     def test_fails_when_a_check_finds_nothing(self) -> None:
         passed, output = self.end_to_end(self.runner(EVERY_CHECK | {"duplicate-numbering": 0}))
@@ -235,13 +236,12 @@ class EndToEnd(unittest.TestCase):
         recorder = Recorder()
         with contextlib.redirect_stdout(io.StringIO()):
             checks.end_to_end(self.root, recorder)
+        commands = recorder.commands()
+        spain = [("ES", "--fixture", "fixtures/ES")] * len(checks.STEPWISE)
         self.assertEqual(
-            [command[2:5] for command in recorder.commands()],
-            [
-                ("ZZ", "--fixture", "fixtures/ZZ"),
-                ("ES", "--fixture", "fixtures/ES"),
-            ],
+            [command[2:5] for command in commands], [("ZZ", "--fixture", "fixtures/ZZ"), *spain]
         )
+        self.assertEqual([command[7:] for command in commands[1:]], list(checks.STEPWISE))
 
     def test_a_country_need_not_fire_every_check(self) -> None:
         self.add_country("ES")

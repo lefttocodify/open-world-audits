@@ -17,7 +17,10 @@ the invented fixture runs with that date, audit commit and reviews, and the run
 must write exactly the example's three files. Each other country with a
 fixture and a configuration, such as fixtures/ES with Countries/ES/audit.toml,
 is run after it, and its generated files are checked too; its checks need not
-all fire. Validating needs check-jsonschema on PATH.
+all fire. It runs step by step, as the publish workflow runs a country, with
+its parse and its build in three shares and its proofs in two, so its files
+must not depend on how the run is split. Validating needs check-jsonschema on
+PATH.
 
 The replay checks each commit out into a temporary worktree and runs the lint
 (pre-commit), the unit tests and, where the commit has a lakefile.toml, the
@@ -63,6 +66,19 @@ FAULT_CHECKS = (
     "duplicate-numbering",
 )
 STATES = ("candidate", "confirmed", "withdrawn")
+STEPWISE = (
+    ("--step", "parse", "--shard", "1/3"),
+    ("--step", "build", "--shard", "1/3"),
+    ("--step", "parse", "--shard", "2/3"),
+    ("--step", "build", "--shard", "2/3"),
+    ("--step", "parse", "--shard", "3/3"),
+    ("--step", "build", "--shard", "3/3"),
+    ("--step", "join"),
+    ("--step", "check"),
+    ("--step", "prove", "--shard", "1/2"),
+    ("--step", "prove", "--shard", "2/2"),
+    ("--step", "validate"),
+)
 
 Runner = Callable[[Sequence[str], Path], bool]
 
@@ -178,15 +194,18 @@ def example_differences(root: Path, out: Path) -> list[str]:
 def run_fixture(root: Path, country: str, runner: Runner) -> list[str]:
     """Run one country's fixture end to end; return what is wrong with what it found and wrote.
 
-    Every launch check must fire on the invented collection only, and its run must remake
-    contract 4's example where the example says how it was made.
+    The invented collection runs in one command; every other runs step by step, with its parse,
+    its build and its proofs in shares. Every launch check must fire on the invented collection
+    only, and its run must remake contract 4's example where the example says how it was made.
     """
     options = example_options(root) if country == INVENTED else []
+    steps: Sequence[Sequence[str]] = [()] if country == INVENTED else STEPWISE
     with tempfile.TemporaryDirectory(prefix="audit-") as folder:
         out = Path(folder)
         command = (sys.executable, str(AUDIT), country, "--fixture", f"fixtures/{country}")
-        if not runner([*command, *options, "--out", str(out)], root):
-            return [f"the run of {country} failed"]
+        for step in steps:
+            if not runner([*command, *options, "--out", str(out), *step], root):
+                return [f"the run of {country} failed"]
         problems = unfired(out) if country == INVENTED else []
         if options:
             problems += example_differences(root, out)
