@@ -69,7 +69,7 @@ jobs:
         run: lake build --wfail
       # check-jsonschema 0.40.0, pinned by commit as the lint hooks pin it,
       # validates the three files the run writes. The run reads no network.
-      - name: Run the invented collection end to end
+      - name: Run each fixture end to end
         env:
           CHECK_JSONSCHEMA: check-jsonschema@git+https://github.com/python-jsonschema/check-jsonschema@5cd68003238a7d47422b94d96a5fa492667cc92c
         run: uv run --python 3.12 --no-project --with "$CHECK_JSONSCHEMA" python tools/ci/checks.py e2e
