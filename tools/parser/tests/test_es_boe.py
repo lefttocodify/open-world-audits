@@ -473,6 +473,35 @@ class References(unittest.TestCase):
             ),
         )
 
+    def test_a_reference_after_another_norm_in_its_sentence(self) -> None:
+        # Article 5 may be the Ley 39/2015's or the citing norm's.
+        self.assertEqual(
+            self.refs(
+                "lo establecido en el artículo 1.3 de la Ley 39/2015, así como los requisitos"
+                " regulados en el artículo 5"
+            ),
+            (Target(PROCEDURE, "articulo-1"), Target()),
+        )
+        # An exception is the citing norm's.
+        self.assertEqual(
+            self.refs("al amparo del artículo 40.2 de la Ley 39/2015, excepto el artículo 8"),
+            (Target(PROCEDURE, "articulo-40"), Target(OWN, "articulo-8")),
+        )
+        # The citing norm's own name names no other norm.
+        self.assertEqual(
+            self.refs("Esta Ley 1/2015 regula el procedimiento del artículo 5"),
+            (Target(OWN, "articulo-5"),),
+        )
+
+    def test_a_reference_in_the_next_sentence(self) -> None:
+        cases = (
+            "según la Ley 39/2015; el artículo 5 dispone",
+            "regulada por la Ley 39/2015. En este caso, el artículo 5 dispone",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(self.refs(text), (Target(PROCEDURE), Target(OWN, "articulo-5")))
+
     def test_whole_norms(self) -> None:
         self.assertEqual(
             self.refs("lo dispuesto en la Ley 39/2015, de 1 de octubre"), (Target(PROCEDURE),)

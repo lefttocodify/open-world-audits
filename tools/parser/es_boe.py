@@ -59,7 +59,13 @@ It reads from the text of each version, as a reader would:
   "artículo" cites one article: in "artículo 4.1 y 2" the 2 is a paragraph. From a provision
   of a part, a reference to the citing norm cites the part's number, where the part has one.
   Numbers in words are read as in headings, an article's ordinal in the masculine and a
-  disposition's in the feminine; an article's number in Roman numerals is not read.
+  disposition's in the feminine; an article's number in Roman numerals is not read. In a
+  sentence that names another norm, a later reference that names none may be that norm's or
+  the citing norm's, as "artículo 5" is in "el artículo 1.3 de la Ley 43/2006, (...), así como
+  los requisitos regulados en el artículo 5": it is read as text outside the collection,
+  unless an exception, as in "excepto el artículo 8", takes it out of what the sentence says of
+  the citing norm. A sentence ends at a semicolon, or at a full stop after anything but a
+  number or an abbreviation such as "art.", or after the year of a norm's number.
 
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
@@ -86,6 +92,7 @@ The status and dates of the norm come from its norm entry in the text mirror.
 
 from __future__ import annotations
 
+import bisect
 import dataclasses
 import re
 import unicodedata
@@ -348,6 +355,14 @@ AMENDING = re.compile(
 # states the one it rests on often cites it without naming the Constitution.
 COMPETENCE = re.compile(r"149\.1(?:\.\d|\b)")
 MENTION = re.compile(rf"\b{NAME_PATTERN}")
+# A sentence ends at a semicolon, or at a full stop and a space after anything but a digit or an
+# abbreviation such as "art.", or after the year that ends a norm's number, as in "13/1998.".
+SENTENCE_END = re.compile(
+    r"(?:(?<![0-9])(?<!\bart)(?<!\barts)(?<!\bnum)(?<!\bapdo)|(?<=/[0-9]{4}))\. |; "
+)
+# An exception, as in "salvo el artículo 8", takes provisions out of what a sentence says of the
+# citing norm: they are its own.
+EXCEPTION = re.compile(r"(?:^| )(?:excepto|salvo|excepcion de)(?: (?:el|la|los|las))? $")
 # "La constitución de los órganos" is the forming of the bodies, not the Constitution.
 CONSTITUTION_MENTION = re.compile(
     r"\bla constitucion\b(?! de (?:los|las|la|el|un|una|sus)\b| del\b)"
@@ -870,12 +885,23 @@ class Adapter:
             (m, listed_dispositions(m.group("kind"), m.group("numbers"), bool(m.group("plural"))))
             for m in DISPOSITIONS.finditer(text)
         ]
+        ends = [m.end() for m in SENTENCE_END.finditer(text)]
+        others = [
+            (bisect.bisect_right(ends, m.start()), m.start())
+            for m in MENTION.finditer(text)
+            if self.resolve(m, citing.dated) != citing.own
+        ]
         for match, numbers in listed:
             norm, end = self.cited(text, match.span(), citing)
             if norm is None and match.re is ARTICLES and COMPETENCE.match(match["numbers"]):
                 norm = self.constitution()
             if norm is None:
                 norm = citing.amended
+            start = match.start()
+            if norm is None and not EXCEPTION.search(text, max(start - 30, 0), start):
+                sentence = bisect.bisect_right(ends, start)
+                if any(s == sentence and at < start for s, at in others):
+                    norm = ""
             if norm is None and citing.repealing:
                 norm = ""
             covered.append((match.start(), end))
