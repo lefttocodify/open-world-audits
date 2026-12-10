@@ -20,17 +20,24 @@ The adapter takes the publisher's data as it is:
   (id_norma). The publisher gives no day on which a provision stops being shown.
 - the parts of a norm: a block of the type encabezado whose title starts with ANEXO, NUEVO
   ANEXO, TEXTO REFUNDIDO, REGLAMENTO or ESTATUTO opens a part, such as the regulation a royal
-  decree approves, and every provision after it belongs to that part.
+  decree approves, and every provision after it belongs to that part. A part is named by those
+  words and the numeral after them, as in anexo-ii; parts whose titles give one name, such as
+  ANEXO III A) and ANEXO III B), share it.
 
 It reads from the text of each version, as a reader would:
 
 - the numbers, from its heading, the paragraph of the class articulo, or from the block's title
   where the version has none. "Artículo 5 bis." carries articulo-5-bis; an article numbered in
-  words carries its number in digits, so "Artículo cuarto." carries articulo-4; "Artículos 123
-  a 134." carries each number of the range; "Disposición adicional primera." carries
-  disposicion-adicional-primera; and "Primero." carries primero. A number that a provision of
-  a part carries, and that a provision outside the part also carries, is written after the
-  part's name, as in anexo.articulo-1.
+  words carries its number in digits, so "Artículo cuarto." and "Artículo décimo cuarto."
+  carry articulo-4 and articulo-14, and one numbered in Roman numerals keeps them, so
+  "Artículo IX." carries articulo-ix; "Artículos 123 a 134." carries each number of the range.
+  A disposition carries its words up to its ordinal as they are written, so "Disposición
+  adicional vigesimoprimera." carries disposicion-adicional-vigesimoprimera and "Disposición
+  primera." carries disposicion-primera; so does an ordinal alone, so "Vigésima primera."
+  carries vigesima-primera. A heading that writes its title's number short, as "Primera." does
+  under the title "Disposición final primera", carries the title's number. A number that a
+  provision of a part carries, and that a provision outside the part also carries, counting
+  each heading's numbers as written, is written after the part's name, as in anexo.articulo-1.
 - whether it only records that the provision is repealed, annulled or left without content:
   its text after the heading is only "(Derogado)", "(Anulado)", "(Suprimido)" or "(Sin
   contenido)", in any gender or number.
@@ -41,7 +48,8 @@ It reads from the text of each version, as a reader would:
   by a norm's name, such as "de la Ley 39/2015", for that norm; and a norm named as a whole. A
   singular "artículo" cites one article: in "artículo 4.1 y 2" the 2 is a paragraph. From a
   provision of a part, a reference to the citing norm cites the part's number, where the part
-  has one.
+  has one. Numbers in words are read as in headings, an article's ordinal in the masculine and
+  a disposition's in the feminine; an article's number in Roman numerals is not read.
 
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
@@ -53,6 +61,15 @@ text. A name that fits no norm of the collection, or more than one, is text outs
 collection; so is a reference followed by any other "de" or "del", as in "de la citada Ley" or
 "del Estatuto". A norm's mention of its own name is not a reference, and a version that only
 records a repeal makes none.
+
+Each provision's id is the norm's id in lower case, a slash, and the number its block's title
+carries, read as above: boe-a-2015-3178/articulo-5-bis, or boe-a-2015-3178/anexo.articulo-1. A
+title that carries a range is named by its first and last numbers, as in articulo-123-a-134,
+and a title that carries no number by the block's anchor. Blocks whose titles would give them
+one id are each named by their anchors instead, so that no id depends on the order of the
+blocks; blocks that still share an id are left out, with a remark. The text mirror's contract 1
+states this rule, and its test vectors run against the adapter in
+tests/test_es_provision_ids.py.
 
 The status and dates of the norm come from its norm entry in the text mirror.
 """
@@ -66,6 +83,7 @@ import unicodedata
 # The standard library's parser, given only a document without a DOCTYPE, so that no entity can
 # be declared, fetched or expanded.
 import xml.etree.ElementTree as ET
+from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
@@ -100,19 +118,21 @@ NOTICES: dict[str, Notice] = {
     "sin contenido": "emptied",
 }
 
-# Numbers written in words, folded: in lower case and without accents.
-ORDINALS = {
-    "primero": 1,
-    "segundo": 2,
-    "tercero": 3,
-    "cuarto": 4,
-    "quinto": 5,
-    "sexto": 6,
-    "septimo": 7,
-    "octavo": 8,
-    "noveno": 9,
-    "decimo": 10,
+# Numbers written in words, folded: in lower case and without accents. An ordinal is written
+# here without its ending, o in the masculine and a in the feminine.
+ORDINAL_UNITS = {
+    "primer": 1,
+    "segund": 2,
+    "tercer": 3,
+    "cuart": 4,
+    "quint": 5,
+    "sext": 6,
+    "septim": 7,
+    "octav": 8,
+    "noven": 9,
 }
+ORDINAL_TENS = {"decim": 10, "vigesim": 20, "trigesim": 30, "cuadragesim": 40, "quincuagesim": 50}
+ORDINAL_TEENS = {"undecim": 11, "duodecim": 12}
 UNITS = {
     "uno": 1,
     "dos": 2,
@@ -170,7 +190,6 @@ MONTHS = {
     "noviembre": 11,
     "diciembre": 12,
 }
-FEMININE = "primera|segunda|tercera|cuarta|quinta|sexta|septima|octava|novena"
 KINDS = (
     "ley organica",
     "ley foral",
@@ -197,30 +216,53 @@ def alternatives(words: Iterable[str]) -> str:
     return "|".join(re.escape(w) for w in sorted(words, key=lambda word: (-len(word), word)))
 
 
-WORD_NUMBER = (
-    rf"(?:(?:{alternatives(TENS)})(?: y (?:{alternatives(UNITS)}))?"
-    rf"|{alternatives([*TEENS, *ORDINALS, *UNITS])})\b"
-)
+def ordinal(ending: str) -> str:
+    """Return a regular expression that matches an ordinal in words with the ending given.
+
+    The ending is o for the masculine, a for the feminine, or [oa] for either. An ordinal above
+    ten is one word or two, as in decimocuarto, décimo cuarto or decimoctava.
+    """
+    tens, units = alternatives(ORDINAL_TENS), alternatives(ORDINAL_UNITS)
+    return (
+        rf"(?:(?:{tens})(?:[oa] ?(?:{units})|octav){ending}"
+        rf"|(?:{tens}|{alternatives(ORDINAL_TEENS)}){ending}|(?:{units}){ending}|unic{ending})\b"
+    )
+
+
 SUFFIX = r"(?:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies)\b"
+CARDINAL = (
+    rf"(?:(?:{alternatives(TENS)})(?: y (?:{alternatives(UNITS)}))?"
+    rf"|{alternatives([*TEENS, *UNITS])})\b"
+)
+# A title or heading reads an ordinal of either gender; a reference reads an article's ordinal in
+# the masculine and a disposition's in the feminine.
+ORDINAL = ordinal("[oa]")
+ORDINAL_VALUE = re.compile(
+    rf"(?:(?P<ten>{alternatives(ORDINAL_TENS)}|{alternatives(ORDINAL_TEENS)})[oa]?)?"
+    rf" ?(?:(?P<unit>{alternatives(ORDINAL_UNITS)})[oa])?"
+)
+# A number in Roman numerals: a whole word, its letters in the usual order.
+ROMAN = (
+    r"(?=[ivxlcdm]+\b)m{0,4}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})"
+    r"(?<=[ivxlcdm])\b"
+)
 # A number that a word such as párrafo follows numbers a paragraph, as in "artículo 52, segundo
 # párrafo", and is not an article's.
 ARTICLE = (
-    rf"(?:\d+(?:-\d+)*|{WORD_NUMBER}|unico\b)(?: ?{SUFFIX})?"
+    rf"(?:\d+(?:-\d+)*|{CARDINAL}|{ordinal('o')})(?: ?{SUFFIX})?"
     r"(?! (?:parrafos?|apartados?|incisos?|puntos?|letras?)\b)"
 )
-HEADING_NUMBER = rf"(?:\d+(?:[-.]\d+)*|{WORD_NUMBER}|unico\b)(?: ?{SUFFIX})?"
+HEADING_NUMBER = rf"(?:[0-9]+(?:[-.][0-9]+)*|{CARDINAL}|{ORDINAL}|{ROMAN})(?: ?{SUFFIX})?"
 # What follows an article's number and is not part of it: its paragraphs and letters, as in
 # 5.2.a), 149.1.28.ª, 4.ocho.dos.a or 45.i.a).a).
 SUBNUMBER = alternatives(
-    ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", *ORDINALS]
+    ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"]
+    + [f"{unit}o" for unit in ORDINAL_UNITS]
+    + ["decimo"]
 )
 DETAIL = rf"(?:\.(?:\d+|{SUBNUMBER})\b|\.[a-z]\b\)?)*\.?(?: ?[a-z]\)\.?)*"
 JOINT = r"(?:,? y |,? e |,? o |,? u | a | al |, )"
-ORDINAL = (
-    rf"(?:(?:vigesim|trigesim|cuadragesim|quincuagesim)a(?: (?:{FEMININE}))?"
-    rf"|decimo(?:{FEMININE})|decima(?: (?:{FEMININE}))?|undecima|duodecima|{FEMININE}|unica)\b"
-)
-DISPOSITION = rf"{ORDINAL}(?: {SUFFIX})?"
+DISPOSITION = rf"{ordinal('a')}(?: {SUFFIX})?"
 NAME_PATTERN = (
     rf"(?P<kind>{alternatives(KINDS)}) (?P<number>(?:[a-z]{{2,5}}/)?\d+/\d{{4}})\b"
     rf"(?:,? de (?P<day>\d{{1,2}}) de (?P<month>{alternatives(MONTHS)})\b)?"
@@ -274,21 +316,20 @@ CONSTITUTION_MENTION = re.compile(
 )
 TITLE = re.compile(rf"^{NAME_PATTERN}")
 
-# A heading numbers no paragraph, so its "160.1" is the article 160-1.
+# A title or heading numbers no paragraph, so its "160.1" is the article 160-1.
 HEADING_ARTICLES = re.compile(
     rf"^(?:articulos?|arts?\.?) (?P<first>{HEADING_NUMBER})"
     rf"(?: (?P<joint>a|al|y) (?P<last>{HEADING_NUMBER}))?"
 )
 HEADING_DISPOSITION = re.compile(
-    r"^disposicion (?P<kind>adicional|transitoria|final|derogatoria)"
-    rf"(?: (?P<number>{DISPOSITION}))?"
+    r"^disposicion\b(?: (?P<kind>adicional|transitoria|final|derogatoria)\b)?"
+    rf"(?: (?P<number>{ORDINAL})(?: ?{SUFFIX})?)?"
 )
-HEADING_ORDINAL = re.compile(
-    r"^(?P<number>(?:decimo|vigesimo)?(?:primero|segundo|tercero|cuarto|quinto|sexto|septimo"
-    r"|octavo|noveno)|decimo|undecimo|duodecimo|vigesimo|unico)\b"
+HEADING_ORDINAL = re.compile(rf"^{ORDINAL}(?: ?{SUFFIX})?")
+HEADING_SECTION = re.compile(r"^seccion (?P<number>[0-9]+)\b")
+PART = re.compile(
+    rf"^(?P<part>{alternatives(PARTS)})s?\b(?: (?P<numeral>[ivxlcd]+|[0-9]+|unico)\b)?"
 )
-HEADING_SECTION = re.compile(r"^seccion (?P<number>\d+)\b")
-PART = re.compile(rf"^(?P<part>{alternatives(PARTS)})s?\b(?: (?P<numeral>[ivxlcd]+|\d+|unico)\b)?")
 
 
 def fold(text: str) -> str:
@@ -319,14 +360,23 @@ def day_of(text: str | None) -> str | None:
 
 
 def words_value(words: str) -> int | None:
-    """Return the value of an article's number written in words, or None for another word."""
-    for table in (ORDINALS, UNITS, TEENS):
+    """Return the value of a number in words, cardinal or ordinal, or None for other words.
+
+    Único, the only one, has no value.
+    """
+    for table in (UNITS, TEENS):
         if words in table:
             return table[words]
     tens, _, unit = words.partition(" y ")
     if tens in TENS and (not unit or unit in UNITS):
         return TENS[tens] + UNITS.get(unit, 0)
-    return None
+    if re.fullmatch(ORDINAL, words) is None or words in ("unico", "unica"):
+        return None
+    match = ORDINAL_VALUE.fullmatch(words)
+    if match is None:
+        return None
+    ten = {**ORDINAL_TENS, **ORDINAL_TEENS}.get(match.group("ten") or "", 0)
+    return ten + ORDINAL_UNITS.get(match.group("unit") or "", 0)
 
 
 def article_number(text: str) -> str:
@@ -392,13 +442,18 @@ def heading_articles(match: re.Match[str]) -> tuple[str, ...]:
 
 
 def heading_numbers(heading: str) -> tuple[str, ...]:
-    """Return the numbers a folded heading carries: none when it names no provision."""
+    """Return the numbers a folded title or heading carries: none when it names no provision.
+
+    A disposition carries its words up to its ordinal as they are written, and so does an
+    ordinal alone; a disposition needs a kind or an ordinal.
+    """
     if match := HEADING_ARTICLES.match(heading):
         return heading_articles(match)
-    if match := HEADING_DISPOSITION.match(heading):
-        return (disposition_number(match.group("kind"), match.group("number")),)
+    match = HEADING_DISPOSITION.match(heading)
+    if match and (match.group("kind") or match.group("number")):
+        return (slug(match.group(0)),)
     if match := HEADING_ORDINAL.match(heading):
-        return (match.group("number"),)
+        return (slug(match.group(0)),)
     if match := HEADING_SECTION.match(heading):
         return (f"seccion-{match.group('number')}",)
     return ()
@@ -485,18 +540,12 @@ def relations_of(data: ET.Element) -> tuple[Relation, ...]:
     return tuple(found)
 
 
-def part_name(title: str, taken: set[str]) -> str | None:
-    """Return the name of the part a heading's title opens, unlike any taken, or None."""
+def part_name(title: str) -> str | None:
+    """Return the name of the part a heading's title opens, or None if it opens none."""
     match = PART.match(fold(title))
     if match is None:
         return None
-    name = slug(" ".join(w for w in match.group("part", "numeral") if w))
-    unique, copy = name, 1
-    while unique in taken:
-        copy += 1
-        unique = f"{name}-{copy}"
-    taken.add(unique)
-    return unique
+    return slug(" ".join(w for w in match.group("part", "numeral") if w))
 
 
 def notice_of(body: Sequence[str]) -> Notice | None:
@@ -526,12 +575,17 @@ def paragraphs_of(version: ET.Element) -> tuple[str | None, list[str]]:
 
 @dataclass
 class Wording:
-    """One version of a provision as the adapter reads it, before its references."""
+    """One version of a provision as the adapter reads it, before its references.
+
+    numbers are the numbers the checks compare. carried are the numbers the rule of ids counts,
+    the heading's as written, and differ only where the heading writes the title's number short.
+    """
 
     start: str
     made_by: str
     heading: str
     numbers: tuple[str, ...]
+    carried: tuple[str, ...]
     notice: Notice | None
     body: list[str]
 
@@ -547,17 +601,28 @@ class Block:
 
 
 def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording:
-    """Read one version of a provision."""
+    """Read one version of a provision.
+
+    A heading that is an ordinal alone and ends the title's one number, as "Primera." does under
+    the title "Disposición final primera", writes that number short: the version carries the
+    title's number for the checks, and the heading's for the rule of ids.
+    """
     heading, body = paragraphs_of(version)
-    numbers = heading_numbers(fold(heading)) if heading is not None else ()
+    folded = fold(heading or "")
+    carried = (heading_numbers(folded) if heading is not None else ()) or title
+    short = HEADING_ORDINAL.match(folded) if heading is not None else None
+    written_short = (
+        short is not None and len(title) == 1 and title[0].endswith(f"-{slug(short.group(0))}")
+    )
     start = day_of(version.get("fecha_vigencia")) or day_of(version.get("fecha_publicacion"))
     if start is None:
         raise ParseError("a version with no day")
     return Wording(
         start=start,
         made_by=(version.get("id_norma") or own).strip(),
-        heading=fold(heading or ""),
-        numbers=numbers or title,
+        heading=folded,
+        numbers=title if written_short else carried,
+        carried=carried,
         notice=notice_of(body),
         body=body,
     )
@@ -566,12 +631,11 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
 def blocks_of(data: ET.Element, own: str) -> list[Block]:
     """Read every provision of a norm, with the part each belongs to."""
     blocks: list[Block] = []
-    taken: set[str] = set()
     part = ""
     for block in data.iterfind("texto/bloque"):
         kind, title = block.get("tipo"), block.get("titulo") or ""
         if kind == "encabezado":
-            part = part_name(title, taken) or part
+            part = part_name(title) or part
         elif kind == "precepto" and block.find("version") is not None:
             label = heading_numbers(fold(title))
             wordings = [wording_of(v, own, label) for v in block.iterfind("version")]
@@ -586,7 +650,7 @@ def renumber(blocks: Sequence[Block]) -> dict[str, set[str]]:
     """
     parts: dict[str, set[str]] = {}
     for block in blocks:
-        for number in block.label + tuple(n for w in block.wordings for n in w.numbers):
+        for number in block.label + tuple(n for w in block.wordings for n in w.carried):
             parts.setdefault(number, set()).add(block.part)
 
     def named(part: str, number: str) -> str:
@@ -671,6 +735,7 @@ class Adapter:
 
     def __init__(self, entries: Sequence[NormEntry]) -> None:
         """Index the norms of the collection by the names a text cites them by."""
+        self.remarks: list[str] = []
         self.names: dict[tuple[str, str], list[Named]] = {}
         for entry in sorted(entries, key=lambda e: e["norm"]):
             title = fold(entry["title"])
@@ -807,8 +872,11 @@ class Adapter:
         carried = renumber(blocks)
         dated = dated_names(data)
         articles: list[Article] = []
-        ids: set[str] = set()
-        for block in blocks:
+        ids, remarks = provision_ids(slug_, blocks)
+        self.remarks.extend(f"{own}: {remark}" for remark in remarks)
+        for block, provision in zip(blocks, ids, strict=True):
+            if provision is None:
+                continue
             repealing = any(n.startswith("disposicion-derogatoria") for n in block.label)
             citing = Citing(own, block.part, carried, dated, repealing=repealing)
             versions = tuple(
@@ -823,7 +891,7 @@ class Adapter:
             )
             articles.append(
                 Article(
-                    id=provision_id(slug_, block, ids),
+                    id=provision,
                     anchor=block.anchor,
                     expires=None,
                     versions=versions,
@@ -846,22 +914,39 @@ class Adapter:
         )
 
 
-def provision_id(norm_slug: str, block: Block, taken: set[str]) -> str:
-    """Return a provision's id, from the numbers of its block's title, unlike any taken.
+def anchor_id(norm_slug: str, block: Block) -> str:
+    """Return the id a block's anchor gives its provision."""
+    return f"{norm_slug}/{slug(fold(block.anchor or '')) or 'precepto'}"
+
+
+def provision_id(norm_slug: str, block: Block) -> str:
+    """Return the id the numbers of a block's title give its provision.
 
     A range of articles is named by its first and last numbers; a provision whose title names
     no number is named by its anchor.
     """
     if len(block.label) == 1:
-        level = block.label[0]
-    elif block.label:
-        level = f"{block.label[0]}-a-{block.label[-1].rsplit('-', 1)[-1]}"
-    else:
-        level = slug(fold(block.anchor or "")) or "precepto"
-    base = f"{norm_slug}/{level}"
-    unique, copy = base, 1
-    while unique in taken:
-        copy += 1
-        unique = f"{base}-{copy}"
-    taken.add(unique)
-    return unique
+        return f"{norm_slug}/{block.label[0]}"
+    if block.label:
+        return f"{norm_slug}/{block.label[0]}-a-{block.label[-1].rsplit('-', 1)[-1]}"
+    return anchor_id(norm_slug, block)
+
+
+def provision_ids(norm_slug: str, blocks: Sequence[Block]) -> tuple[list[str | None], list[str]]:
+    """Return the id of each block's provision, or None for one left out, and the remarks.
+
+    Blocks whose titles give them one id are each named by their anchors instead; blocks that
+    still share an id are left out, with a remark. So no id depends on the order of the blocks.
+    """
+    titled = [provision_id(norm_slug, block) for block in blocks]
+    shared = Counter(titled)
+    ids = [
+        anchor_id(norm_slug, block) if shared[provision] > 1 else provision
+        for block, provision in zip(blocks, titled, strict=True)
+    ]
+    shared = Counter(ids)
+    remarks = []
+    for provision in sorted(p for p, count in shared.items() if count > 1):
+        same = (str(b.anchor) for b, i in zip(blocks, ids, strict=True) if i == provision)
+        remarks.append(f"blocks {', '.join(same)} would all be {provision}; none is read")
+    return [provision if shared[provision] == 1 else None for provision in ids], remarks

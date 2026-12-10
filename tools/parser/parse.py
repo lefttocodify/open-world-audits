@@ -9,7 +9,8 @@ publisher's format, checks its SHA-256, and writes one Lean file for each norm i
 <folder>/Norms/, named by AuditCore's rule for module names, and <folder>/Collection.lean,
 which lists them. It removes any other file from <folder>/Norms/. A norm whose raw copy is
 missing or has another hash, that the adapter cannot read, or whose structure normdata.check
-refuses is reported and left out. The same inputs always give the same files.
+refuses is reported and left out, and so is each remark of the adapter on what it left out of
+a norm it read. The same inputs always give the same files.
 """
 
 from __future__ import annotations
@@ -37,10 +38,14 @@ from normdata import (
 
 
 class Adapter(Protocol):
-    """What every adapter offers: its name, its version, and a parse of one raw copy."""
+    """What every adapter offers: its name, its version, and a parse of one raw copy.
+
+    Its remarks say, one line each, what it left out of the norms it read.
+    """
 
     name: str
     version: str
+    remarks: list[str]
 
     def parse(self, raw: bytes, entry: NormEntry) -> Norm:
         """Read a raw copy and the norm entry that names it."""
@@ -112,12 +117,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     write_country(options.folder, options.country, norms, f"{adapter.name} {adapter.version}")
     for problem in problems:
         print(f"left out {problem}", file=sys.stderr)
+    for remark in adapter.remarks:
+        print(f"remark: {remark}", file=sys.stderr)
     if options.summary:
         summary = {
             "parser": {"name": adapter.name, "version": adapter.version},
             "norms": len(entries),
             "parsed": len(norms),
             "left_out": problems,
+            "remarks": adapter.remarks,
         }
         options.summary.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"parsed {len(norms)} of {len(entries)} norms into {options.folder}")

@@ -10,10 +10,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import parse
+import zz_consolidated
+from normdata import Norm, NormEntry
 from test_zz_consolidated import FIXTURE, fixture_entries
 
 LINE_MAX = 100
@@ -86,6 +89,19 @@ class Collection(unittest.TestCase):
         self.write_entries()
         summary = self.run_parser(self.root / "ZZ")
         self.assertEqual(summary["left_out"], ["ZZ-A-2019-2: unknown status 'lapsed'"])
+
+    def test_the_remarks_of_the_adapter_are_kept(self) -> None:
+        self.assertEqual(self.run_parser(self.root / "ZZ")["remarks"], [])
+
+        class Remarking(zz_consolidated.Adapter):
+            def parse(self, raw: bytes, entry: NormEntry) -> Norm:
+                self.remarks.append(f"{entry['norm']}: a remark")
+                return super().parse(raw, entry)
+
+        with mock.patch.dict(parse.ADAPTERS, {zz_consolidated.NAME: Remarking}):
+            summary = self.run_parser(self.root / "ZZ")
+        norms = sorted(entry["norm"] for entry in self.entries)
+        self.assertEqual(summary["remarks"], [f"{norm}: a remark" for norm in norms])
 
     def test_files_of_norms_no_longer_read_are_removed(self) -> None:
         out = self.root / "ZZ"
