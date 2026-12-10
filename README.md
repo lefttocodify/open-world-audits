@@ -55,14 +55,14 @@ Spain only: the whole of the Spanish official gazette's collection of consolidat
 
 ## Where it stands
 
-This repository holds the foundations: the Lean package with an empty shared model, the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with a made-up example. The model, the checks, the parser and Spain's data come next.
+This repository holds the foundations and the shared model: the Lean package, with the types every country's data is written in and their tests; the checks of its own style and commits; the text mirror pin; and contract 4, the three files a run publishes, with a made-up example. The checks, the export, the parser and Spain's data come next.
 
 ## Build and check
 
 You need [elan](https://github.com/leanprover/elan), Lean's toolchain manager, and [uv](https://docs.astral.sh/uv/). `lean-toolchain` pins Lean 4.36.0, which elan installs on the first build. The package uses Lean's core library only.
 
 ```sh
-lake build --wfail                                                  # the Lean package, warnings as errors
+lake build --wfail                                                  # the Lean package and its tests, warnings as errors
 uvx --python 3.12 pre-commit run --all-files                        # every lint hook
 uv run --python 3.12 --no-project python tools/ci/checks.py tests   # every unit test
 ```
@@ -73,6 +73,7 @@ CI runs the same commands in four jobs: `lint`, `test`, `build`, and `commits`, 
 
 ```text
 AuditCore/       the model, the checks and the export that every country shares
+AuditTests/      the tests of AuditCore, which the build runs
 schemas/         contract 4: the files an audit run publishes, with examples
 texts-pin.toml   the commit of the text mirror that an audit reads
 tools/ci/        the helpers CI runs: the test and replay runner, the Lean installer
