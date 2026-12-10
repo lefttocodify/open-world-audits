@@ -7,68 +7,77 @@
     "audit_commit": "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72",
     "model_version": "0.1.0",
     "parser": {
-      "name": "zz-example",
+      "name": "zz-consolidated",
       "version": "0.1.0"
     },
     "texts": {
-      "repo": "lefttocodify/open-world-texts",
-      "commit": "31d682756ed23c7bc3bc195ddfa13280260ccf6d",
-      "manifest_sha256": "6b86341b7c07ba1193e8a322fdbfc9290c0bbc76038f2f12ec05d5581b8005cf"
+      "repo": "lefttocodify/open-world-audits",
+      "commit": "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72",
+      "manifest_sha256": "6b21d758334dd40e3756839fb76c03d6c46c048bb94fb2b77e8213933311bf9d"
     }
   },
   "norms": [
     {
-      "norm": "holidays-decree",
-      "provisions": 2,
-      "references_made": 0,
+      "norm": "ZZ-A-2015-8",
+      "provisions": 1,
+      "references_made": 1,
       "references_received": 0,
-      "reference_chain_depth": 0,
-      "deepest_provision": null,
+      "reference_chain_depth": 1,
+      "deepest_provision": "pension-reform-act-2015/1",
       "provisions_in_loops": 0
     },
     {
-      "norm": "leave-act",
-      "provisions": 5,
+      "norm": "ZZ-A-2016-1",
+      "provisions": 2,
+      "references_made": 1,
+      "references_received": 1,
+      "reference_chain_depth": 1,
+      "deepest_provision": "pension-act-2016/4",
+      "provisions_in_loops": 0
+    },
+    {
+      "norm": "ZZ-A-2019-2",
+      "provisions": 2,
+      "references_made": 1,
+      "references_received": 3,
+      "reference_chain_depth": 1,
+      "deepest_provision": "wages-act-2019/6",
+      "provisions_in_loops": 0
+    },
+    {
+      "norm": "ZZ-A-2024-3",
+      "provisions": 4,
       "references_made": 2,
       "references_received": 1,
       "reference_chain_depth": 1,
-      "deepest_provision": "leave-act/3",
+      "deepest_provision": "leave-act-2024/1",
       "provisions_in_loops": 0
     },
     {
-      "norm": "pension-act",
-      "provisions": 4,
-      "references_made": 1,
-      "references_received": 1,
-      "reference_chain_depth": 1,
-      "deepest_provision": "pension-act/2",
-      "provisions_in_loops": 0
-    },
-    {
-      "norm": "pension-reform-act",
-      "provisions": 2,
-      "references_made": 1,
+      "norm": "ZZ-A-2025-3",
+      "provisions": 5,
+      "references_made": 4,
       "references_received": 0,
-      "reference_chain_depth": 1,
-      "deepest_provision": "pension-reform-act/1",
-      "provisions_in_loops": 0
-    },
-    {
-      "norm": "tax-code",
-      "provisions": 10,
-      "references_made": 3,
-      "references_received": 0,
-      "reference_chain_depth": 2,
-      "deepest_provision": "tax-code/9",
+      "reference_chain_depth": 4,
+      "deepest_provision": "tax-code-2025/12",
       "provisions_in_loops": 2
     },
     {
-      "norm": "wage-act",
-      "provisions": 8,
-      "references_made": 2,
-      "references_received": 1,
+      "norm": "ZZ-A-2025-7",
+      "provisions": 5,
+      "references_made": 4,
+      "references_received": 2,
       "reference_chain_depth": 2,
-      "deepest_provision": "wage-act/7",
+      "deepest_provision": "wage-act/4",
+      "provisions_in_loops": 0
+    },
+    {
+      "norm": "ZZ-A-2026-4",
+      "provisions": 2,
+      "references_made": 2,
+      "references_received": 0,
+      "reference_chain_depth": 1,
+      "deepest_provision": "wage-amendment-act-2026/1",
       "provisions_in_loops": 0
     }
   ]

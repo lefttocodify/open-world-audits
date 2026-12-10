@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -18,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_output
 
 EXAMPLES = check_output.SCHEMAS / "examples"
+# The provision id of the text mirror's contract 1.
+PROVISION = r"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:/[a-z0-9]+(?:[.-][a-z0-9]+)*)*$"
 Json = dict[str, Any]
 
 
@@ -39,7 +42,7 @@ def text(role: str, norm: str, provision: str | None, version: str | None) -> Js
         "version": version,
         "language": "en",
         "raw_sha256": "0" * 64,
-        "official_url": f"https://example.org/zz/{norm}",
+        "official_url": f"https://laws.zz.example/consolidated/{norm}",
         "authentic": False,
     }
 
@@ -50,8 +53,8 @@ def example_finding() -> Json:
         "jurisdiction": "ZZ",
         "check": "reference-to-repealed",
         "texts": [
-            text("citing", "wage-act", "wage-act/4", "2024-01-01"),
-            text("cited", "leave-act", "leave-act/2", "2023-07-01"),
+            text("citing", "ZZ-A-2025-7", "wage-act/6", "2026-01-01"),
+            text("cited", "ZZ-A-2025-7", "wage-act/5", "2026-07-01"),
         ],
         "statement": "A statement.",
         "state": "candidate",
@@ -65,11 +68,11 @@ class FindingId(unittest.TestCase):
         self.assertEqual(
             check_output.finding_key(finding["check"], finding["texts"]),
             "reference-to-repealed\n"
-            "cited\tZZ\tleave-act\tleave-act/2\t2023-07-01\ten\n"
-            "citing\tZZ\twage-act\twage-act/4\t2024-01-01\ten",
+            "cited\tZZ\tZZ-A-2025-7\twage-act/5\t2026-07-01\ten\n"
+            "citing\tZZ\tZZ-A-2025-7\twage-act/6\t2026-01-01\ten",
         )
         self.assertEqual(
-            check_output.finding_id(finding), "ZZ:reference-to-repealed:c2bf8e8c8fdf81ff"
+            check_output.finding_id(finding), "ZZ:reference-to-repealed:d7a5d9e02d35a753"
         )
 
     def test_the_order_of_the_texts_does_not_count(self) -> None:
@@ -92,10 +95,10 @@ class FindingId(unittest.TestCase):
         self.assertNotEqual(check_output.finding_id(finding), check_output.finding_id(amended))
 
     def test_a_null_field_is_empty_in_the_key(self) -> None:
-        texts = [text("cited", "holidays-decree", None, None)]
+        texts = [text("cited", "ZZ-A-2019-2", None, None)]
         self.assertEqual(
             check_output.finding_key("reference-to-repealed", texts),
-            "reference-to-repealed\ncited\tZZ\tholidays-decree\t\t\ten",
+            "reference-to-repealed\ncited\tZZ\tZZ-A-2019-2\t\t\ten",
         )
 
 
@@ -124,7 +127,46 @@ class Examples(unittest.TestCase):
     def test_the_examples_are_made_up(self) -> None:
         summary = load(EXAMPLES / "audit-summary.json")
         self.assertEqual(summary["jurisdiction"], "ZZ")
-        self.assertIn("Made-up", summary["collection"]["description"])
+        self.assertIn("None of it is real law", summary["collection"]["description"])
+
+    def test_the_examples_carry_the_reviews_they_were_made_with(self) -> None:
+        lines = (EXAMPLES / "faults.jsonl").read_text(encoding="utf-8").splitlines()
+        findings = {finding["id"]: finding for finding in map(json.loads, lines)}
+        reviews = (EXAMPLES / "reviews.jsonl").read_text(encoding="utf-8").splitlines()
+        self.assertTrue(reviews)
+        for review in map(json.loads, reviews):
+            finding = findings[review["id"]]
+            self.assertEqual(
+                (finding["state"], finding["review"]), (review["state"], review["review"])
+            )
+
+
+class Names(unittest.TestCase):
+    """Norms are named by their publishers' ids, and provisions by contract 1's ids."""
+
+    def test_the_schemas_take_contract_1s_provision_ids(self) -> None:
+        finding = load(check_output.SCHEMAS / "finding.schema.json")
+        complexity = load(check_output.SCHEMAS / "complexity.schema.json")
+        fields = [
+            finding["$defs"]["text"]["properties"]["provision"],
+            complexity["$defs"]["norm"]["properties"]["deepest_provision"],
+        ]
+        for field in fields:
+            self.assertEqual((field["pattern"], field["maxLength"]), (PROVISION, 200))
+        pattern = re.compile(PROVISION)
+        for good in ("wage-act/3", "tax-code-2025/9-2", "boe-a-2015-3178/anexo.articulo-1"):
+            self.assertTrue(pattern.match(good), good)
+        for bad in ("Wage-Act/3", "wage act/3", "wage-act//3", "wage-act/3/", "-wage-act/3"):
+            self.assertFalse(pattern.match(bad), bad)
+
+    def test_the_examples_use_the_mirrors_names(self) -> None:
+        lines = (EXAMPLES / "faults.jsonl").read_text(encoding="utf-8").splitlines()
+        texts = [text for line in lines for text in json.loads(line)["texts"]]
+        norms = [norm["norm"] for norm in load(EXAMPLES / "complexity.json")["norms"]]
+        for norm in [text["norm"] for text in texts] + norms:
+            self.assertRegex(norm, r"^ZZ-A-\d{4}-\d+$")
+        for provision in [text["provision"] for text in texts if text["provision"]]:
+            self.assertRegex(provision, PROVISION)
 
 
 class Rules(unittest.TestCase):
@@ -182,7 +224,7 @@ class Rules(unittest.TestCase):
         self.assert_problem("duplicate numbering needs one norm in one version")
 
     def test_a_text_appears_once(self) -> None:
-        self.change_duplicate_numbering(lambda texts: texts[1].update(provision="tax-code/9"))
+        self.change_duplicate_numbering(lambda texts: texts[1].update(provision="tax-code-2025/9"))
         self.assert_problem("a text appears twice")
 
     def test_the_summary_counts_the_findings(self) -> None:
@@ -288,7 +330,9 @@ class Reading(unittest.TestCase):
 
         with mock.patch.object(check_output, "BATCH", 4):
             problems = check_output.check_folder(self.folder, every_line_is_bad)
-        self.assertEqual(sizes, [4, len(self.lines) - 4])
+        whole, rest = divmod(len(self.lines), 4)
+        self.assertEqual(sizes, [4] * whole + ([rest] if rest else []))
+        self.assertGreater(len(sizes), 1)
         path = self.folder / "faults.jsonl"
         self.assertEqual(problems, [f"{path}:{n}::$: bad" for n in range(1, len(self.lines) + 1)])
 

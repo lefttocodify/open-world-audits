@@ -62,7 +62,7 @@ A run writes:
 
 Each step can also run on its own, with `--step parse`, `check`, `prove` or `validate`, so a large country splits across jobs. Parsing and checking need the whole collection, so one job does them. The proofs need only the norms each file imports, so `--step prove --shard i/n` builds the i-th of n shares of the files of theorems, and n jobs share the kernel's work. Within each job, Lake builds the modules in parallel.
 
-For the invented collection, ZZ, the files a run generates under `Countries/ZZ/` are committed: the build checks its proofs, and CI runs it end to end (`tools/ci/checks.py e2e`) to check that every launch check fires and that the run writes exactly the committed files. The same holds for Spain's fixture, ten norms in [`fixtures/ES`](fixtures/ES), whose files under `Countries/ES/` are committed and checked the same way, except that its checks need not all fire. A run of a real country's whole collection parses and proves it in the run's own jobs, writes over those files there, and commits nothing.
+For the invented collection, ZZ, the files a run generates under `Countries/ZZ/` are committed: the build checks its proofs, and CI runs it end to end (`tools/ci/checks.py e2e`) to check that every launch check fires and that the run writes exactly the committed files. That run also remakes contract 4's example, [`schemas/examples`](schemas/examples), with the date, audit commit and reviews the example names, and must write exactly its three files. The same holds for Spain's fixture, ten norms in [`fixtures/ES`](fixtures/ES), whose files under `Countries/ES/` are committed and checked the same way, except that its checks need not all fire. A run of a real country's whole collection parses and proves it in the run's own jobs, writes over those files there, and commits nothing.
 
 Reviews of findings are recorded in `reviews/<country>.jsonl`, one line per reviewed finding: its `id`, its `state`, `confirmed` or `withdrawn`, and its `review` as contract 4 gives it. A run gives each finding the review recorded against its id, and reports any review whose finding it no longer makes.
 
@@ -102,7 +102,7 @@ Spain only: the whole of the Spanish official gazette's collection of consolidat
 
 ## Where it stands
 
-This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with a made-up example. The run of Spain's whole collection waits for the evidence store.
+This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with an example that the run of the invented collection writes. The run of Spain's whole collection waits for the evidence store.
 
 ## Build and check
 
@@ -125,7 +125,7 @@ AuditCore/       the model, the checks, the export and the proofs that every cou
 AuditTests/      the tests of AuditCore, which the build runs
 Countries/       one library per country: its audit.toml, its executable, and the files a run generates
 fixtures/        raw copies and norm entries that a run can read without the mirror: ZZ is invented, ES is Spain's
-schemas/         contract 4: the files an audit run publishes, with examples
+schemas/         contract 4: the files an audit run publishes, with an example the invented run writes
 texts-pin.toml   the commit of the text mirror that an audit reads
 tools/audit/     the run: reading the mirror, gathering raw copies, and the four steps
 tools/ci/        the helpers CI runs: the test, replay and end-to-end runner, the Lean installer

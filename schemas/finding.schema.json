@@ -321,17 +321,18 @@
           "$ref": "#/$defs/jurisdiction"
         },
         "norm": {
-          "description": "The norm, under the identifier its publisher gives it, such as BOE-A-2015-11430.",
+          "description": "The norm, under the identifier its publisher gives it, as the text mirror lists it: such as BOE-A-2015-11430, or ZZ-A-2025-7 in the invented world.",
           "type": "string",
           "pattern": "^\\S+$"
         },
         "provision": {
-          "description": "The provision id, or null when the text is the norm as a whole.",
+          "description": "The provision id, as contract 1 of the text mirror forms it: the publisher's own citation form as a lowercase slug, with a slash between subdivisions, such as wage-act/3. Null when the text is the norm as a whole.",
           "type": [
             "string",
             "null"
           ],
-          "pattern": "^\\S+$"
+          "maxLength": 200,
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:/[a-z0-9]+(?:[.-][a-z0-9]+)*)*$"
         },
         "version": {
           "description": "The date the wording read came into force; null for a norm as a whole, and for a provision the norm does not contain.",

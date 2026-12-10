@@ -151,7 +151,7 @@
       ],
       "properties": {
         "norm": {
-          "description": "The norm, under the identifier its publisher gives it, such as BOE-A-2015-11430.",
+          "description": "The norm, under the identifier its publisher gives it, as the text mirror lists it: such as BOE-A-2015-11430, or ZZ-A-2025-7 in the invented world.",
           "type": "string",
           "pattern": "^\\S+$"
         },
@@ -176,12 +176,13 @@
           "minimum": 0
         },
         "deepest_provision": {
-          "description": "The provision where the longest chain starts, the first in code-point order when several do; null when the depth is 0.",
+          "description": "The id of the provision where the longest chain starts, as contract 1 of the text mirror forms it, the first in code-point order when several do; null when the depth is 0.",
           "type": [
             "string",
             "null"
           ],
-          "pattern": "^\\S+$"
+          "maxLength": 200,
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*(?:/[a-z0-9]+(?:[.-][a-z0-9]+)*)*$"
         },
         "provisions_in_loops": {
           "description": "How many of the norm's provisions sit on a loop: a chain of references that leads back to where it started.",
