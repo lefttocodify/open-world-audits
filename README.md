@@ -129,7 +129,7 @@ uv run --python 3.12 --no-project --with "check-jsonschema@git+https://github.co
   python tools/ci/checks.py e2e                                     # each fixture, end to end
 ```
 
-CI runs the same commands in four jobs: `lint`, `test`, `build`, which also runs each fixture end to end, and `commits`, which checks each commit message and replays the other checks on every commit of a pull request. The run end to end validates its files with check-jsonschema, pinned as the lint hooks pin it. Each country is a library of its own, so it builds apart from the others, as in `lake build ZZ` or `lake build ES`.
+CI runs the same commands in four jobs: `lint`, `test`, `build`, which also runs each fixture end to end, and `commits`, which checks each commit message and replays the other checks on every commit of a pull request. The run end to end validates its files with check-jsonschema, pinned as the lint hooks pin it. The unit tests of Spain's provision ids read the mirror's test vectors at the commit `texts-pin.toml` names: the first run fetches that commit from GitHub, with the contents of only the files it reads, into `.lake/texts`, or into the folder `TEXTS_CACHE` names. Each country is a library of its own, so it builds apart from the others, as in `lake build ZZ` or `lake build ES`.
 
 ## Layout
 
@@ -145,7 +145,7 @@ tools/audit/     the run: reading the mirror, gathering raw copies, the four ste
 tools/ci/        the helpers CI runs: the test, replay and end-to-end runner, the Lean installer
 tools/lint/      the style kit's checks of Lean files and commit messages
 tools/parser/    the parser: one adapter per publisher format, and the Lean data files it writes
-tools/pin/       the test of texts-pin.toml
+tools/pin/       reading a file of the mirror at the commit texts-pin.toml names, and the test of the pin
 tools/schemas/   the check of an audit run's files against contract 4
 docs/style.md    the style rules shared by the three repositories
 ```

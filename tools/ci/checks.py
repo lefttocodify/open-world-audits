@@ -27,12 +27,18 @@ by its own checks: its run end to end is the one its own copy of this file
 runs, as its lint, tests and build are its own, so a commit that changes how
 the run is driven does not fail the commits before it. Above 30 commits it is
 skipped with a notice. The rules are written out in docs/style.md.
+
+Some unit tests read a file of the text mirror at the commit texts-pin.toml
+names, which tools/pin/pinned.py fetches the first time into the folder
+TEXTS_CACHE names. Unless it names one, every tree checked here, the
+worktrees of a replay among them, shares .lake/texts of this checkout.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -279,6 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         "--range", dest="revisions", required=True, help="a git revision range, such as A..B"
     )
     arguments = parser.parse_args(argv)
+    os.environ["TEXTS_CACHE"] = os.environ.get("TEXTS_CACHE") or str(ROOT / ".lake" / "texts")
     if arguments.command == "tests":
         return 0 if run_tests(ROOT) else 1
     if arguments.command == "e2e":

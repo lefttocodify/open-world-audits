@@ -306,6 +306,18 @@ class Run(unittest.TestCase):
     def test_escape_keeps_workflow_commands_on_one_line(self) -> None:
         self.assertEqual(checks.escape("50% done\r\nnext"), "50%25 done%0D%0Anext")
 
+    def test_every_tree_shares_one_cache_of_the_mirror(self) -> None:
+        def cache(configured: str) -> str:
+            with (
+                mock.patch.dict(os.environ, {"TEXTS_CACHE": configured}),
+                mock.patch.object(checks, "run_tests", return_value=True),
+            ):
+                self.assertEqual(checks.main(["tests"]), 0)
+                return os.environ["TEXTS_CACHE"]
+
+        self.assertEqual(cache(""), str(checks.ROOT / ".lake" / "texts"))
+        self.assertEqual(cache("/srv/cache"), "/srv/cache")
+
 
 class Replay(unittest.TestCase):
     def setUp(self) -> None:

@@ -68,8 +68,8 @@ title that carries a range is named by its first and last numbers, as in articul
 and a title that carries no number by the block's anchor. Blocks whose titles would give them
 one id are each named by their anchors instead, so that no id depends on the order of the
 blocks; blocks that still share an id are left out, with a remark. The text mirror's contract 1
-states this rule, and its test vectors run against the adapter in
-tests/test_es_provision_ids.py.
+states this rule, and tests/test_es_provision_ids.py runs its test vectors, read at the pinned
+commit of the mirror, against the adapter.
 
 The status and dates of the norm come from its norm entry in the text mirror.
 """

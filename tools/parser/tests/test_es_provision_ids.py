@@ -1,10 +1,9 @@
 """Tests of the ids the BOE's adapter gives provisions, over the text mirror's test vectors.
 
-vectors/es-provision-ids.json is a copy, byte for byte, of schemas/vectors/es-provision-ids.json
-in the text mirror, lefttocodify/open-world-texts, at commit
-170d43146e1a4b6c2366342e90e5796f673ceb96 of its pull request 7. The mirror's contract 1 states
-the rule the vectors test, in its schemas/README.md under "Provision ids from Spain's gazette".
-The copy stands in for the mirror's file until texts-pin.toml names a commit that holds it.
+The vectors are schemas/vectors/es-provision-ids.json in the text mirror, read at the commit
+texts-pin.toml names with tools/pin/pinned.py, which fetches that commit the first time: these
+tests need the network once. The mirror's contract 1 states the rule the vectors test, in its
+schemas/README.md under "Provision ids from Spain's gazette".
 
 Each case is the blocks of one norm's page. The test writes them as a raw copy, reads it with the
 adapter, and compares the part and the id of each precepto with the case's. The adapter holds no
@@ -13,7 +12,7 @@ annexes, so it reads a block of kind annex as a heading.
 
 from __future__ import annotations
 
-import hashlib
+import functools
 import json
 import sys
 import unittest
@@ -22,11 +21,12 @@ from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "pin"))
 
 import es_boe
+import pinned
 
-VECTORS = Path(__file__).resolve().parent / "vectors" / "es-provision-ids.json"
-VECTORS_SHA256 = "99c304450ddbf75e963b5a6e6e60f461a2d7c5343bb7410e22761dc0e0e9b5ab"
+VECTORS = "schemas/vectors/es-provision-ids.json"
 
 
 class Block(TypedDict):
@@ -48,9 +48,10 @@ class Case(TypedDict):
     blocks: list[Block]
 
 
+@functools.cache
 def cases() -> list[Case]:
-    """Return the cases of the vectors."""
-    return cast(list[Case], json.loads(VECTORS.read_text(encoding="utf-8"))["cases"])
+    """Return the cases of the vectors, read at the pinned commit of the mirror."""
+    return cast(list[Case], json.loads(pinned.read(VECTORS))["cases"])
 
 
 def raw_copy(case: Case) -> bytes:
@@ -82,9 +83,6 @@ def raw_copy(case: Case) -> bytes:
 
 
 class Vectors(unittest.TestCase):
-    def test_the_copy_is_the_mirrors_file(self) -> None:
-        self.assertEqual(hashlib.sha256(VECTORS.read_bytes()).hexdigest(), VECTORS_SHA256)
-
     def test_each_precepto_has_the_part_and_the_id_of_its_case(self) -> None:
         for case in cases():
             with self.subTest(case=case["name"], norm=case["norm"]):
