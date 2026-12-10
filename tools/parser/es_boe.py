@@ -24,7 +24,11 @@ The adapter takes the publisher's data as it is:
   ANEXO, TEXTO REFUNDIDO, REGLAMENTO or ESTATUTO opens a part, such as the regulation a royal
   decree approves, and every provision after it belongs to that part. A part is named by those
   words and the numeral after them, as in anexo-ii; parts whose titles give one name, such as
-  ANEXO III A) and ANEXO III B), share it.
+  ANEXO III A) and ANEXO III B), share it. For the numbers the checks compare, and only for
+  them, a heading whose title starts with TEXTO or ANEJO opens a part too, as the heading
+  "TEXTO" before the texto refundido a royal decree approves does: the decree's "Disposición
+  final" and the text's are not one provision numbered twice. The rule of ids, below, does not
+  read those headings, so they change no id.
 
 It reads from the text of each version, as a reader would:
 
@@ -101,7 +105,7 @@ import unicodedata
 # be declared, fetched or expanded.
 import xml.etree.ElementTree as ET
 from collections import Counter
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
 from normdata import (
@@ -383,6 +387,8 @@ HEADING_SECTION = re.compile(r"^seccion (?P<number>[0-9]+)\b")
 PART = re.compile(
     rf"^(?P<part>{alternatives(PARTS)})s?\b(?: (?P<numeral>[ivxlcd]+|[0-9]+|unico)\b)?"
 )
+# Headings that open a part for the numbers the checks compare, and not for the rule of ids.
+TEXT = re.compile(r"^(?P<part>texto|anejo)s?\b(?: (?P<numeral>[ivxlcd]+|[0-9]+|unico)\b)?")
 
 
 def fold(text: str) -> str:
@@ -593,9 +599,12 @@ def relations_of(data: ET.Element) -> tuple[Relation, ...]:
     return tuple(found)
 
 
-def part_name(title: str) -> str | None:
-    """Return the name of the part a heading's title opens, or None if it opens none."""
-    match = PART.match(fold(title))
+def part_name(title: str, pattern: re.Pattern[str] = PART) -> str | None:
+    """Return the name of the part a heading's title opens, or None if it opens none.
+
+    The pattern is PART for the rule of ids, and TEXT for the parts only the checks read.
+    """
+    match = pattern.match(fold(title))
     if match is None:
         return None
     return slug(" ".join(w for w in match.group("part", "numeral") if w))
@@ -648,7 +657,8 @@ class Block:
     """One provision as the adapter reads it: its part, anchor, title numbers and wordings.
 
     expires is the day from which the publisher stops showing the block, its fecha_caducidad,
-    or None when the publisher gives none.
+    or None when the publisher gives none. part is the part the rule of ids reads, and text the
+    part the checks read, which is the same but after a heading titled TEXTO or ANEJO.
     """
 
     part: str
@@ -656,6 +666,7 @@ class Block:
     label: tuple[str, ...]
     wordings: list[Wording]
     expires: str | None = None
+    text: str = ""
 
 
 def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording:
@@ -689,39 +700,55 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
 def blocks_of(data: ET.Element, own: str) -> list[Block]:
     """Read every provision of a norm, with the part each belongs to."""
     blocks: list[Block] = []
-    part = ""
+    part = text = ""
     for block in data.iterfind("texto/bloque"):
         kind, title = block.get("tipo"), block.get("titulo") or ""
         if kind == "encabezado":
-            part = part_name(title) or part
+            if (opened := part_name(title)) is not None:
+                part = text = opened
+            else:
+                text = part_name(title, TEXT) or text
         elif kind == "precepto" and block.find("version") is not None:
             label = heading_numbers(fold(title))
             wordings = [wording_of(v, own, label) for v in block.iterfind("version")]
             expires = day_of(block.get("fecha_caducidad"))
-            blocks.append(Block(part, block.get("id"), label, wordings, expires))
+            blocks.append(Block(part, block.get("id"), label, wordings, expires, text))
     return blocks
 
 
 def renumber(blocks: Sequence[Block]) -> dict[str, set[str]]:
     """Write a part's number after the part's name where a provision outside it carries it too.
 
-    Return the numbers each part's provisions carry once renumbered.
+    A title's numbers, which give the ids, follow the parts of the rule of ids; the numbers of
+    each version, which the checks compare, follow the parts the checks read. Return the numbers
+    the provisions of each part the checks read carry once renumbered.
     """
-    parts: dict[str, set[str]] = {}
-    for block in blocks:
-        for number in block.label + tuple(n for w in block.wordings for n in w.carried):
-            parts.setdefault(number, set()).add(block.part)
-
-    def named(part: str, number: str) -> str:
-        return f"{part}.{number}" if part and parts[number] - {part} else number
-
+    by_part = naming(blocks, lambda block: block.part)
+    by_text = naming(blocks, lambda block: block.text)
     carried: dict[str, set[str]] = {}
     for block in blocks:
-        block.label = tuple(named(block.part, n) for n in block.label)
+        block.label = tuple(by_part(block, n) for n in block.label)
         for wording in block.wordings:
-            wording.numbers = tuple(named(block.part, n) for n in wording.numbers)
-            carried.setdefault(block.part, set()).update(wording.numbers)
+            wording.numbers = tuple(by_text(block, n) for n in wording.numbers)
+            carried.setdefault(block.text, set()).update(wording.numbers)
     return carried
+
+
+def naming(blocks: Sequence[Block], place: Callable[[Block], str]) -> Callable[[Block, str], str]:
+    """Return what writes a block's part before a number that a block outside it carries too.
+
+    place gives the part of a block that counts: the part of the rule of ids, or of the checks.
+    """
+    places: dict[str, set[str]] = {}
+    for block in blocks:
+        for number in block.label + tuple(n for w in block.wordings for n in w.carried):
+            places.setdefault(number, set()).add(place(block))
+
+    def named(block: Block, number: str) -> str:
+        part = place(block)
+        return f"{part}.{number}" if part and places[number] - {part} else number
+
+    return named
 
 
 Dated = dict[tuple[str, str], set[tuple[int, int]]]
@@ -948,7 +975,7 @@ class Adapter:
             if provision is None:
                 continue
             repealing = any(n.startswith("disposicion-derogatoria") for n in block.label)
-            citing = Citing(own, block.part, carried, dated, repealing=repealing)
+            citing = Citing(own, block.text, carried, dated, repealing=repealing)
             versions = tuple(
                 Version(
                     start=w.start,

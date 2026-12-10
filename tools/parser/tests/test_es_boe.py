@@ -617,6 +617,38 @@ class RawCopies(unittest.TestCase):
         )
         self.assertEqual(norm.articles[1].versions[0].refs, (Target(OWN, "anexo.articulo-1"),))
 
+    def test_the_text_a_decree_approves_numbers_its_provisions_apart(self) -> None:
+        final = "Disposición final primera"
+        norm = self.parse(
+            block("dfprimera", final, version(f"{final}.", "Entra en vigor mañana.")),
+            block("firma", "", version(None, "Dado en Madrid."), kind="firma"),
+            block("texto", "TEXTO", kind="encabezado"),
+            block(
+                "a1", "Artículo 1", version("Artículo 1.", "Según la disposición final primera.")
+            ),
+            block("dfprimera-2", final, version(f"{final}.", "Texto.")),
+        )
+        # The rule of ids reads no part there, so the two dispositions take their anchors.
+        self.assertEqual(
+            [a.id for a in norm.articles],
+            [
+                "boe-a-2015-3178/dfprimera",
+                "boe-a-2015-3178/articulo-1",
+                "boe-a-2015-3178/dfprimera-2",
+            ],
+        )
+        self.assertEqual(
+            [a.versions[0].numbers for a in norm.articles],
+            [
+                ("disposicion-final-primera",),
+                ("articulo-1",),
+                ("texto.disposicion-final-primera",),
+            ],
+        )
+        self.assertEqual(
+            norm.articles[1].versions[0].refs, (Target(OWN, "texto.disposicion-final-primera"),)
+        )
+
     def test_a_heading_that_writes_the_titles_number_short_carries_the_titles(self) -> None:
         norm = self.parse(
             block("da1", "Disposición adicional primera", version("Primera.", "Texto.")),
@@ -690,6 +722,10 @@ class RawCopies(unittest.TestCase):
         self.assertEqual(es_boe.part_name("ANEXO III A)"), "anexo-iii")
         self.assertEqual(es_boe.part_name("ANEXO III B)"), "anexo-iii")
         self.assertIsNone(es_boe.part_name("TÍTULO I"))
+        # The parts only the checks read.
+        self.assertIsNone(es_boe.part_name("TEXTO"))
+        self.assertEqual(es_boe.part_name("TEXTO", es_boe.TEXT), "texto")
+        self.assertEqual(es_boe.part_name("ANEJO I", es_boe.TEXT), "anejo-i")
 
     def test_refuses_what_it_cannot_read(self) -> None:
         one = block("a1", "Artículo 1", version("Artículo 1.", "Texto."))
