@@ -43,7 +43,13 @@ class Plan(unittest.TestCase):
 
     def configure(self, **values: object) -> None:
         """Write publish.toml with these values; a value of None leaves its key out."""
-        config = {"evidence_address": ADDRESS, "countries": [], "proof_shards": 8, **values}
+        config = {
+            "evidence_address": ADDRESS,
+            "countries": [],
+            "parse_shards": 4,
+            "proof_shards": 8,
+            **values,
+        }
         lines = [
             f"{key} = {json.dumps(value)}" for key, value in config.items() if value is not None
         ]
@@ -61,8 +67,8 @@ class Plan(unittest.TestCase):
         self.assertEqual(outputs["countries"], "[]")
         self.assertIn("lists no country", notices[0])
 
-    def test_each_country_listed_runs_with_its_shares_of_the_proofs(self) -> None:
-        self.configure(countries=["ES", "ZZ"], proof_shards=3)
+    def test_each_country_listed_runs_with_its_shares_of_the_parse_and_the_proofs(self) -> None:
+        self.configure(countries=["ES", "ZZ"], parse_shards=2, proof_shards=3)
         pin = publish.read_toml(ROOT / "texts-pin.toml")
         outputs, notices = publish.plan(self.root)
         self.assertEqual(notices, [])
@@ -70,7 +76,8 @@ class Plan(unittest.TestCase):
             outputs,
             {
                 "countries": '["ES","ZZ"]',
-                "shards": '["1/3","2/3","3/3"]',
+                "parse_shards": '["1/2","2/2"]',
+                "proof_shards": '["1/3","2/3","3/3"]',
                 "evidence_address": ADDRESS,
                 "texts_repo": pin["repo"],
                 "texts_commit": pin["commit"],
@@ -86,7 +93,7 @@ class Plan(unittest.TestCase):
 
     def test_a_configuration_that_cannot_be_used_is_refused(self) -> None:
         cases: dict[str, dict[str, object]] = {
-            "a key left out": {"proof_shards": None},
+            "a key left out": {"parse_shards": None},
             "a key it should not have": {"shards": 8},
             "countries that are not a list": {"countries": "ES"},
             "a code in lowercase": {"countries": ["es"]},
@@ -99,6 +106,8 @@ class Plan(unittest.TestCase):
             "proof shards that are not a number": {"proof_shards": "8"},
             "proof shards that are true": {"proof_shards": True},
             "more jobs than a matrix makes": {"countries": ["ES", "ZZ"], "proof_shards": 129},
+            "no parse shard": {"parse_shards": 0},
+            "more parse jobs than a matrix makes": {"countries": ["ES", "ZZ"], "parse_shards": 129},
         }
         for case, values in cases.items():
             with self.subTest(case=case):
@@ -109,10 +118,11 @@ class Plan(unittest.TestCase):
     def test_the_committed_configuration_can_be_used(self) -> None:
         outputs, _ = publish.plan(ROOT)
         self.assertTrue(outputs["evidence_address"].startswith("https://"))
-        self.assertTrue(json.loads(outputs["shards"]))
+        self.assertTrue(json.loads(outputs["parse_shards"]))
+        self.assertTrue(json.loads(outputs["proof_shards"]))
 
     def test_the_outputs_go_to_the_file_the_workflow_names(self) -> None:
-        self.configure(countries=["ES"], proof_shards=2)
+        self.configure(countries=["ES"], parse_shards=1, proof_shards=2)
         path = self.root / "outputs"
         path.write_text("earlier=1\n", encoding="utf-8")
         env = {"GITHUB_OUTPUT": str(path), "GITHUB_ACTIONS": "true"}
@@ -120,8 +130,11 @@ class Plan(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(printed, "")
         lines = path.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(lines[:3], ["earlier=1", 'countries=["ES"]', 'shards=["1/2","2/2"]'])
-        self.assertEqual(lines[3], f"evidence_address={ADDRESS}")
+        self.assertEqual(
+            lines[:4],
+            ["earlier=1", 'countries=["ES"]', 'parse_shards=["1/1"]', 'proof_shards=["1/2","2/2"]'],
+        )
+        self.assertEqual(lines[4], f"evidence_address={ADDRESS}")
 
     def test_the_outputs_are_printed_where_no_file_is_named(self) -> None:
         self.configure()

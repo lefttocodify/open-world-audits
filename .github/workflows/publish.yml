@@ -30,7 +30,8 @@ jobs:
       contents: read
     outputs:
       countries: ${{ steps.plan.outputs.countries }}
-      shards: ${{ steps.plan.outputs.shards }}
+      parse_shards: ${{ steps.plan.outputs.parse_shards }}
+      proof_shards: ${{ steps.plan.outputs.proof_shards }}
       evidence_address: ${{ steps.plan.outputs.evidence_address }}
       texts_repo: ${{ steps.plan.outputs.texts_repo }}
       texts_commit: ${{ steps.plan.outputs.texts_commit }}
@@ -47,19 +48,21 @@ jobs:
         id: plan
         run: uv run --python 3.12 --no-project python tools/audit/publish.py plan
 
-  # Parsing and checking need the whole collection, so one job does both for
-  # each country, and keeps what the proofs and the release need.
-  audit:
+  # The parse and the build of the norms split into shares, each in its own
+  # job, which takes from the evidence store only the raw copies of its share
+  # of the norms, and builds only their Lean files.
+  parse:
     needs: plan
     if: needs.plan.outputs.countries != '[]'
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 120
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
         country: ${{ fromJSON(needs.plan.outputs.countries) }}
+        shard: ${{ fromJSON(needs.plan.outputs.parse_shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,19 +87,104 @@ jobs:
           enable-cache: false
       - name: Install elan and the pinned Lean toolchain
         run: uv run --python 3.12 --no-project python tools/ci/install_elan.py
-      - name: Parse the collection
+      # The checkout holds the files the country's fixture generates; the
+      # run's own take their place.
+      - name: Remove the generated files of the fixture
         env:
           COUNTRY: ${{ matrix.country }}
+        run: rm -rf "Countries/$COUNTRY/Collection.lean" "Countries/$COUNTRY/Norms" "Countries/$COUNTRY/Findings"
+      - name: Parse this share of the collection
+        env:
+          COUNTRY: ${{ matrix.country }}
+          SHARD: ${{ matrix.shard }}
           EVIDENCE_ADDRESS: ${{ needs.plan.outputs.evidence_address }}
         run: >-
           uv run --python 3.12 --no-project python tools/audit/run_audit.py "$COUNTRY"
-          --texts texts --evidence-address "$EVIDENCE_ADDRESS" --out "out/$COUNTRY" --step parse
+          --texts texts --evidence-address "$EVIDENCE_ADDRESS" --out "out/$COUNTRY"
+          --work "work/$COUNTRY" --step parse --shard "$SHARD"
+      - name: Build the norms of this share
+        env:
+          COUNTRY: ${{ matrix.country }}
+          SHARD: ${{ matrix.shard }}
+        run: >-
+          uv run --python 3.12 --no-project python tools/audit/run_audit.py "$COUNTRY"
+          --out "out/$COUNTRY" --work "work/$COUNTRY" --step build --shard "$SHARD"
+      # Lake keeps what it built under .lake, which the upload leaves out
+      # unless told to take hidden files.
+      - name: Keep the share's Lean files, what the parser made of each norm, and their builds
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parse-${{ matrix.country }}-${{ strategy.job-index }}
+          path: |
+            Countries/${{ matrix.country }}/Norms
+            work/${{ matrix.country }}/shares
+            .lake/build/lib/lean/Countries/${{ matrix.country }}/Norms
+            .lake/build/ir/Countries/${{ matrix.country }}/Norms
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  # Checking needs the whole collection, so one job joins the shares, links
+  # the norms they built into the country's executable, runs the checks, and
+  # keeps what the proofs and the release need.
+  audit:
+    needs: [plan, parse]
+    if: needs.plan.outputs.countries != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        country: ${{ fromJSON(needs.plan.outputs.countries) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The join names the texts the run read, and checks their manifest
+      # against texts-pin.toml.
+      - name: Check out the manifest of the pinned text mirror
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.plan.outputs.texts_repo }}
+          ref: ${{ needs.plan.outputs.texts_commit }}
+          path: texts
+          sparse-checkout: |
+            manifest.json
+            manifest
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          enable-cache: false
+      - name: Install elan and the pinned Lean toolchain
+        run: uv run --python 3.12 --no-project python tools/ci/install_elan.py
+      - name: Remove the generated files of the fixture
+        env:
+          COUNTRY: ${{ matrix.country }}
+        run: rm -rf "Countries/$COUNTRY/Collection.lean" "Countries/$COUNTRY/Norms" "Countries/$COUNTRY/Findings"
+      # Each share's files, and the builds of its norms, go back where its
+      # job wrote them, so that Lake finds those norms built.
+      - name: Gather the shares of the parse and the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: parse-${{ matrix.country }}-*
+          merge-multiple: true
+      - name: Join the shares of the parse
+        env:
+          COUNTRY: ${{ matrix.country }}
+        run: >-
+          uv run --python 3.12 --no-project python tools/audit/run_audit.py "$COUNTRY"
+          --texts texts --out "out/$COUNTRY" --work "work/$COUNTRY" --step join
       - name: Check the collection
         env:
           COUNTRY: ${{ matrix.country }}
         run: >-
           uv run --python 3.12 --no-project python tools/audit/run_audit.py "$COUNTRY"
-          --out "out/$COUNTRY" --step check
+          --out "out/$COUNTRY" --work "work/$COUNTRY" --step check
       # check-jsonschema 0.40.0, pinned by commit as the lint hooks pin it.
       - name: Validate the three files
         env:
@@ -135,7 +223,7 @@ jobs:
       fail-fast: false
       matrix:
         country: ${{ fromJSON(needs.plan.outputs.countries) }}
-        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+        shard: ${{ fromJSON(needs.plan.outputs.proof_shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -13,5 +13,10 @@ evidence_address = "https://evidence.lefttocodify.com/sha256/"
 # list it here, as in ["ES"].
 countries = []
 
+# How many jobs share the parse and the build of one country's norms, each
+# taking from the evidence store only the raw copies of its share of the norms,
+# and building only their Lean files.
+parse_shards = 8
+
 # How many jobs share the kernel's check of one country's proofs.
 proof_shards = 8

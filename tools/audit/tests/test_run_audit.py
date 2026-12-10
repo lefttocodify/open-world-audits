@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -145,6 +146,85 @@ class Texts(unittest.TestCase):
         options = run_audit.arguments().parse_args(["ZZ", "--out", "out"])
         self.assertIsNone(options.evidence_address)
         self.assertEqual(options.evidence, [])
+
+
+class Steps(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.work = Path(folder.name)
+        self.fixture = str(ROOT / "fixtures" / "ZZ")
+
+    def main(self, *arguments: str) -> None:
+        run_audit.main(
+            ["ZZ", "--out", str(self.work / "out"), "--work", str(self.work), *arguments]
+        )
+
+    def test_only_the_parse_the_build_and_the_proofs_split_into_shares(self) -> None:
+        for step in ("all", "join", "check", "validate"):
+            with self.subTest(step=step), self.assertRaisesRegex(SystemExit, "--shard splits"):
+                self.main("--fixture", self.fixture, "--step", step, "--shard", "2/3")
+        with self.assertRaisesRegex(SystemExit, "no share 2/3 of a parse"):
+            self.main("--step", "build", "--shard", "2/3")
+
+    def test_the_parse_and_the_join_read_the_texts(self) -> None:
+        for step in ("parse", "join", "all"):
+            with (
+                self.subTest(step=step),
+                self.assertRaisesRegex(SystemExit, "--fixture or --texts"),
+            ):
+                self.main("--step", step)
+
+    def test_the_join_needs_the_shares_of_a_parse(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "no share of a parse"):
+            self.main("--fixture", self.fixture, "--step", "join")
+
+    def test_a_share_of_the_parse_gathers_only_its_own_raw_copies(self) -> None:
+        shares = run_audit.shares_folder(self.work)
+        shares.mkdir()
+        other = shares / "1-of-2.json"
+        same = shares / "1-of-3.json"
+        for path in (other, same):
+            path.write_text("{}\n", encoding="utf-8")
+        options = run_audit.arguments().parse_args(
+            ["ZZ", "--out", "out", "--fixture", self.fixture, "--shard", "2/3"]
+        )
+        with mock.patch.object(run_audit, "run") as ran:
+            run_audit.parse_step(options, run_audit.config_of("ZZ", ROOT), self.work)
+        [command] = [call.args[0] for call in ran.call_args_list]
+        self.assertEqual(command[-4:], ["--summary", str(shares / "2-of-3.json"), "--shard", "2/3"])
+        lines = (self.work / "entries.jsonl").read_text(encoding="utf-8").splitlines()
+        hashes = [json.loads(line)["raw_sha256"] for line in lines]
+        gathered = sorted(path.name for path in (self.work / "evidence" / "sha256").iterdir())
+        self.assertEqual(gathered, sorted(hashes[1::3]))
+        self.assertFalse(other.exists())
+        self.assertTrue(same.exists())
+
+    def test_a_share_of_the_build_builds_the_norms_its_parse_read(self) -> None:
+        shares = run_audit.shares_folder(self.work)
+        shares.mkdir()
+        results = [
+            {"norm": "ZZ-A-2015-8", "left_out": None, "remarks": []},
+            {"norm": "ZZ-A-2019-2", "left_out": "ZZ-A-2019-2: no raw copy", "remarks": []},
+            {"norm": "ZZ-A-2025-3", "left_out": None, "remarks": ["a remark"]},
+        ]
+        share = {"shard": "2/3", "results": results}
+        (shares / "2-of-3.json").write_text(json.dumps(share), encoding="utf-8")
+        (shares / "1-of-3.json").write_text(json.dumps({"results": []}), encoding="utf-8")
+        with mock.patch.object(run_audit, "run") as ran:
+            self.main("--step", "build", "--shard", "2/3")
+            self.main("--step", "build", "--shard", "1/3")
+        [command] = [call.args[0] for call in ran.call_args_list]
+        self.assertEqual(
+            command,
+            [
+                "lake",
+                "build",
+                "--wfail",
+                "Countries.ZZ.Norms.ZZ_A_2015_8:o",
+                "Countries.ZZ.Norms.ZZ_A_2025_3:o",
+            ],
+        )
 
 
 if __name__ == "__main__":
