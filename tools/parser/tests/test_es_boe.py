@@ -224,6 +224,10 @@ class Numbers(unittest.TestCase):
         self.assertEqual(self.numbers("Artículo cuarto."), ("articulo-4",))
         self.assertEqual(self.numbers("Artículo cuarenta y cinco."), ("articulo-45",))
         self.assertEqual(self.numbers("Artículo único."), ("articulo-unico",))
+        self.assertEqual(self.numbers("Artículo décimo cuarto."), ("articulo-14",))
+        self.assertEqual(self.numbers("Artículo vigesimoctavo."), ("articulo-28",))
+        # An article numbered in Roman numerals keeps them.
+        self.assertEqual(self.numbers("Artículo IX. Dividendos."), ("articulo-ix",))
         # A heading numbers no paragraph: "160.1" is the article 160-1.
         self.assertEqual(self.numbers("Artículo 160.1."), ("articulo-160-1",))
 
@@ -240,7 +244,15 @@ class Numbers(unittest.TestCase):
             self.numbers("Disposición derogatoria única."), ("disposicion-derogatoria-unica",)
         )
         self.assertEqual(self.numbers("Disposición final."), ("disposicion-final",))
+        self.assertEqual(
+            self.numbers("Disposición adicional vigesimoprimera."),
+            ("disposicion-adicional-vigesimoprimera",),
+        )
+        self.assertEqual(self.numbers("Disposición primera."), ("disposicion-primera",))
+        self.assertEqual(self.numbers("Disposición."), ())
         self.assertEqual(self.numbers("Primero."), ("primero",))
+        self.assertEqual(self.numbers("Vigésima primera."), ("vigesima-primera",))
+        self.assertEqual(self.numbers("Decimoctavo."), ("decimoctavo",))
         self.assertEqual(self.numbers("Preámbulo"), ())
 
     def test_notices(self) -> None:
@@ -314,6 +326,21 @@ class References(unittest.TestCase):
             self.refs("el artículo octavo.dos de la Ley Orgánica 4/1981"),
             (Target(ALARM, "articulo-8"),),
         )
+
+    def test_ordinals_above_ten(self) -> None:
+        self.assertEqual(
+            self.refs("el artículo décimo cuarto de la Ley Orgánica 4/1981"),
+            (Target(ALARM, "articulo-14"),),
+        )
+        self.assertEqual(
+            self.refs("las disposiciones adicionales decimoctava y vigésima primera"),
+            (
+                Target(OWN, "disposicion-adicional-decimoctava"),
+                Target(OWN, "disposicion-adicional-vigesima-primera"),
+            ),
+        )
+        # An article's number in Roman numerals is not read.
+        self.assertEqual(self.refs("el artículo IX"), ())
 
     def test_the_constitution(self) -> None:
         self.assertEqual(
@@ -464,15 +491,56 @@ class RawCopies(unittest.TestCase):
         )
         self.assertEqual(norm.articles[1].versions[0].refs, (Target(OWN, "anexo.articulo-1"),))
 
-    def test_a_number_used_twice_gets_a_second_id(self) -> None:
+    def test_a_heading_that_writes_the_titles_number_short_carries_the_titles(self) -> None:
         norm = self.parse(
-            block("a7", "Artículo 7", version("Artículo 7.", "Texto.")),
-            block("a7-2", "Artículo 7", version("Artículo 7.", "Texto.")),
+            block("da1", "Disposición adicional primera", version("Primera.", "Texto.")),
+            block("df1", "Disposición final primera", version("Primera.", "Texto.")),
         )
         self.assertEqual(
-            [a.id for a in norm.articles],
-            ["boe-a-2015-3178/articulo-7", "boe-a-2015-3178/articulo-7-2"],
+            [a.versions[0].numbers for a in norm.articles],
+            [("disposicion-adicional-primera",), ("disposicion-final-primera",)],
         )
+        # The rule of ids counts the heading's number as written: the regulation's primera is
+        # carried outside it too.
+        norm = self.parse(
+            block("df1", "Disposición final primera", version("Primera.", "Texto.")),
+            block("re", "REGLAMENTO", kind="encabezado"),
+            block("re-1", "Primera", version("Primera.", "Texto.")),
+        )
+        self.assertEqual(
+            [(a.id, a.versions[0].numbers) for a in norm.articles],
+            [
+                ("boe-a-2015-3178/disposicion-final-primera", ("disposicion-final-primera",)),
+                ("boe-a-2015-3178/reglamento.primera", ("reglamento.primera",)),
+            ],
+        )
+
+    def test_blocks_that_would_share_an_id_are_named_by_their_anchors(self) -> None:
+        seventh = block("a7", "Artículo 7", version("Artículo 7.", "Texto."))
+        again = block("a7-2", "Artículo 7", version("Artículo 7.", "Texto."))
+        eighth = block("a8", "Artículo 8", version("Artículo 8.", "Texto."))
+        ids = ["boe-a-2015-3178/a7", "boe-a-2015-3178/a7-2", "boe-a-2015-3178/articulo-8"]
+        self.assertEqual([a.id for a in self.parse(seventh, again, eighth).articles], ids)
+        reordered = self.parse(eighth, again, seventh).articles
+        self.assertEqual(sorted(a.id for a in reordered), ids)
+        self.assertEqual(self.adapter.remarks, [])
+
+    def test_blocks_that_still_share_an_id_are_left_out_with_a_remark(self) -> None:
+        norm = self.parse(
+            block("a7", "Artículo 7", version("Artículo 7.", "Texto.")),
+            block("a7", "Artículo 7", version("Artículo 7.", "Otro texto.")),
+            block("a8", "Artículo 8", version("Artículo 8.", "Texto.")),
+        )
+        self.assertEqual([a.id for a in norm.articles], ["boe-a-2015-3178/articulo-8"])
+        remark = f"{OWN}: blocks a7, a7 would all be boe-a-2015-3178/a7; none is read"
+        self.assertEqual(self.adapter.remarks, [remark])
+
+    def test_parts_are_named_by_their_kind_and_numeral(self) -> None:
+        self.assertEqual(es_boe.part_name("ANEXO II"), "anexo-ii")
+        self.assertEqual(es_boe.part_name("NUEVO ANEXO"), "nuevo-anexo")
+        self.assertEqual(es_boe.part_name("ANEXO III A)"), "anexo-iii")
+        self.assertEqual(es_boe.part_name("ANEXO III B)"), "anexo-iii")
+        self.assertIsNone(es_boe.part_name("TÍTULO I"))
 
     def test_refuses_what_it_cannot_read(self) -> None:
         one = block("a1", "Artículo 1", version("Artículo 1.", "Texto."))

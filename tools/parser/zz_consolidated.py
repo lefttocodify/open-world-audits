@@ -80,6 +80,7 @@ class Adapter:
 
     def __init__(self, entries: Sequence[NormEntry]) -> None:
         """Index the titles of every norm of the collection, longest first."""
+        self.remarks: list[str] = []
         titles = {entry["title"]: entry["norm"] for entry in entries}
         self.titles = sorted(titles.items(), key=lambda item: (-len(item[0]), item[0]))
 
