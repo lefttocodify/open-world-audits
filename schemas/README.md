@@ -75,14 +75,23 @@ The four faults make findings, in `faults.jsonl`. The measure makes none: it say
 | `collection.provisions_parsed` | How many provisions the parser found in the norms it read. |
 | `findings.file` | Always `faults.jsonl`. |
 | `findings.schema` | Always `finding/1`, the contract of each line of that file. |
-| `findings.total` | How many findings the file holds, in every state. |
-| `findings.by_state` | The findings counted by state: `candidate`, `confirmed` and `withdrawn`. |
-| `findings.by_check` | One entry for each of the four faults, in the order of the table above, even when it found nothing: `check`, then its findings counted by state. |
+| `findings.total` | How many findings the file holds, in every state. A check held back has none of its findings there. |
+| `findings.by_state` | The findings in the file counted by state: `candidate`, `confirmed` and `withdrawn`. |
+| `findings.by_check` | One entry for each of the four faults, in the order of the table above, even when it found nothing: `check`, then its findings in the file counted by state, then `held_back`. |
+| `findings.by_check[].held_back` | `null` when the jurisdiction publishes the check. Otherwise the check ran but is held back, as [Checks held back](#checks-held-back) explains: `reason` says why in a sentence or two, and `candidate`, `confirmed` and `withdrawn` count the findings the run made of it, none of which is in the file. |
 | `measures.file` | Always `complexity.json`. |
 | `measures.schema` | Always `complexity/1`. |
 | `measures.checks` | The measures that file holds: `reference-chain-depth`. |
 
-The share of candidates that held up when read is `confirmed / (confirmed + withdrawn)`, for the whole run or for one check. Candidates that no one has read yet are left out of it.
+The share of candidates that held up when read is `confirmed / (confirmed + withdrawn)`, for the whole run or for one check. Candidates that no one has read yet are left out of it. For a check held back, the counts are those under its `held_back`.
+
+### Checks held back
+
+A check that reads the text of provisions is published for a jurisdiction only once a sample of its candidates, read by hand against their texts, shows that they hold. Until then the jurisdiction holds the check back: it still runs, and the summary says why it is held back and counts what it found, but `faults.jsonl` leaves its findings out. `Countries/<country>/audit.toml` in this repository says which checks each jurisdiction publishes. What a reader of these files must know:
+
+- A check held back is not a check that found nothing. Its entry of `by_check` counts 0 in each state, since the file holds none of its findings; its `held_back` says what it found.
+- `findings.total` and `findings.by_state` count only the file, so they leave out every check held back.
+- No finding of a check held back can be looked up, in this release or by its id. When the jurisdiction starts to publish the check, its findings appear with their ids, as candidates or with the reviews recorded against them.
 
 ## `faults.jsonl`
 
@@ -228,6 +237,7 @@ The project's design fixed the three files and most of what they hold. Where it 
 - **`run.audit_commit`**, so that a run can be repeated from its own files.
 - **`collection.norms` beside `collection.norms_parsed`**, so that norms the parser could not read are counted, not hidden.
 - **Counts in the summary**, though they follow from `faults.jsonl`, so the site can show them without reading every finding; the checker keeps them equal.
+- **Checks held back, counted but not published.** A finding says something about a real text, so a check that reads prose is published only once a sample read by hand shows its candidates hold. The summary still says that it ran, why it is held back and what it found, so that a check held back is never shown as one that found nothing. `held_back` came into `audit-summary/1` before any run was published, so the contract kept its number.
 - **`by_check` as a list in a fixed order**, because check ids hold hyphens and keys are `snake_case`. Check ids are kebab-case values, like the project's other ids.
 - **`theorem`**, naming the theorem the kernel checked, so each finding points to its proof.
 - **`review.account` and `review.model`**, so that a reading by a second model is told apart from a person's, and is still tied to the account that ran it.
@@ -239,7 +249,7 @@ The project's design fixed the three files and most of what they hold. Where it 
 
 ## Checking a run's files
 
-`tools/schemas/check_output.py` reads a folder holding the three files of one run. It validates each JSON document, and each line of `faults.jsonl` on its own, against its schema with [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema). Then it checks what a schema cannot: that each id follows from its check and texts, that no text appears twice in a finding, that a duplicate numbering stays within one norm and one version, that ids and norms are unique and sorted, that the summary's counts match the findings and the norms, and that the three files describe one jurisdiction and one run.
+`tools/schemas/check_output.py` reads a folder holding the three files of one run. It validates each JSON document, and each line of `faults.jsonl` on its own, against its schema with [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema). Then it checks what a schema cannot: that each id follows from its check and texts, that no text appears twice in a finding, that a duplicate numbering stays within one norm and one version, that ids and norms are unique and sorted, that the summary's counts match the findings and the norms, that no check held back has a finding in `faults.jsonl`, and that the three files describe one jurisdiction and one run.
 
 The `lint` job runs it on `examples/` through the pre-commit hook `audit-output-examples`, which installs check-jsonschema pinned by commit:
 

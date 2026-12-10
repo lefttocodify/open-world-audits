@@ -231,6 +231,38 @@ class Rules(unittest.TestCase):
         self.edit("audit-summary.json", lambda s: s["findings"]["by_state"].update(candidate=9))
         self.assert_problem("findings.by_state does not match")
 
+    def test_a_check_held_back_has_no_finding_in_the_faults_file(self) -> None:
+        reason = {
+            "reason": "Not yet shown to hold.",
+            "candidate": 0,
+            "confirmed": 0,
+            "withdrawn": 0,
+        }
+
+        def hold_back(summary: Json) -> None:
+            entry = next(
+                item
+                for item in summary["findings"]["by_check"]
+                if item["check"] == "duplicate-numbering"
+            )
+            entry["held_back"] = reason
+
+        self.edit("audit-summary.json", hold_back)
+        self.assert_problem("a finding of duplicate-numbering, which is held back")
+
+    def test_what_a_check_held_back_found_is_not_in_the_faults_file(self) -> None:
+        findings = [f for f in self.findings() if f["check"] != "duplicate-numbering"]
+        self.write_findings(findings)
+        held = {"reason": "Not yet shown to hold.", "candidate": 1, "confirmed": 0, "withdrawn": 0}
+
+        def hold_back(summary: Json) -> None:
+            summary["findings"].update(check_output.tally(findings))
+            for item in summary["findings"]["by_check"]:
+                item["held_back"] = held if item["check"] == "duplicate-numbering" else None
+
+        self.edit("audit-summary.json", hold_back)
+        self.assertEqual(self.problems(), [])
+
     def test_the_files_describe_one_run(self) -> None:
         self.edit("complexity.json", lambda c: c["run"].update(date="2026-12-10"))
         self.assert_problem("the run differs")

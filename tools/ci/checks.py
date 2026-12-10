@@ -45,6 +45,7 @@ import tempfile
 import tomllib
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 LINT = ("uvx", "--python", "3.12", "pre-commit", "run", "--all-files", "--show-diff-on-failure")
@@ -61,6 +62,7 @@ FAULT_CHECKS = (
     "impossible-dates",
     "duplicate-numbering",
 )
+STATES = ("candidate", "confirmed", "withdrawn")
 
 Runner = Callable[[Sequence[str], Path], bool]
 
@@ -95,6 +97,16 @@ def run_tests(root: Path, runner: Runner = run) -> bool:
     return all(results)
 
 
+def made(item: dict[str, Any]) -> int:
+    """Return how many findings a check made, from its entry in the summary's by_check.
+
+    Its counts are of faults.jsonl; held_back, where the country holds the check back, counts the
+    findings the run made and left out of it.
+    """
+    held = item.get("held_back") or {}
+    return int(sum(item[state] + held.get(state, 0) for state in STATES))
+
+
 def unfired(out: Path) -> list[str]:
     """Return a complaint for each launch check that found nothing in a run's files."""
     try:
@@ -102,10 +114,7 @@ def unfired(out: Path) -> list[str]:
         complexity = json.loads((out / "complexity.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         return [f"the run's files cannot be read: {error}"]
-    found = {
-        item["check"]: item["candidate"] + item["confirmed"] + item["withdrawn"]
-        for item in summary["findings"]["by_check"]
-    }
+    found = {item["check"]: made(item) for item in summary["findings"]["by_check"]}
     problems = [f"{check} found nothing" for check in FAULT_CHECKS if not found.get(check)]
     norms = complexity["norms"]
     if not any(norm["reference_chain_depth"] > 1 for norm in norms):

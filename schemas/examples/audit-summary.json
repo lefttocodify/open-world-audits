@@ -37,25 +37,29 @@
         "check": "reference-to-repealed",
         "candidate": 3,
         "confirmed": 1,
-        "withdrawn": 0
+        "withdrawn": 0,
+        "held_back": null
       },
       {
         "check": "reference-to-nothing",
         "candidate": 2,
         "confirmed": 0,
-        "withdrawn": 0
+        "withdrawn": 0,
+        "held_back": null
       },
       {
         "check": "impossible-dates",
         "candidate": 2,
         "confirmed": 1,
-        "withdrawn": 0
+        "withdrawn": 0,
+        "held_back": null
       },
       {
         "check": "duplicate-numbering",
         "candidate": 1,
         "confirmed": 0,
-        "withdrawn": 0
+        "withdrawn": 0,
+        "held_back": null
       }
     ]
   },

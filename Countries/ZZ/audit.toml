@@ -7,3 +7,10 @@ parser = "zz-consolidated"
 executable = "audit-zz"
 description = "Invented laws of Zedland (ZZ), the jurisdiction the project reserves for invented law, as consolidated texts of an invented publisher. None of it is real law."
 authentic = false
+# The checks whose findings the runs publish: all of them, for invented law.
+publish = [
+  "reference-to-repealed",
+  "reference-to-nothing",
+  "impossible-dates",
+  "duplicate-numbering",
+]

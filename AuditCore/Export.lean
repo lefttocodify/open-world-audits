@@ -11,6 +11,10 @@ The three files an audit run publishes: `audit-summary.json`, `faults.jsonl` and
 `schemas/README.md`. Each finding gets its id from its check and texts, as the contract sets out,
 its statement from `AuditCore.Statement`, the name of the theorem that restates it, and the
 review recorded against its id, if there is one.
+
+A country may hold a check back, with a reason. The check still runs, and its findings are still
+proved, but `faults.jsonl` leaves them out: the summary counts them under the check's
+`held_back`, with the reason, and every other count in it is of `faults.jsonl`.
 -/
 
 namespace AuditCore
@@ -121,6 +125,13 @@ def findings (jurisdiction : String) (l : Lookup) (reviews : String → Option R
       review := reviews id : Finding }
   made.qsort (·.id < ·.id)
 
+/-- The checks a country holds back, each with the reason it gives. -/
+abbrev HeldBack := List (Fault × String)
+
+/-- The findings a run publishes: those of every check the country does not hold back. -/
+def published (held : HeldBack) (fs : Array Finding) : Array Finding :=
+  fs.filter fun f => (held.lookup f.candidate.check).isNone
+
 /-- A finding's state: `candidate`, `confirmed` or `withdrawn`. -/
 def state (f : Finding) : String :=
   match f.review with
@@ -162,12 +173,23 @@ def byState (fs : Array Finding) : List (String × Json) :=
 def faultsFile (jurisdiction : String) (fs : Array Finding) : String :=
   String.join (fs.toList.map fun f => (findingJson jurisdiction f).compact ++ "\n")
 
-/-- `audit-summary.json`. -/
+/-- A check's entry in `by_check`: its findings in `faults.jsonl` counted by state, then
+`held_back`, `null` for a check the country publishes, or the reason and the run's findings of the
+check counted by state. -/
+def checkJson (held : HeldBack) (fs : Array Finding) (f : Fault) : Json :=
+  let mine := fs.filter (·.candidate.check == f)
+  let heldBack : Json := match held.lookup f with
+    | none => .null
+    | some reason => .obj (("reason", .str reason) :: byState mine)
+  .obj (("check", .str f.id) :: byState (published held mine) ++ [("held_back", heldBack)])
+
+/-- `audit-summary.json`, for every finding of the run, of which `faults.jsonl` holds those
+`published` gives. -/
 def summaryFile (jurisdiction : String) (run : Run) (about : About) (l : Lookup)
-    (fs : Array Finding) : String :=
+    (held : HeldBack) (fs : Array Finding) : String :=
   let provisions := l.norms.foldl (fun n a => n + a.articles.length) 0
-  let byCheck := Fault.all.map fun f =>
-    Json.obj (("check", .str f.id) :: byState (fs.filter (·.candidate.check == f)))
+  let shown := published held fs
+  let byCheck := Fault.all.map (checkJson held fs)
   (Json.obj [
     ("schema", .str "audit-summary/1"), ("notice", .str notice),
     ("jurisdiction", .str jurisdiction),
@@ -176,7 +198,8 @@ def summaryFile (jurisdiction : String) (run : Run) (about : About) (l : Lookup)
       ("authentic", .bool about.authentic), ("norms", .num about.norms),
       ("norms_parsed", .num l.norms.size), ("provisions_parsed", .num provisions)]),
     ("findings", .obj [("file", .str "faults.jsonl"), ("schema", .str "finding/1"),
-      ("total", .num fs.size), ("by_state", .obj (byState fs)), ("by_check", .arr byCheck)]),
+      ("total", .num shown.size), ("by_state", .obj (byState shown)),
+      ("by_check", .arr byCheck)]),
     ("measures", .obj [("file", .str "complexity.json"), ("schema", .str "complexity/1"),
       ("checks", .arr [.str referenceChainDepthId])])]).pretty ++ "\n"
 

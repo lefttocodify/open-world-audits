@@ -95,4 +95,23 @@ def reviewed : Array Export.Finding :=
 #guard ((Export.findingJson "ZZ" reviewed[0]!).compact.splitOn "\"review\": {\"account\"").length
   == 2
 
+/-- Impossible dates held back, with a reason. -/
+def heldBack : Export.HeldBack := [(.impossibleDates, "Not yet shown to hold.")]
+
+-- A check held back leaves `faults.jsonl`, and every other check stays in it.
+#guard (Export.published heldBack found).map (·.id) ==
+  (found.filter (·.candidate.check != .impossibleDates)).map (·.id)
+#guard (Export.published heldBack found).size == found.size - 5
+#guard (Export.published [] found).map (·.id) == found.map (·.id)
+
+-- In the summary, a check's counts are of `faults.jsonl`, and `held_back` counts the run's
+-- findings of a check held back, by state, with the reason.
+#guard (Export.checkJson heldBack reviewed .impossibleDates).compact ==
+  "{\"check\": \"impossible-dates\", \"candidate\": 0, \"confirmed\": 0, \"withdrawn\": 0, " ++
+  "\"held_back\": {\"reason\": \"Not yet shown to hold.\", \"candidate\": 5, " ++
+  "\"confirmed\": 0, \"withdrawn\": 0}}"
+#guard (Export.checkJson heldBack reviewed .duplicateNumbering).compact ==
+  "{\"check\": \"duplicate-numbering\", \"candidate\": 0, \"confirmed\": 0, " ++
+  "\"withdrawn\": 1, \"held_back\": null}"
+
 end AuditTests.Export
