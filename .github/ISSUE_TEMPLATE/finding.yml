@@ -1,0 +1,71 @@
+name: Confirm or dispute a finding
+description: Say what you found when you read the texts behind one finding of an audit.
+title: "Finding: "
+labels: [finding]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        A finding is a structural observation about published text, as a parser read it. It is not
+        legal advice, and it never says that a law is invalid. A finding is confirmed, or withdrawn
+        as a parser error, only once someone has read the texts it involves. Read them on the
+        publisher's official pages, then say what you found.
+  - type: input
+    id: finding
+    attributes:
+      label: Finding id
+      description: As the website or `faults.jsonl` shows it.
+      placeholder: "ZZ:reference-to-repealed:c2bf8e8c8fdf81ff"
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: Release
+      description: The release, or the date of the run, in which you saw the finding.
+    validations:
+      required: false
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: What you found
+      options:
+        - "The texts do what the finding says: confirm it"
+        - "The parser misread the texts: withdraw it"
+        - "Something else, explained below"
+    validations:
+      required: true
+  - type: dropdown
+    id: reader
+    attributes:
+      label: Who read the texts
+      options:
+        - I did
+        - A model, run from my account
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: If a model read the texts, which model and version.
+    validations:
+      required: false
+  - type: textarea
+    id: reading
+    attributes:
+      label: What the texts say
+      description: >-
+        Name each norm or provision you read, the version you read and its official page. Say what
+        each one does on the point the finding makes. Quote only what you need.
+    validations:
+      required: true
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before you send
+      options:
+        - label: I read the texts on the publisher's official pages, not only the finding.
+          required: true
+        - label: I understand that a finding concerns the structure of published text, and is not legal advice.
+          required: true

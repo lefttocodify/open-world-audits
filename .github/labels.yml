@@ -1,0 +1,13 @@
+# The labels this repository uses. They are created on GitHub from this list, by hand.
+- name: finding
+  color: "5319e7"
+  description: Confirms or disputes a finding of an audit
+- name: parser
+  color: "d93f0b"
+  description: A parser misreads a text
+- name: contract
+  color: "0e8a16"
+  description: Changes the files an audit run publishes, which the website reads
+- name: dependencies
+  color: "0366d6"
+  description: Updates a pinned dependency
