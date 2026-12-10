@@ -67,6 +67,12 @@ jobs:
         run: uv run --python 3.12 --no-project python tools/ci/install_elan.py
       - name: Build with warnings as errors
         run: lake build --wfail
+      # check-jsonschema 0.40.0, pinned by commit as the lint hooks pin it,
+      # validates the three files the run writes. The run reads no network.
+      - name: Run the invented collection end to end
+        env:
+          CHECK_JSONSCHEMA: check-jsonschema@git+https://github.com/python-jsonschema/check-jsonschema@5cd68003238a7d47422b94d96a5fa492667cc92c
+        run: uv run --python 3.12 --no-project --with "$CHECK_JSONSCHEMA" python tools/ci/checks.py e2e
 
   commits:
     if: github.event_name == 'pull_request'
@@ -91,8 +97,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: uv run --python 3.12 --no-project python tools/lint/commit_msg.py --range "$BASE_SHA..$HEAD_SHA"
-      - name: Run the lint, the tests and the build at each commit
+      # The run end to end validates its files with check-jsonschema, as in build.
+      - name: Run the lint, the tests, the build and the run end to end at each commit
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: uv run --python 3.12 --no-project python tools/ci/checks.py replay --range "$BASE_SHA..$HEAD_SHA"
+          CHECK_JSONSCHEMA: check-jsonschema@git+https://github.com/python-jsonschema/check-jsonschema@5cd68003238a7d47422b94d96a5fa492667cc92c
+        run: >-
+          uv run --python 3.12 --no-project --with "$CHECK_JSONSCHEMA"
+          python tools/ci/checks.py replay --range "$BASE_SHA..$HEAD_SHA"

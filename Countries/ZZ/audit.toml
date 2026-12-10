@@ -1,0 +1,9 @@
+# How tools/audit/run_audit.py runs the audit of ZZ, the jurisdiction the
+# project reserves for invented law. Its collection is the fixture in
+# fixtures/ZZ, which builds on the invented norms of the text mirror.
+jurisdiction = "ZZ"
+folders = ["ZZ"]
+parser = "zz-consolidated"
+executable = "audit-zz"
+description = "Invented laws of Zedland (ZZ), the jurisdiction the project reserves for invented law, as consolidated texts of an invented publisher. None of it is real law."
+authentic = false

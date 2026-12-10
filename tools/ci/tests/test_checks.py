@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -77,7 +78,108 @@ class RunTests(unittest.TestCase):
             self.assertEqual(recorder.commands(), expected)
 
 
+def summary(found: dict[str, int], depth: int = 2, loops: int = 2) -> dict[str, str]:
+    """Return the two documents of a run's files that say what the run found."""
+    by_check = [
+        {"check": check, "candidate": count, "confirmed": 0, "withdrawn": 0}
+        for check, count in found.items()
+    ]
+    norm = {"reference_chain_depth": depth, "provisions_in_loops": loops}
+    return {
+        "audit-summary.json": json.dumps({"findings": {"by_check": by_check}}),
+        "complexity.json": json.dumps({"norms": [norm]}),
+    }
+
+
+EVERY_CHECK = dict.fromkeys(checks.FAULT_CHECKS, 1)
+
+
+class Fired(unittest.TestCase):
+    def check(self, documents: dict[str, str]) -> list[str]:
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in documents.items():
+                write(Path(folder) / name, text)
+            return checks.unfired(Path(folder))
+
+    def test_every_check_fired(self) -> None:
+        self.assertEqual(self.check(summary(EVERY_CHECK)), [])
+
+    def test_names_each_check_that_found_nothing(self) -> None:
+        found = EVERY_CHECK | {"impossible-dates": 0}
+        self.assertEqual(
+            self.check(summary(found, 1, 0)),
+            [
+                "impossible-dates found nothing",
+                "reference-chain-depth found no chain longer than one step",
+                "reference-chain-depth found no loop",
+            ],
+        )
+
+
+class EndToEnd(unittest.TestCase):
+    """The run end to end, with a runner that writes what a run would."""
+
+    def setUp(self) -> None:
+        patcher = mock.patch.dict(os.environ, GIT_ENVIRONMENT)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        write(self.root / "Countries/ZZ/Collection.lean", "-- generated\n")
+        for command in (["init", "-q"], ["add", "--all"], ["commit", "-q", "-m", "start"]):
+            subprocess.run(["git", *command], cwd=self.root, check=True, capture_output=True)
+
+    def runner(self, found: dict[str, int], change: bool = False) -> checks.Runner:
+        def run(command: Sequence[str], folder: Path) -> bool:
+            out = Path(command[command.index("--out") + 1])
+            for name, text in summary(found).items():
+                write(out / name, text)
+            if change:
+                write(folder / "Countries/ZZ/Norms/ZZ_A_1.lean", "-- new\n")
+            return True
+
+        return run
+
+    def end_to_end(self, runner: checks.Runner) -> tuple[bool, str]:
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            passed = checks.end_to_end(self.root, runner)
+        return passed, output.getvalue()
+
+    def test_passes_when_every_check_fires_and_nothing_changed(self) -> None:
+        self.assertEqual(self.end_to_end(self.runner(EVERY_CHECK)), (True, ""))
+
+    def test_runs_the_invented_fixture_through_the_audit(self) -> None:
+        recorder = Recorder()
+        self.assertFalse(checks.end_to_end(self.root, recorder))
+        [(command, folder)] = recorder.calls
+        self.assertEqual(folder, self.root)
+        self.assertEqual(command[1:5], (str(checks.AUDIT), "ZZ", "--fixture", "fixtures/ZZ"))
+        self.assertNotIn("--evidence-address", command)
+
+    def test_fails_when_a_check_finds_nothing(self) -> None:
+        passed, output = self.end_to_end(self.runner(EVERY_CHECK | {"duplicate-numbering": 0}))
+        self.assertFalse(passed)
+        self.assertIn("duplicate-numbering found nothing", output)
+
+    def test_fails_when_the_generated_files_are_not_the_committed_ones(self) -> None:
+        passed, output = self.end_to_end(self.runner(EVERY_CHECK, change=True))
+        self.assertFalse(passed)
+        self.assertIn("?? Countries/ZZ/Norms/ZZ_A_1.lean", output)
+
+
 class CheckTree(unittest.TestCase):
+    def test_runs_end_to_end_where_there_is_the_audit_run(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write(root / "tools/a/tests/test_a.py")
+            write(root / "lakefile.toml")
+            write(root / checks.AUDIT)
+            with mock.patch.object(checks, "end_to_end", return_value=True) as end_to_end:
+                results = checks.check_tree(root, Recorder())
+            self.assertEqual(set(results), {"lint", "tests", "build", "end to end"})
+            end_to_end.assert_called_once()
+
     def test_builds_only_where_there_is_a_lakefile(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

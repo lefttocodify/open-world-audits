@@ -1,7 +1,7 @@
 # The Lean package of the corpus audits. It uses Lean's core library only: no
 # dependencies, and nothing imported from the main repository.
 name = "OpenWorldAudits"
-defaultTargets = ["AuditCore", "AuditTests"]
+defaultTargets = ["AuditCore", "AuditTests", "ZZ"]
 
 # Every variable is bound where it can be seen (docs/style.md).
 [leanOptions]
@@ -18,6 +18,18 @@ globs = ["AuditCore.+"]
 [[lean_lib]]
 name = "AuditTests"
 globs = ["AuditTests.+"]
+
+# ZZ, the jurisdiction the project reserves for invented law: the parsed norms
+# of the fixture in fixtures/ZZ, the theorems of its findings, and the
+# executable that runs its audit. tools/audit/run_audit.py writes all but
+# Main.lean and audit.toml.
+[[lean_lib]]
+name = "ZZ"
+globs = ["Countries.ZZ.+"]
+
+[[lean_exe]]
+name = "audit-zz"
+root = "Countries.ZZ.Main"
 
 # One library per country, so that countries build apart: `lake build ES`.
 # A country's library is added in the pull request that puts its first file
