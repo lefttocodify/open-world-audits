@@ -45,11 +45,13 @@ It reads from the text of each version, as a reader would:
   », which is the text of another norm: "artículo 5", "artículos 5 y 6" and each article of
   "artículos 5 a 7", "disposición adicional primera"; each followed by nothing that names a
   norm, or by "de esta ley", "del presente real decreto" and the like, for the citing norm; or
-  by a norm's name, such as "de la Ley 39/2015", for that norm; and a norm named as a whole. A
-  singular "artículo" cites one article: in "artículo 4.1 y 2" the 2 is a paragraph. From a
-  provision of a part, a reference to the citing norm cites the part's number, where the part
-  has one. Numbers in words are read as in headings, an article's ordinal in the masculine and
-  a disposition's in the feminine; an article's number in Roman numerals is not read.
+  by a norm's name, such as "de la Ley 39/2015", for that norm; and a norm named as a whole.
+  Paragraphs and letters may stand between the numbers and the norm's name, as in "artículo
+  veinte, apartados uno, a) y d), y cinco de la Constitución". A singular "artículo" cites one
+  article: in "artículo 4.1 y 2" the 2 is a paragraph. From a provision of a part, a reference
+  to the citing norm cites the part's number, where the part has one. Numbers in words are read
+  as in headings, an article's ordinal in the masculine and a disposition's in the feminine; an
+  article's number in Roman numerals is not read.
 
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
@@ -254,13 +256,13 @@ ARTICLE = (
 )
 HEADING_NUMBER = rf"(?:[0-9]+(?:[-.][0-9]+)*|{CARDINAL}|{ORDINAL}|{ROMAN})(?: ?{SUFFIX})?"
 # What follows an article's number and is not part of it: its paragraphs and letters, as in
-# 5.2.a), 149.1.28.ª, 4.ocho.dos.a or 45.i.a).a).
+# 5.2.a), 149.1.28.ª, 4.ocho.dos.a, 45.i.a).a) or "26, g)".
 SUBNUMBER = alternatives(
     ["uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"]
     + [f"{unit}o" for unit in ORDINAL_UNITS]
     + ["decimo"]
 )
-DETAIL = rf"(?:\.(?:\d+|{SUBNUMBER})\b|\.[a-z]\b\)?)*\.?(?: ?[a-z]\)\.?)*"
+DETAIL = rf"(?:\.(?:\d+|{SUBNUMBER})\b|\.[a-z]\b\)?)*\.?(?:,? ?[a-z]\)\.?)*"
 JOINT = r"(?:,? y |,? e |,? o |,? u | a | al |, )"
 DISPOSITION = rf"{ordinal('a')}(?: {SUFFIX})?"
 NAME_PATTERN = (
@@ -279,12 +281,18 @@ ARTICLE_NUMBER = re.compile(rf"(?P<number>{ARTICLE})(?P<detail>{DETAIL})")
 DISPOSITION_NUMBER = re.compile(rf"(?P<number>{DISPOSITION})")
 SEPARATOR = re.compile(JOINT)
 DISPOSITION_SEPARATOR = re.compile(r", | y | e ")
-# What may stand between the numbers of a reference and the words that name its norm.
+# What may stand between the numbers of a reference and the words that name its norm: words such
+# as apartado and what they number, letters, and a paragraph with its letter, as in "artículo
+# veinte, apartados uno, a) y d), y cinco de la Constitución" or "artículo 4.octavo. dos a) de la
+# Ley del Impuesto sobre el Patrimonio". A last paragraph alone, as the "y cinco" there, is read
+# only after one of these, and only before the words that name a norm.
 QUALIFIER = re.compile(
     r"(?:,? (?:apartados?|parrafos?|letras?|numeros?|puntos?|incisos?|reglas?|subapartados?"
     r"|grupos?|epigrafes?|tarifas?) [^,;:]{1,40}?(?=,? (?:de|del) |[,;:]|\.(?: |$)|$)"
     r"|,? (?:primer|segundo|tercer|cuarto|quinto|ultimo) (?:parrafo|apartado|inciso)"
-    r"|,? respectivamente|,? ambos inclusive| y (?:siguientes|ss\.))+,?"
+    r"|,? respectivamente|,? ambos inclusive| y (?:siguientes|ss\.)"
+    rf"|,? (?:[yeo] )?[a-z]\)| (?:\d+|{SUBNUMBER}) [a-z]\))+"
+    rf"(?:,? y (?:\d+|{SUBNUMBER})(?=,? (?:de|del) ))?,?"
 )
 # Words before a reference that tie it to a norm named before: "su artículo 23", "el citado
 # artículo 20".

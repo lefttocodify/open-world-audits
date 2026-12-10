@@ -263,7 +263,7 @@ def p21 : Article where
     { start := ⟨19810606⟩
       madeBy := "BOE-A-1981-12774"
       numbers := ["articulo-21"]
-      refs := [.provision "BOE-A-1981-12774" "articulo-20", .outside]
+      refs := [.outside]
       notice := none }]
 
 /-- Provision `boe-a-1981-12774/articulo-22`. -/
