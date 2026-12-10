@@ -1,0 +1,69 @@
+{
+  "format": "zz-consolidated/1",
+  "notice": "This text is invented for Open World Laws. It is not the law of any real place.",
+  "norm": "ZZ-A-2024-3",
+  "title": "Leave Act 2024",
+  "short_title": "leave-act-2024",
+  "relations": [
+    {
+      "kind": "cites",
+      "norm": "ZZ-A-2019-2"
+    }
+  ],
+  "sections": [
+    {
+      "anchor": "s1",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2024-03-01",
+          "published": "2024-02-01",
+          "made_by": "ZZ-A-2024-3",
+          "text": "1. Annual leave\n\nAn employee has 25 days of paid leave each year, paid at the rates the Wages Act 2019 sets.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s2",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2024-03-01",
+          "published": "2024-02-01",
+          "made_by": "ZZ-A-2024-3",
+          "text": "2. Pay during leave\n\nPay during leave is at least the minimum wage under section 1 of the Wages Act 2019.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s3",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2024-03-01",
+          "published": "2024-02-01",
+          "made_by": "ZZ-A-2024-3",
+          "text": "3. Rights during leave\n\nAn employee on leave keeps the rights in section 5.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2025-01-01",
+          "published": "2024-12-01",
+          "made_by": "ZZ-A-2024-9",
+          "text": "3. Rights during leave\n\nAn employee on leave keeps every right of employment.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s5",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2027-01-01",
+          "published": "2024-12-01",
+          "made_by": "ZZ-A-2024-9",
+          "text": "5. Parental leave\n\nA parent has 20 weeks of parental leave.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    }
+  ]
+}

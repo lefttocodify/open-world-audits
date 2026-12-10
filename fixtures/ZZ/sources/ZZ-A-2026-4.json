@@ -1,0 +1,39 @@
+{
+  "format": "zz-consolidated/1",
+  "notice": "This text is invented for Open World Laws. It is not the law of any real place.",
+  "norm": "ZZ-A-2026-4",
+  "title": "Wage Amendment Act 2026",
+  "short_title": "wage-amendment-act-2026",
+  "relations": [
+    {
+      "kind": "amends",
+      "norm": "ZZ-A-2025-7"
+    }
+  ],
+  "sections": [
+    {
+      "anchor": "s1",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-07-01",
+          "published": "2026-06-15",
+          "made_by": "ZZ-A-2026-4",
+          "text": "1. Minimum wage\n\nIn section 3 of the Wage Act 2025, for 12.50 substitute 13.00, from 1 January 2027.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s2",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-07-01",
+          "published": "2026-06-15",
+          "made_by": "ZZ-A-2026-4",
+          "text": "2. Payment of wages\n\nSection 5 of the Wage Act 2025 is repealed.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "format": "zz-consolidated/1",
+  "notice": "This text is invented for Open World Laws. It is not the law of any real place.",
+  "norm": "ZZ-A-2025-7",
+  "title": "Wage Act 2025",
+  "short_title": "wage-act",
+  "relations": [
+    {
+      "kind": "repeals",
+      "norm": "ZZ-A-2019-2"
+    }
+  ],
+  "sections": [
+    {
+      "anchor": "s3",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-01-01",
+          "published": "2025-11-03",
+          "made_by": "ZZ-A-2025-7",
+          "text": "3. Minimum wage\n\nThe minimum wage is 12.50 per hour.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2027-01-01",
+          "published": "2026-06-15",
+          "made_by": "ZZ-A-2026-4",
+          "text": "3. Minimum wage\n\nThe minimum wage is 13.00 per hour.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s4",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-01-01",
+          "published": "2025-11-03",
+          "made_by": "ZZ-A-2025-7",
+          "text": "4. Apprentices\n\nAn apprentice may be paid a lower rate where reasonable, no lower than section 6 of the Wages Act 2019 allowed.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s5",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-01-01",
+          "published": "2025-11-03",
+          "made_by": "ZZ-A-2025-7",
+          "text": "5. Payment of wages\n\nWages are paid at least once a month.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2026-07-01",
+          "published": "2026-06-15",
+          "made_by": "ZZ-A-2026-4",
+          "text": "5. Payment of wages\n\nRepealed by the Wage Amendment Act 2026.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s6",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-01-01",
+          "published": "2025-11-03",
+          "made_by": "ZZ-A-2025-7",
+          "text": "6. Records\n\nAn employer keeps a record of each payment under section 5 for three years.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s7",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-01-01",
+          "published": "2025-11-03",
+          "made_by": "ZZ-A-2025-7",
+          "text": "7. Offences\n\nAn employer who does not pay the minimum wage under section 3, or keep the records under section 12, commits an offence.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    }
+  ]
+}

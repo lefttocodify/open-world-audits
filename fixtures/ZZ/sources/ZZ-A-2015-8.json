@@ -1,0 +1,27 @@
+{
+  "format": "zz-consolidated/1",
+  "notice": "This text is invented for Open World Laws. It is not the law of any real place.",
+  "norm": "ZZ-A-2015-8",
+  "title": "Pension Reform Act 2015",
+  "short_title": "pension-reform-act-2015",
+  "relations": [
+    {
+      "kind": "amends",
+      "norm": "ZZ-A-2016-1"
+    }
+  ],
+  "sections": [
+    {
+      "anchor": "s1",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2015-12-01",
+          "published": "2015-11-01",
+          "made_by": "ZZ-A-2015-8",
+          "text": "1. Pension age\n\nIn section 3 of the Pension Act 2016, for 66 substitute 67.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    }
+  ]
+}
