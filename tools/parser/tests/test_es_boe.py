@@ -1,0 +1,496 @@
+"""Tests for the adapter of the BOE's consolidated legislation, over the fixture and small texts.
+
+The fixture, fixtures/ES, holds ten raw copies as the BOE's open data API gives them. The small
+texts are written here in the same form, with phrases of the kinds the fixture and the BOE's
+collection use.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import sys
+import unittest
+from pathlib import Path
+from typing import ClassVar
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import es_boe
+import normdata
+from normdata import Norm, NormEntry, ParseError, Relation, Target
+
+FIXTURE = Path(__file__).resolve().parents[3] / "fixtures" / "ES"
+OWN = "BOE-A-2015-3178"
+PROCEDURE = "BOE-A-2015-10565"
+CONSTITUTION = "BOE-A-1978-31229"
+ALARM = "BOE-A-1981-12774"
+# Two norms under one name, as the state and a region number their laws apart.
+STATE_2006 = "BOE-A-2006-5755"
+REGION_2006 = "BOE-A-2006-13360"
+
+
+def fixture_entries() -> list[NormEntry]:
+    """Return the fixture's norm entries, each with the SHA-256 of its raw copy."""
+    entries = []
+    for line in (FIXTURE / "entries.jsonl").read_text(encoding="utf-8").splitlines():
+        entry = normdata.entry_from_json(line)
+        raw = (FIXTURE / "sources" / f"{entry['norm']}.xml").read_bytes()
+        entry["raw_sha256"] = hashlib.sha256(raw).hexdigest()
+        entries.append(entry)
+    return entries
+
+
+def parse_fixture(entries: list[NormEntry]) -> dict[str, Norm]:
+    """Return every norm of the fixture, as the adapter reads it, by id."""
+    adapter = es_boe.Adapter(entries)
+    norms = {}
+    for entry in entries:
+        raw = (FIXTURE / "sources" / f"{entry['norm']}.xml").read_bytes()
+        norms[entry["norm"]] = normdata.check(adapter.parse(raw, entry))
+    return norms
+
+
+def entry(norm: str, title: str, dated: str | None = None) -> NormEntry:
+    """Return the norm entry of one norm of a small collection."""
+    return {
+        "jurisdiction": "ES",
+        "norm": norm,
+        "title": title,
+        "rank": "statute",
+        "dated": dated,
+        "published": "2015-03-25",
+        "in_force_from": "2015-03-26",
+        "ended": None,
+        "updated": None,
+        "status": "in-force",
+        "publisher": "Agencia Estatal Boletín Oficial del Estado",
+        "url": f"https://www.boe.es/buscar/act.php?id={norm}",
+        "raw_sha256": "0" * 64,
+        "fetched_at": "2026-12-10T00:00:00Z",
+        "licence": "es-boe-2024",
+        "licence_class": "open",
+    }
+
+
+COLLECTION = [
+    entry(OWN, "Ley 1/2015, de 24 de marzo, de una materia.", "2015-03-24"),
+    entry(PROCEDURE, "Ley 39/2015, de 1 de octubre, del Procedimiento Administrativo Común."),
+    entry(CONSTITUTION, "Constitución Española.", "1978-12-27"),
+    entry(ALARM, "Ley Orgánica 4/1981, de 1 de junio, de los estados de alarma.", "1981-06-01"),
+    entry(STATE_2006, "Ley 4/2006, de 29 de marzo, de una materia.", "2006-03-29"),
+    entry(REGION_2006, "Ley 4/2006, de 23 de junio, de otra materia.", "2006-06-23"),
+]
+
+
+def version(
+    heading: str | None, *paragraphs: str, start: str = "20150326", made_by: str = OWN
+) -> str:
+    """Return one version of a provision, as the API writes it."""
+    head = f'<p class="articulo">{heading}</p>' if heading is not None else ""
+    body = "".join(f'<p class="parrafo">{p}</p>' for p in paragraphs)
+    days = f'fecha_publicacion="{start}" fecha_vigencia="{start}"'
+    return f'<version id_norma="{made_by}" {days}>{head}{body}</version>'
+
+
+def block(anchor: str, title: str, *versions: str, kind: str = "precepto") -> str:
+    """Return one block of a norm's text."""
+    return f'<bloque id="{anchor}" tipo="{kind}" titulo="{title}">{"".join(versions)}</bloque>'
+
+
+def relation(norm: str, code: str) -> str:
+    """Return one relation from the analysis of a norm's relations to earlier norms."""
+    return f'<anterior><id_norma>{norm}</id_norma><relacion codigo="{code}">X</relacion></anterior>'
+
+
+def raw_copy(*blocks: str, norm: str = OWN, relations: str = "", code: str = "200") -> bytes:
+    """Return an answer of the API that holds a norm with the blocks given."""
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        f"<response><status><code>{code}</code><text>ok</text></status><data>"
+        f"<metadatos><identificador>{norm}</identificador></metadatos>"
+        f"<analisis><referencias><anteriores>{relations}</anteriores></referencias></analisis>"
+        f"<texto>{''.join(blocks)}</texto></data></response>"
+    ).encode()
+
+
+class Fixture(unittest.TestCase):
+    norms: ClassVar[dict[str, Norm]]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.norms = parse_fixture(fixture_entries())
+
+    def articles(self, norm: str) -> dict[str, normdata.Article]:
+        return {a.id.split("/", 1)[1]: a for a in self.norms[norm].articles}
+
+    def test_reads_every_norm(self) -> None:
+        self.assertEqual(len(self.norms), 10)
+        for norm in self.norms.values():
+            self.assertEqual(norm.language, "es")
+            self.assertFalse(norm.authentic)
+            self.assertEqual(norm.slug, norm.id.lower())
+
+    def test_relations_come_from_the_publishers_analysis(self) -> None:
+        self.assertEqual(
+            self.norms[OWN].relations,
+            (
+                Relation("repeals", "BOE-A-1990-31180"),
+                Relation("cites", "BOE-A-2009-17893"),
+                Relation("cites", "BOE-A-2007-12351"),
+            ),
+        )
+        # DE CONFORMIDAD con and EN RELACIÓN con are left out.
+        self.assertEqual(self.norms["BOE-A-2020-3821"].relations, (Relation("cites", ALARM),))
+
+    def test_status_and_dates_come_from_the_entry(self) -> None:
+        repealed = self.norms["BOE-A-2009-17893"]
+        self.assertEqual((repealed.status, repealed.ended), ("repealed", "2016-12-20"))
+        spent = self.norms["BOE-A-2020-3692"]
+        self.assertEqual((spent.status, spent.ended), ("spent", None))
+
+    def test_numbers_written_in_words(self) -> None:
+        articles = self.articles(ALARM)
+        self.assertEqual(list(articles)[:3], ["articulo-1", "articulo-2", "articulo-3"])
+        self.assertEqual(articles["articulo-31"].anchor, "atreintayuno")
+        self.assertEqual(articles["articulo-31"].versions[0].numbers, ("articulo-31",))
+        self.assertEqual(len(articles), 38)
+
+    def test_dispositions_and_numbers_in_ordinals(self) -> None:
+        self.assertIn("disposicion-transitoria-unica", self.articles(OWN))
+        self.assertIn("disposicion-final-quinta", self.articles(OWN))
+        self.assertEqual(
+            list(self.articles("BOE-A-2020-5081")), ["primero", "segundo", "tercero", "cuarto"]
+        )
+
+    def test_versions_in_the_publishers_order(self) -> None:
+        fifth = self.articles("BOE-A-2021-5771")["articulo-5"]
+        self.assertEqual(
+            [v.start for v in fifth.versions], ["2021-04-13", "2021-09-29", "2021-05-28"]
+        )
+        self.assertEqual(
+            [v.made_by for v in fifth.versions],
+            ["BOE-A-2021-5771", "BOE-A-2021-15768", "BOE-A-2021-8877"],
+        )
+        self.assertIsNone(fifth.expires)
+
+    def test_a_wording_that_records_a_repeal_cites_nothing(self) -> None:
+        third = self.articles("BOE-A-1988-28709")["articulo-3"]
+        self.assertEqual([v.notice for v in third.versions], [None, "repealed"])
+        self.assertEqual(third.versions[1].start, "2006-06-02")
+        self.assertEqual(third.versions[1].refs, ())
+        second = self.articles("BOE-A-2020-5081")["segundo"]
+        self.assertEqual(second.versions[-1].notice, "annulled")
+        self.assertEqual(second.versions[-1].start, "2021-11-19")
+
+    def test_references_to_other_norms_of_the_collection(self) -> None:
+        state_of_alarm = self.articles("BOE-A-2020-3692")
+        self.assertEqual(
+            state_of_alarm["articulo-1"].versions[0].refs, (Target(ALARM, "articulo-4"),)
+        )
+        final = self.articles(OWN)["disposicion-final-segunda"]
+        self.assertEqual(final.versions[0].refs, (Target("BOE-A-2009-17893"),))
+
+    def test_references_within_a_norm(self) -> None:
+        articles = self.articles("BOE-A-2011-17402")
+        own = "BOE-A-2011-17402"
+        self.assertEqual(
+            articles["articulo-4"].versions[0].refs,
+            (Target(), Target(own, "disposicion-transitoria-cuarta")),
+        )
+        self.assertIn(
+            Target(own, "articulo-4"), articles["disposicion-transitoria-cuarta"].versions[0].refs
+        )
+
+    def test_a_part_keeps_numbers_nothing_else_carries(self) -> None:
+        regulation = self.articles("BOE-A-2009-17893")
+        self.assertIn("articulo-unico", regulation)
+        self.assertIn("articulo-1", regulation)
+        self.assertIn(
+            Target("BOE-A-2009-17893", "articulo-10"), regulation["articulo-5"].versions[0].refs
+        )
+
+    def test_the_order_of_the_entries_changes_nothing(self) -> None:
+        entries = fixture_entries()
+        self.assertEqual(parse_fixture(entries[::-1]), self.norms)
+
+
+class Numbers(unittest.TestCase):
+    def numbers(self, heading: str) -> tuple[str, ...]:
+        return es_boe.heading_numbers(es_boe.fold(heading))
+
+    def test_articles(self) -> None:
+        self.assertEqual(self.numbers("Artículo 5 bis. Objeto."), ("articulo-5-bis",))
+        self.assertEqual(self.numbers("Artículo cuarto."), ("articulo-4",))
+        self.assertEqual(self.numbers("Artículo cuarenta y cinco."), ("articulo-45",))
+        self.assertEqual(self.numbers("Artículo único."), ("articulo-unico",))
+        # A heading numbers no paragraph: "160.1" is the article 160-1.
+        self.assertEqual(self.numbers("Artículo 160.1."), ("articulo-160-1",))
+
+    def test_a_range_carries_each_number(self) -> None:
+        numbers = self.numbers("Artículos 123 a 134.")
+        self.assertEqual(len(numbers), 12)
+        self.assertEqual((numbers[0], numbers[-1]), ("articulo-123", "articulo-134"))
+
+    def test_dispositions_and_ordinals(self) -> None:
+        self.assertEqual(
+            self.numbers("Disposición adicional primera."), ("disposicion-adicional-primera",)
+        )
+        self.assertEqual(
+            self.numbers("Disposición derogatoria única."), ("disposicion-derogatoria-unica",)
+        )
+        self.assertEqual(self.numbers("Disposición final."), ("disposicion-final",))
+        self.assertEqual(self.numbers("Primero."), ("primero",))
+        self.assertEqual(self.numbers("Preámbulo"), ())
+
+    def test_notices(self) -> None:
+        self.assertEqual(es_boe.notice_of(["(Derogado)."]), "repealed")
+        self.assertEqual(es_boe.notice_of(["(Anuladas)"]), "annulled")
+        self.assertEqual(es_boe.notice_of(["(Suprimido)"]), "emptied")
+        self.assertEqual(es_boe.notice_of(["(Sin contenido)."]), "emptied")
+        self.assertIsNone(es_boe.notice_of(["Se deroga el artículo 5."]))
+        self.assertIsNone(es_boe.notice_of([]))
+
+
+class References(unittest.TestCase):
+    def setUp(self) -> None:
+        self.adapter = es_boe.Adapter(COLLECTION)
+        self.citing = es_boe.Citing(OWN, "", {"": {"articulo-5", "articulo-131-8"}}, {})
+
+    def refs(self, text: str, citing: es_boe.Citing | None = None) -> tuple[Target, ...]:
+        return self.adapter.references([text], citing or self.citing)
+
+    def test_numbers_of_the_citing_norm(self) -> None:
+        self.assertEqual(self.refs("de acuerdo con el artículo 5"), (Target(OWN, "articulo-5"),))
+        self.assertEqual(
+            self.refs("los artículos 5, 6 y 7 de esta ley"),
+            (Target(OWN, "articulo-5"), Target(OWN, "articulo-6"), Target(OWN, "articulo-7")),
+        )
+        self.assertEqual(
+            self.refs("los artículos 1, 2, y 3"),
+            (Target(OWN, "articulo-1"), Target(OWN, "articulo-2"), Target(OWN, "articulo-3")),
+        )
+        self.assertEqual(
+            self.refs("las disposiciones transitorias primera y segunda de la presente ley"),
+            (
+                Target(OWN, "disposicion-transitoria-primera"),
+                Target(OWN, "disposicion-transitoria-segunda"),
+            ),
+        )
+
+    def test_a_range_and_a_singular_word(self) -> None:
+        self.assertEqual(
+            self.refs("los artículos 5 a 7"),
+            (Target(OWN, "articulo-5"), Target(OWN, "articulo-6"), Target(OWN, "articulo-7")),
+        )
+        # A singular "artículo" cites one article: the 2 is a paragraph of article 4.
+        self.assertEqual(self.refs("el artículo 4.1 y 2"), (Target(OWN, "articulo-4"),))
+
+    def test_numbers_of_a_named_norm(self) -> None:
+        cases = {
+            "el artículo 52, segundo párrafo, de la Ley 39/2015": "articulo-52",
+            "el artículo 20.2.a) de la Ley 39/2015, de 1 de octubre": "articulo-20",
+            "el artículo 45.i.a).a) de la Ley 39/2015": "articulo-45",
+            "el artículo 3, apartado 2, de la Ley 39/2015": "articulo-3",
+        }
+        for text, number in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(self.refs(text), (Target(PROCEDURE, number),))
+        self.assertEqual(
+            self.refs("los artículos 10 a 12, ambos inclusive, de la Ley 39/2015"),
+            tuple(Target(PROCEDURE, f"articulo-{n}") for n in (10, 11, 12)),
+        )
+        self.assertEqual(
+            self.refs("los artículos 5 y 6, respectivamente, de la Ley 39/2015"),
+            (Target(PROCEDURE, "articulo-5"), Target(PROCEDURE, "articulo-6")),
+        )
+
+    def test_numbers_written_in_words_with_their_paragraphs(self) -> None:
+        self.assertEqual(
+            self.refs("el artículo cuarto, apartados b) y d), de la Ley Orgánica 4/1981"),
+            (Target(ALARM, "articulo-4"),),
+        )
+        self.assertEqual(
+            self.refs("el artículo octavo.dos de la Ley Orgánica 4/1981"),
+            (Target(ALARM, "articulo-8"),),
+        )
+
+    def test_the_constitution(self) -> None:
+        self.assertEqual(
+            self.refs("el artículo 149.1.28.ª de la Constitución"),
+            (Target(CONSTITUTION, "articulo-149"),),
+        )
+        # The competences of article 149.1, cited without naming the Constitution.
+        self.assertEqual(
+            self.refs("al amparo del artículo 149.1.13.ª y 25.ª"),
+            (Target(CONSTITUTION, "articulo-149"),),
+        )
+        self.assertEqual(self.refs("conforme a la Constitución"), (Target(CONSTITUTION),))
+        self.assertEqual(self.refs("la constitución de los órganos colegiados"), ())
+
+    def test_a_norm_named_before(self) -> None:
+        self.assertEqual(self.refs("en su artículo 23"), (Target(),))
+        self.assertEqual(self.refs("el citado artículo 23"), (Target(),))
+        self.assertEqual(self.refs("el artículo 3 de la citada ley"), (Target(),))
+        self.assertEqual(self.refs("el artículo 3 del Estatuto"), (Target(),))
+
+    def test_items_joined_share_the_norm_named_after_them(self) -> None:
+        self.assertEqual(
+            self.refs(
+                "los artículos 25 a 27 y las disposiciones finales primera y segunda"
+                " de la Ley 39/2015"
+            ),
+            (
+                Target(PROCEDURE, "articulo-25"),
+                Target(PROCEDURE, "articulo-26"),
+                Target(PROCEDURE, "articulo-27"),
+                Target(PROCEDURE, "disposicion-final-primera"),
+                Target(PROCEDURE, "disposicion-final-segunda"),
+            ),
+        )
+
+    def test_whole_norms(self) -> None:
+        self.assertEqual(
+            self.refs("lo dispuesto en la Ley 39/2015, de 1 de octubre"), (Target(PROCEDURE),)
+        )
+        self.assertEqual(self.refs("la Ley 40/2015, de 1 de octubre"), (Target(),))
+        # A norm's mention of its own name is not a reference.
+        self.assertEqual(self.refs("Esta Ley 1/2015 entra en vigor mañana."), ())
+
+    def test_a_date_tells_two_norms_of_one_name_apart(self) -> None:
+        self.assertEqual(self.refs("la Ley 4/2006"), (Target(),))
+        self.assertEqual(self.refs("la Ley 4/2006, de 23 de junio"), (Target(REGION_2006),))
+        dated = dataclasses.replace(self.citing, dated={("ley", "4/2006"): {(29, 3)}})
+        self.assertEqual(
+            self.refs("el artículo 2 de la Ley 4/2006", dated), (Target(STATE_2006, "articulo-2"),)
+        )
+
+    def test_text_quoted_from_another_norm_is_left_out(self) -> None:
+        self.assertEqual(self.refs("queda redactado así: «el artículo 7 de esta ley»."), ())
+
+    def test_a_number_written_with_a_point_in_a_norm_numbered_with_hyphens(self) -> None:
+        self.assertEqual(self.refs("el artículo 131.8"), (Target(OWN, "articulo-131-8"),))
+        self.assertEqual(self.refs("el artículo 5.2"), (Target(OWN, "articulo-5"),))
+
+
+class RawCopies(unittest.TestCase):
+    def setUp(self) -> None:
+        self.adapter = es_boe.Adapter(COLLECTION)
+        self.entry = COLLECTION[0]
+
+    def parse(self, *blocks: str, **changes: str) -> Norm:
+        return normdata.check(self.adapter.parse(raw_copy(*blocks, **changes), self.entry))
+
+    def test_a_small_raw_copy_reads(self) -> None:
+        norm = self.parse(
+            block("a1", "Artículo 1", version("Artículo 1. Objeto.", "Texto.")),
+            block("pr", "Preámbulo", version(None, "Texto."), kind="preambulo"),
+            block("dd", "Disposición derogatoria única", version(None, "(Derogada).")),
+        )
+        self.assertEqual(
+            [a.id for a in norm.articles],
+            ["boe-a-2015-3178/articulo-1", "boe-a-2015-3178/disposicion-derogatoria-unica"],
+        )
+        self.assertEqual(norm.articles[1].versions[0].notice, "repealed")
+
+    def test_the_relations_kept(self) -> None:
+        relations = "".join(
+            [
+                relation(PROCEDURE, "330"),
+                relation(ALARM, "270"),
+                relation(ALARM, "271"),
+                relation(STATE_2006, "210"),
+                relation(REGION_2006, "440"),
+            ]
+        )
+        norm = self.parse(
+            block("a1", "Artículo 1", version("Artículo 1.", "Texto.")), relations=relations
+        )
+        self.assertEqual(
+            norm.relations,
+            (
+                Relation("cites", PROCEDURE),
+                Relation("amends", ALARM),
+                Relation("repeals", STATE_2006),
+            ),
+        )
+
+    def test_a_version_that_amends_a_norm_cites_its_numbers(self) -> None:
+        norm = self.parse(
+            block(
+                "au",
+                "Artículo único",
+                version(
+                    "Artículo único. Modificación de la Ley 39/2015, de 1 de octubre.",
+                    "Se modifica el artículo 3, que queda redactado como sigue:",
+                    "«Artículo 3. Lo previsto en el artículo 9.»",
+                ),
+            )
+        )
+        self.assertEqual(norm.articles[0].versions[0].refs, (Target(PROCEDURE, "articulo-3"),))
+
+    def test_a_repealing_disposition_cites_other_norms(self) -> None:
+        norm = self.parse(
+            block("a3", "Artículo 3", version("Artículo 3.", "Texto.")),
+            block(
+                "dd",
+                "Disposición derogatoria única",
+                version(
+                    "Disposición derogatoria única. Derogación normativa.",
+                    "Quedan derogados los artículos 3 y 4.",
+                    "Queda derogado el artículo 5 de esta ley.",
+                ),
+            ),
+        )
+        self.assertEqual(
+            norm.articles[1].versions[0].refs,
+            (Target(), Target(), Target(OWN, "articulo-5")),
+        )
+
+    def test_a_part_writes_its_name_before_a_number_carried_outside_it(self) -> None:
+        norm = self.parse(
+            block("a1", "Artículo 1", version("Artículo 1. Aprobación.", "Se aprueba el anexo.")),
+            block("an", "ANEXO", kind="encabezado"),
+            block("an-a1", "Artículo 1", version("Artículo 1. Ámbito.", "Según el artículo 1.")),
+            block("an-a2", "Artículo 2", version("Artículo 2. Plazos.", "Texto.")),
+        )
+        self.assertEqual(
+            [a.id for a in norm.articles],
+            [
+                "boe-a-2015-3178/articulo-1",
+                "boe-a-2015-3178/anexo.articulo-1",
+                "boe-a-2015-3178/articulo-2",
+            ],
+        )
+        self.assertEqual(norm.articles[1].versions[0].refs, (Target(OWN, "anexo.articulo-1"),))
+
+    def test_a_number_used_twice_gets_a_second_id(self) -> None:
+        norm = self.parse(
+            block("a7", "Artículo 7", version("Artículo 7.", "Texto.")),
+            block("a7-2", "Artículo 7", version("Artículo 7.", "Texto.")),
+        )
+        self.assertEqual(
+            [a.id for a in norm.articles],
+            ["boe-a-2015-3178/articulo-7", "boe-a-2015-3178/articulo-7-2"],
+        )
+
+    def test_refuses_what_it_cannot_read(self) -> None:
+        one = block("a1", "Artículo 1", version("Artículo 1.", "Texto."))
+        unreadable = [
+            b"\xff",
+            b"<response><status><code>200</code></status>",
+            raw_copy(one).replace(
+                b"<response>", b'<!DOCTYPE response [<!ENTITY e "x">]><response>'
+            ),
+            raw_copy(one, code="404"),
+            raw_copy(one, norm="BOE-A-2015-3179"),
+            raw_copy(block("a1", "Artículo 1", version("Artículo 1.", start=""))),
+            raw_copy(block("a1", "Artículo 1", version("Artículo 1.", start="2015-03-26"))),
+        ]
+        for raw in unreadable:
+            with self.subTest(raw=raw[:80]), self.assertRaises(ParseError):
+                self.adapter.parse(raw, self.entry)
+
+
+if __name__ == "__main__":
+    unittest.main()

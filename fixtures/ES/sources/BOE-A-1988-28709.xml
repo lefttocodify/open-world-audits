@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>
+    <code>200</code>
+    <text>ok</text>
+  </status>
+  <data>
+    <metadatos>
+      <fecha_actualizacion>20251217T171639Z</fecha_actualizacion>
+      <identificador>BOE-A-1988-28709</identificador>
+      <ambito codigo="2">Autonómico</ambito>
+      <departamento codigo="8040">Comunidad Autónoma de Cantabria</departamento>
+      <rango codigo="1300">Ley</rango>
+      <fecha_disposicion>19881026</fecha_disposicion>
+      <numero_oficial>4/1988</numero_oficial>
+      <titulo>Ley 4/1988, de 26 de octubre, por la que se declara «Oyambre» Parque Natural.</titulo>
+      <diario>Boletín Oficial del Estado</diario>
+      <fecha_publicacion>19881217</fecha_publicacion>
+      <diario_numero>302</diario_numero>
+      <fecha_vigencia>19881121</fecha_vigencia>
+      <estatus_derogacion>N</estatus_derogacion>
+      <estatus_anulacion>N</estatus_anulacion>
+      <vigencia_agotada>N</vigencia_agotada>
+      <estado_consolidacion codigo="3">Finalizado</estado_consolidacion>
+      <url_eli>https://www.boe.es/eli/es-cb/l/1988/10/26/4</url_eli>
+      <url_html_consolidada>https://www.boe.es/buscar/act.php?id=BOE-A-1988-28709</url_html_consolidada>
+    </metadatos>
+    <analisis>
+      <materias>
+        <materia codigo="603">Cantabria</materia>
+        <materia codigo="5407">Parques naturales</materia>
+      </materias>
+      <notas>
+        <nota>Publicada en el BOCT edición especial núm. 27, de 21 de noviembre de 1988.</nota>
+      </notas>
+      <referencias>
+        <anteriores>
+          <anterior>
+            <id_norma>BOE-A-1982-635</id_norma>
+            <relacion codigo="440">DE CONFORMIDAD con</relacion>
+            <texto>el art. 23 del Estatuto aprobado por Ley Orgánica 8/1981, de 30 de diciembre</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1977-25935</id_norma>
+            <relacion codigo="440">DE CONFORMIDAD con</relacion>
+            <texto>el Real Decreto 2676/1977, de 4 de marzo</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1984-16226</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Real Decreto 1350/16226, de 8 de febrero</texto>
+          </anterior>
+          <anterior>
+            <id_norma>BOE-A-1975-9246</id_norma>
+            <relacion codigo="330">CITA</relacion>
+            <texto>Ley 15/1975, de 2 de mayo</texto>
+          </anterior>
+        </anteriores>
+        <posteriores>
+          <posterior>
+            <id_norma>BOE-A-2006-14083</id_norma>
+            <relacion codigo="210">SE DEROGA</relacion>
+            <texto>el art. 3, el anexo único y la disposición final 1 y SE MODIFICA los arts. 1, 2 y 4 a 8 , por Ley 4/2006, de 19 de mayo</texto>
+          </posterior>
+        </posteriores>
+      </referencias>
+    </analisis>
+    <metadata-eli xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:eli="http://data.europa.eu/eli/ontology#">
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:eli="http://data.europa.eu/eli/ontology#">
+        <eli:LegalResource rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4">
+          <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es-cb"/>
+          <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/l"/>
+          <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-1988-28709</eli:id_local>
+          <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1988-10-26</eli:date_document>
+          <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">4</eli:number>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/603"/>
+          <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5407"/>
+          <eli:has_member>
+            <eli:LegalResource rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof">
+              <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es-cb"/>
+              <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/l"/>
+              <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-1988-28709</eli:id_local>
+              <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1988-10-26</eli:date_document>
+              <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">4</eli:number>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/603"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5407"/>
+              <eli:version rdf:resource="http://www.elidata.es/mdr/authority/version/dof"/>
+              <eli:is_member_of rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4"/>
+              <eli:consolidated_by rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/20060601"/>
+              <eli:consolidated_by rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/19881121"/>
+              <eli:is_realized_by>
+                <eli:LegalExpression rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof/spa">
+                  <eli:language rdf:resource="http://www.elidata.es/mdr/authority/language/spa"/>
+                  <eli:title rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Ley 4/1988, de 26 de octubre, por la que se declara «Oyambre» Parque Natural.</eli:title>
+                  <eli:publisher_agent rdf:resource="https://www.boe.es"/>
+                  <eli:date_publication rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1988-12-17</eli:date_publication>
+                  <eli:realizes rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof"/>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof/spa/html">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/text/html"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof/spa/pdf">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/application/pdf"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof/spa/xml">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/application/xml"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                </eli:LegalExpression>
+              </eli:is_realized_by>
+            </eli:LegalResource>
+          </eli:has_member>
+          <eli:has_member>
+            <eli:LegalResource rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/20060601">
+              <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es-cb"/>
+              <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/l"/>
+              <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-1988-28709</eli:id_local>
+              <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1988-10-26</eli:date_document>
+              <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">4</eli:number>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/603"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5407"/>
+              <eli:version rdf:resource="http://www.elidata.es/mdr/authority/version/con"/>
+              <eli:version_date rdf:datatype="http://www.w3.org/2001/XMLSchema#date">2006-06-01</eli:version_date>
+              <eli:is_member_of rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4"/>
+              <eli:consolidates rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof"/>
+              <eli:is_realized_by>
+                <eli:LegalExpression rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/20060601/spa">
+                  <eli:language rdf:resource="http://www.elidata.es/mdr/authority/language/spa"/>
+                  <eli:title rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Ley 4/1988, de 26 de octubre, por la que se declara «Oyambre» Parque Natural.</eli:title>
+                  <eli:publisher_agent rdf:resource="https://www.boe.es"/>
+                  <eli:realizes rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/20060601"/>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/20060601/spa/html">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/text/html"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/20060601/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                </eli:LegalExpression>
+              </eli:is_realized_by>
+            </eli:LegalResource>
+          </eli:has_member>
+          <eli:has_member>
+            <eli:LegalResource rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/19881121">
+              <eli:jurisdiction rdf:resource="http://www.elidata.es/mdr/authority/jurisdiction/1/es-cb"/>
+              <eli:type_document rdf:resource="http://www.elidata.es/mdr/authority/resource-type/1/l"/>
+              <eli:id_local rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BOE-A-1988-28709</eli:id_local>
+              <eli:date_document rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1988-10-26</eli:date_document>
+              <eli:number rdf:datatype="http://www.w3.org/2001/XMLSchema#string">4</eli:number>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/603"/>
+              <eli:is_about rdf:resource="https://www.boe.es/legislacion/eli/materias/5407"/>
+              <eli:version rdf:resource="http://www.elidata.es/mdr/authority/version/con"/>
+              <eli:version_date rdf:datatype="http://www.w3.org/2001/XMLSchema#date">1988-11-21</eli:version_date>
+              <eli:is_member_of rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4"/>
+              <eli:consolidates rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/dof"/>
+              <eli:is_realized_by>
+                <eli:LegalExpression rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/19881121/spa">
+                  <eli:language rdf:resource="http://www.elidata.es/mdr/authority/language/spa"/>
+                  <eli:title rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Ley 4/1988, de 26 de octubre, por la que se declara «Oyambre» Parque Natural.</eli:title>
+                  <eli:publisher_agent rdf:resource="https://www.boe.es"/>
+                  <eli:realizes rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/19881121"/>
+                  <eli:is_embodied_by>
+                    <eli:Format rdf:about="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/19881121/spa/html">
+                      <eli:format rdf:resource="http://www.iana.org/assignments/media-types/text/html"/>
+                      <eli:embodies rdf:resource="https://www.boe.es/eli/es-cb/l/1988/10/26/4/con/19881121/spa"/>
+                    </eli:Format>
+                  </eli:is_embodied_by>
+                </eli:LegalExpression>
+              </eli:is_realized_by>
+            </eli:LegalResource>
+          </eli:has_member>
+        </eli:LegalResource>
+      </rdf:RDF>
+    </metadata-eli>
+    <texto>
+      <bloque id="pr" tipo="preambulo" titulo="[preambulo]">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="centro_redonda">EXPOSICIÓN DE MOTIVOS</p>
+          <p class="parrafo_2">La Constitución Española en su artículo 148.1, establece que las Comunidades Autónomas podrán asumir competencias en materia de Ordenación del Territorio (3.<sup>°</sup>).</p>
+          <p class="parrafo">En su artículo 149.1 reserva al Estado la competencia en legislación básica sobre protección del medio ambiente (23).</p>
+          <p class="parrafo">Por su parte, la Ley Orgánica 8/1981, de 30 de diciembre, del Estatuto de Autonomía para Cantabria, establece en su artículo 22 que la Comunidad Autónoma tiene competencia exclusiva en materia de ordenación del territorio y, en su artículo 23, que en el marco de la legislación básica del Estado, y en los términos que la misma establezca, corresponde a la Diputación Regional de Cantabria el desarrollo legislativo de los espacios naturales.</p>
+          <p class="parrafo">En la materia que nos ocupa, la legislación básica del Estado es la Ley 15/1975, de 2 de mayo, de Espacios Naturales Protegidos, que en su artículo 5.° define los Parques Naturales.</p>
+          <p class="parrafo">Por otra parte, el Real Decreto 1350/1984, de 8 de febrero, traspasa a la Comunidad Autónoma de Cantabria determinadas funciones y servicios en materia de conservación de la naturaleza.</p>
+          <p class="parrafo">Así, el apartado B) de dicho Real Decreto declara las funciones que asume la Comunidad Autónoma de Cantabria, citando entre ellas la declaración de Parques Naturales (12), la promoción y ejecución de la política recreativa y educativa de la naturaleza (19) y la tramitación e imposición de las sanciones que correspondan a las funciones que se traspasan (26).</p>
+          <p class="parrafo">Es, por lo tanto, finalidad de la presente Ley el desarrollo legislativo del artículo 5.<sup>°</sup> de la Ley 15/1975, de 2 de mayo, de Espacios Naturales Protegidos, declarando Parque Natural al paraje de Oyambre.</p>
+          <p class="parrafo">La declaración del paraje de Oyambre como Parque Natural no va a suponer una limitación al desarrollo armónico de la zona, antes al contrario, tendrá una influencia muy positiva para toda la comarca por las siguientes razones:</p>
+          <p class="parrafo_2">1. <em>Científicas.</em> Se pretende proteger una de las áreas más valiosas del litoral cantábrico, tanto por su geomorfología, procesos de formación de playas y estuarios, botánica, fauna, paisaje, yacimientos arqueológicos, etc., que convierte a la zona en un excepcional museo y laboratorio viviente para el estudio e investigación de los recursos naturales y de la historia de la región.</p>
+          <p class="parrafo">2. <em>Culturales.</em> Todos los valores reseñados anteriormente tienen un extraordinario interés didáctico y cultural para la mejor comprensión de los procesos evolutivos naturales, especialmente de cara a la investigación aplicada y a la divulgación de los fines pedagógicos. Los paisajes del área constituyen uno de los ejemplos más representativos, hermosos, variados y mejor conservados del litoral cantábrico, donde se integran los paisajes de alta montaña, bosques, praderías, núcleos de población, estuarios, acantilados y playas, en un conjunto único y excepcional.</p>
+          <p class="parrafo">3. <em>Conservacionistas.</em> Al ser los espacios de marisma lugares de máxima productividad biológica, su conservación es imprescindible para el mantenimiento de las cadenas tróficas, que dan vida a gran diversidad de especies, asegurando la riqueza marisquera y de los bancos de pesca de todo el litoral adyacente.</p>
+          <p class="parrafo">Han de tenerse en cuenta que esta zona posee aún uno de los bancos más ricos del litoral cantábrico y que los estuarios de La Rabia y San Vicente son magníficos criaderos de alevines, con una gran importancia para el abastecimiento de cebo para los pescadores del área, en esquila, gusana y cámbaros, con una alta productividad en almeja, berberecho, navaja, ostra, mejillón y angula.</p>
+          <p class="parrafo">La protección de la cuenca contribuirá también a controlar el arrastre de sedimentos y contaminantes que están degradando peligrosamente el equilibrio biológico y las condiciones naturales del área, provocando el relleno acelerado y colmatación de los estuarios.</p>
+          <p class="parrafo">4. <em>Turísticas.</em> Los paisajes, playas y calidad ambiental de la zona constituyen uno de los principales atractivos turísticos de la región. Por lo tanto, preservar de la degradación a este área, constituye la mejor garantía para la continuidad y potenciación de su oferta turística, que de esta forma se revalorizará indefinidamente.</p>
+          <p class="parrafo">Evitar la edificación y privatización en la franja costera supone garantizar su utilización y disfrute.</p>
+          <p class="parrafo">5. <em>Económicas.</em> La protección del área ha de entenderse como la mejor garantía para el mantenimiento de sus actividades económicas básicas, agricultura y ganadería, pesca, recogida de algas, etc., las cuales constituyen el medio más seguro para la pervivencia futura de los habitantes de la zona, teniendo en cuenta que se trata de praderías litorales de muy alto rendimiento agrícola y ganadero.</p>
+          <p class="parrafo">Estos aprovechamientos tradicionales aseguran y potencian a su vez la oferta turística de un espacio rural de alta calidad ambiental sin degradar, con un efecto multiplicador importante sobre la economía local.</p>
+          <p class="parrafo">6. <em>Sociales.</em> Por todo lo expuesto, son evidentes los beneficios sociales que para toda la región supone la protección del área, al evitarse la degradación de un espacio litoral y fomentar así su utilización indefinida de forma ordenada y con máximo provecho para sus habitantes.</p>
+          <p class="parrafo">Independientemente de ello, hay que destacar que la declaración de un espacio natural protegido conlleva el apoyo de la Administración Pública al área.</p>
+        </version>
+      </bloque>
+      <bloque id="a1" tipo="precepto" titulo="Artículo 1">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 1.</p>
+          <p class="parrafo">1. Es finalidad de la presente Ley la declaración de Parque Natural a Oyambre, así como el establecimiento para el mismo de un régimen especial de protección, de acuerdo con lo establecido en el artículo 5.° de la Ley 15/1975, de 2 de mayo.</p>
+          <p class="parrafo">2. Dicho régimen jurídico se orienta a proteger y mejorar la integridad de la gea, fauna, flora, aguas y atmósfera y, en definitiva, del conjunto del ecosistema del Parque Natural de Oyambre, en razón de su interés educativo y científico.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Artículo 1.</p>
+          <p class="parrafo">1. Es finalidad de la presente Ley la declaración del Parque Natural de Oyambre, así como el establecimiento para el mismo del régimen jurídico previsto en la Ley 4/1989 y en la Ley de Conservación de la Naturaleza de Cantabria.</p>
+          <p class="parrafo">2 Dicho régimen jurídico tiene como finalidad:</p>
+          <p class="parrafo_2">a) El mantenimiento de los procesos ecológicos esenciales y de los sistemas naturales asociados,</p>
+          <p class="parrafo">b) la preservación de la diversidad genética,</p>
+          <p class="parrafo">c) la protección de las características naturales del medio y de sus valores para la vida silvestre, y</p>
+          <p class="parrafo">d) el aprovechamiento ordenado y sostenible de los recursos naturales que proporcione a la población humana, actual y futura, el mayor beneficio y desarrollo compatibles con los fines anteriores.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 2 de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#dasegunda</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a2" tipo="precepto" titulo="Artículo 2">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 2.</p>
+          <p class="parrafo">1. Los límites del Parque Natural de Oyambre son los que se especifican en el anexo único de esta Ley, y estará dividido en dos diferentes zonas y otra de carácter periférico, en relación a sus valores, uso tradicional y a los distintos niveles de protección que se proponen:</p>
+          <p class="parrafo_2">a) Zona de protección litoral: Se considera zona de protección litoral la parte del área delimitada que por la calidad excepcional de sus componentes naturales tienen un valor a escala nacional que es necesario proteger y conservar.</p>
+          <p class="parrafo">La constituyen el área de playas, marismas, dunas, acantilados y su inmediata zona de influencia.</p>
+          <p class="parrafo">b) Zona de protección forestal: La constituye íntegramente el área del monte Corona. Comprende aquellos terrenos que por su pendiente deben ser protegidos de su degradación.</p>
+          <p class="parrafo">c) Zona periférica de protección agrícola-ganadera: La constituirá el conjunto de praderías, fincas, núcleos rurales y monte bajo, que definen el paisaje básico de los espacios prelitorales.</p>
+          <p class="parrafo_2">2. No obstante, el Consejo de Gobierno de Cantabria podrá acordar por Decreto la incorporación al Parque Natural de otros terrenos colindantes con el mismo, que sean susceptibles de reunir las características ecológicas adecuadas para ella, y en especial, las áreas de las rías de Tina Mayor y Tina Menor y sus respectivas zonas de influencia.</p>
+          <p class="parrafo">3. El Consejo de Gobierno adoptará las medidas y habilitará los medios necesarios a efectos de expropiación de los bienes y derechos afectados en las zonas litoral y forestal. Esta facultad sólo podrá ejercitarse en el caso de que los propietarios u otros titulares de aquellos bienes y derechos no convengan con la Administración Regional otras formas de indemnización o compensación de los daños y perjuicios.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Artículo 2.</p>
+          <p class="parrafo">1. Los límites exteriores del Parque Natural de Oyambre son los establecidos en el Anexo II de la Ley de Conservación de la Naturaleza de Cantabria. A efectos de su ordenación, planificación y gestión, el interior del Parque se organizará de acuerdo con la zonificación que establezca el Plan de Ordenación de los Recursos Naturales.</p>
+          <p class="parrafo">2. Como instrumento básico de ordenación del Parque Natural se aprobará, en el plazo máximo de seis meses desde la entrada en vigor de la Ley de Conservación de la Naturaleza de Cantabria, el Plan de Ordenación de los Recursos Naturales, con los contenidos mínimos establecidos en la normativa básica vigente.</p>
+          <p class="parrafo">3. En el plazo máximo de dos años desde la entrada en vigor del Plan de Ordenación de los Recursos Naturales, será aprobado el Plan Rector de Uso y Gestión del Parque.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 2 de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#dasegunda</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a3" tipo="precepto" titulo="Artículo 3">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 3.</p>
+          <p class="parrafo">1. Régimen especial de protección:</p>
+          <p class="parrafo_2">a) Zona litoral:</p>
+          <p class="parrafo_2">– Queda prohibida toda actividad que pueda alterar los elementos y la dinámica del ecosistema del Parque Natural Oyambre.</p>
+          <p class="parrafo">– Quedan expresamente prohibidas las actividades siguientes:</p>
+          <p class="parrafo_2">1. Cualquier movimiento de tierras o actividad extractiva que comporte una modificación de la geomorfología actual de la zona.</p>
+          <p class="parrafo">2. Cualquier tipo de vertido de basuras, escombros o desperdicios.</p>
+          <p class="parrafo">3. La instalación de elementos artificiales de carácter permanente que limiten el campo visual, rompan la armonía del paisaje o desfiguren las perspectivas.</p>
+          <p class="parrafo">4. La plantación de especies vegetales que no sean frecuentes en ella.</p>
+          <p class="parrafo">5. La ubicación de anuncios, vallas y rótulos publicitarios, aislados o no. Se exceptuarán aquellos que se coloquen como señalización de las vías de comunicación y de las poblaciones o lugares.</p>
+          <p class="parrafo">Las señalizaciones se deberán ajustan por lo que respecta a su diseño, a lo que adopte la Dirección Regional de Medio Ambiente y Ordenación del Territorio.</p>
+          <p class="parrafo">Los terrenos de la zona litoral del Parque Natural Oyambre quedan clasificados, a todos los efectos, como suelo no urbanizable objeto de protección especial.</p>
+          <p class="parrafo_2">b) Zona forestal:</p>
+          <p class="parrafo_2">– Queda prohibida la desforestación, alteración o destrucción de los elementos naturales preexistentes en la zona.</p>
+          <p class="parrafo">Se potenciarán los usos agrícolas y ganaderos tradicionales, usos forestales, usos de esparcimiento y ocio extensivo.</p>
+          <p class="parrafo_2">c) Zona periférica de protección agrícola-ganadera:</p>
+          <p class="parrafo_2">En ella estarán permitidos los usos agrícola-ganaderos, actividades turísticas y de segunda residencia.</p>
+          <p class="parrafo">Un plan especial de protección controlará los posibles impactos en cuanto a vertidos, accesos, líneas eléctricas, construcción de edificios, etc.</p>
+          <p class="parrafo">Dicho plan especial contemplará, en su caso, el establecimiento de áreas de influencia socio-económica para compensar en estos aspectos a las poblaciones afectadas, especificándose el régimen económico y los beneficios compensatorios adecuados al tipo de limitaciones a que puedan ser sometidos. Estas áreas pueden estar integradas por el conjunto de los términos municipales donde se encuentra situada la zona periférica de protección agrícola-ganadera.</p>
+          <p class="parrafo_2">2. No obstante lo anterior, el régimen especial de protección no vinculará en los núcleos urbanos existentes, al suelo clasificado como urbano, ni al urbanizable programado, según el planeamiento correspondiente. Asimismo, tampoco vinculará al suelo apto para la urbanización que contare, a la entrada en vigor de la presente Ley, con Plan Parcial aprobado o en tramitación en la actualidad.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Artículo 3.</p>
+          <p class="parrafo">
+            <strong>(Derogado).</strong>
+          </p>
+          <blockquote>
+            <p class="nota_pie">Se deroga por la disposición derogatoria única 2.b) de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#ddunica</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a4" tipo="precepto" titulo="Artículo 4">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 4.</p>
+          <p class="parrafo">1. La declaración de Parque Nartural Oyambre lleva aneja la calificación de utilidad pública para todos los terrenos a efectos de expropiación de los bienes y derechos afectados.</p>
+          <p class="parrafo">2. Serán indemnizables las limitaciones a la propiedad, derechos o intereses patrimoniales derivadas del establecimiento del Parque Natural, por la reducción de usos y aprovechamientos respecto a los autorizados, en cualquier caso, para el suelo no urbanizable.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Artículo 4.</p>
+          <p class="parrafo">La declaración del Parque Natural de Oyambre lleva aparejada la de utilidad pública, a efectos expropiatorios, de los bienes y derechos afectados, y la facultad de la Administración competente para el ejercicio de los derechos de tanteo y retracto en las transmisiones onerosas intervivos de terrenos situados en el interior del mismo, en los términos indicados en la legislación básica estatal.</p>
+          <p class="parrafo">Serán indemnizables las limitaciones a la propiedad, derechos o intereses patrimoniales derivados del establecimiento del Parque, de acuerdo a la normativa vigente al respecto.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 2 de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#dasegunda</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a5" tipo="precepto" titulo="Artículo 5">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 5.</p>
+          <p class="parrafo">Para colaborar con la Consejería de Ecología, Medio Ambiente y Ordenación del Territorio en las funciones que le atribuye esta Ley, se constituirá un Patronato del Parque Natural de Oyambre. Su composición, cometido y funcionamiento se especificarán por el Reglamento y habrán de formar parte del mismo representantes de las Corporaciones Locales en las que esté ubicada el Parque y Director-Conservador del mismo.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Artículo 5.</p>
+          <p class="parrafo">Como órgano consultivo y de participación social en la gestión del Parque Natural, se creará un Patronato cuya composición se determinará reglamentariamente y en el que estarán representadas las Administraciones Públicas autonómica y local, las personas propietarias y demás representantes de intereses sociales y económicos relevantes, así como representantes de las asociaciones con fines de conservación análogos a los establecidos para el Parque Natural.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 2 de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#dasegunda</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a6" tipo="precepto" titulo="Artículo 6">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 6.</p>
+          <p class="parrafo">La responsabilidad de la administración y coordinación de las actividades del Parque Natural corresponderá a su Director-Conservador, designado por la Consejería de Ecología, Medio Ambiente y Ordenación del Territorio, que podrá ser único para los diferentes parques naturales de la Comunidad Autónoma de Cantabria. El cargo recaerá en un funcionario con titulación universitaria superior.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Artículo 6.</p>
+          <p class="parrafo">La administración y gestión del Parque Natural de Oyambre corresponde al Gobierno de Cantabria, que la llevará a cabo a través de la Consejería competente en materia de Espacios Naturales Protegidos. Con las funciones establecidas en el apartado 2 del artículo 73 de la Ley de Conservación de la Naturaleza de Cantabria, la Consejería competente nombrará un director o directora del Parque Natural entre su personal funcionario, que podrá serlo además de otros Espacios Naturales Protegidos.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 2 de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#dasegunda</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a7" tipo="precepto" titulo="Artículo 7">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 7.</p>
+          <p class="parrafo_2">La Dirección Regional de Medio Ambiente, con cargo a sus presupuestos atenderá los gastos necesarios para el desarrollo de las actividades, trabajo y obras, conservación, mejora e investigación y, en general, para la correcta gestión del Parque Natural Oyambre.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Artículo 7.</p>
+          <p class="parrafo_2">La Consejería competente atenderá con cargo a sus presupuestos los gastos necesarios para el desarrollo de las actividades previstas en los instrumentos de planificación y gestión del Parque.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 2 de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#dasegunda</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a8" tipo="precepto" titulo="Artículo 8">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 8.</p>
+          <p class="parrafo">La inobservancia o infracción de la normativa aplicable al Parque Natural Oyambre serán sancionadas con arreglo a lo dispuesto en la Ley de Espacios Naturales Protegidos y en el Real Decreto 2676/1977, de 4 de marzo, por el que se aprueba el Reglamento para su aplicación, de conformidad con la legislación específica que, a tenor de la naturaleza de la infracción resulte aplicable.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Artículo 8.</p>
+          <p class="parrafo">La inobservancia o infracción de la normativa aplicable al Parque Natural de Oyambre serán sancionadas con arreglo a lo dispuesto en la Ley de Conservación de la Naturaleza de Cantabria.</p>
+          <blockquote>
+            <p class="nota_pie">Se modifica por la disposición final 2 de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#dasegunda</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="a9" tipo="precepto" titulo="Artículo 9">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Artículo 9.</p>
+          <p class="parrafo_2">Será pública la acción para exigir ante los órganos administrativos y los Tribunales contencioso-administrativos la estricta observancia de las normas de protección del Parque Natural Oyambre.</p>
+        </version>
+      </bloque>
+      <bloque id="df" tipo="precepto" titulo="Disposición final primera">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Disposición final primera.</p>
+          <p class="parrafo">En el plazo máximo de un año el Consejo de Gobierno de Cantabria redactará el Plan Especial de la Zona Periférica de Protección Agrícola-Ganadera y dictará las normas necesarias para el desarrollo y ejecución de la presente Ley.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="articulo">Disposición final primera.</p>
+          <p class="parrafo">
+            <strong>(Derogada).</strong>
+          </p>
+          <blockquote>
+            <p class="nota_pie">Se deroga por la disposición derogatoria única 2.b) de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#ddunica</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="df-2" tipo="precepto" titulo="Disposición final segunda">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="articulo">Disposición final segunda.</p>
+          <p class="parrafo">La presente Ley entrará en vigor el mismo día de su publicación en el «Boletín Oficial de Cantabria».</p>
+        </version>
+      </bloque>
+      <bloque id="au" tipo="encabezado" titulo="Anexo único">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="anexo_num">Anexo único</p>
+          <p class="anexo_tit">Delimitación del Parque Natural Oyambre</p>
+          <p class="parrafo_2">Norte: El límite norte lo constituye la línea de costa, que comienza al este en la desembocadura del regato Lumbreras.</p>
+          <p class="parrafo">Desde este punto, y en sentido del este a oeste, el límite sigue la línea de la costa hasta la desembocadura de la ría de La Rabia, continúa por la playa de Oyambre hasta el cabo del mismo nombre y, tras remontar la punta oeste del cabo, continúa por la playa de Merón hasta la desembocadura de la ría de San Vicente, donde está situado el espigón y faro de entrada al puerto. Desde este punto discurre hacia el oeste pasando por Punta Leñara, la Punta del Fraile y acabando en la Punta de África, en su extremo oeste, final de la delimitación norte el área, que se corresponde con el borde de la ensenada de Fuentes y la llamada playa o cala de Santillán.</p>
+          <p class="parrafo">Oeste: El límite oeste comienza al norte, en la Punta de África y desciende en dirección sur hasta el Cueto del Arco, atraviesa a continuación la carretera nacional 634 y sigue el camino vecinal existente hasta el Pico Redondo. Desde este punto desciende hacia el sur cruzando la vía del ferrocarril Santander-Oviedo, a la altura del kilómetro 70, continúa por el camino vecinal hasta el contorno del pueblo de Serdio por el camino local de entrada al pueblo hasta el cruce con la carretera provincial S-221, en Estrada.</p>
+          <p class="parrafo">Sur: Desde el cruce de Estrada, en dirección oeste-este, sigue la carretera S-221 hasta el cruce con la S-214, en el lugar denominado El Parador. A continuación, en dirección al sureste, sigue la carretera S-214 a lo largo de 3 kilómetros hasta llegar a la entrada del pueblo de El Barcenal, donde desciende por el arroyo hasta el cruce del río del Escudo, cruzando antes, de nuevo, la vía férrea en el kilómetro 63. Desde este punto, situado aguas abajo a unos 400 metros de la piscifactoría de El Barcenal, el límite sigue la arista del monte que asciende hasta el Pico Sarria para descender a continuación por El Cotero de Morugas en dirección al nordeste hasta el camino vecinal. Desde este punto y siguiendo los caminos vecinales en dirección al norte, pasa por los lugares denominados El Cajigal, El Calvario, San Salvador, el barrio de Losvia, hasta llegar al cruce con la carretera nacional 634 en el Cotero. Desde este punto, siguiendo la carretera general el límite llega al cruce de La Revilla entre la CN-634 y la C-6316. A continuación, el límite sigue el trazado de la carretera comarcal C-6316 hasta el extremo este del pueblo de La Revilla, a la altura del punto kilométrico 30,5 aproximadamente. Desde aquí, desciende en dirección sureste pasando por el barrio de Sejo de Arriba y por el vado del Anguila cruza el arroyo Concejo y siguiendo la arista de las lomas pasa por el pozo Salado y Tasuguera hasta llegar al alto de Corona, al oeste del pueblo de Cabiedes. Desde este alto, continúa hasta la ermita de San Antonio y por la pista forestal que sigue la línea de la divisoria de aguas, el límite alcanza su punto más meridional en el lugar denominado paraje de los Pintores en el interior del monte Corona. El límite continúa por la pista forestal hasta la casa del guarda que constituye el final del borde sur del área en su extremo oeste.</p>
+          <p class="parrafo">Este: El límite discurre en dirección sur-norte, partiendo de la casa del guarda forestal del monte Carona, desciende siguiendo la pista que lleva a la ermita de San Esteban, pasando a continuación por Rubarbón, La Ventuca y Araos. Desde este punto desciende desde la loma hasta el arroyo de la Ensenada, en su encuentro con la carretera que lleva de Comillas a Ruiseñada. Desde el arroyo y pasando al oeste de la Casa de la Rotice, asciende hasta el alto de la Glorieta, desciende hasta el barrio de Rubárcena, cruzando en este lugar la carretera C-6316. A continuación, sube siguiendo un camino vecinal que discurre al oeste del Seminario Pontificio de Comillas y desciende finalmente hasta la costa en su extremo norte, en el punto donde comenzó esta descripción de los límites propuestos, en la desembocadura del regato que forma la ensenada de Lumbreras.</p>
+        </version>
+        <version fpub="20060803" id_norma="BOE-A-2006-14083" fecha_publicacion="20060601" fecha_vigencia="20060602">
+          <p class="anexo_num">Anexo único</p>
+          <p class="anexo_tit">Delimitación del Parque Natural Oyambre</p>
+          <p class="parrafo">
+            <strong>(Derogado).</strong>
+          </p>
+          <blockquote>
+            <p class="nota_pie">Se deroga por la disposición derogatoria única 2.b) de la Ley 4/2006, de 19 de mayo. <a class="refPost">Ref. BOE-A-2006-14083#ddunica</a></p>
+          </blockquote>
+        </version>
+      </bloque>
+      <bloque id="fi" tipo="firma" titulo="[firma]">
+        <version id_norma="BOE-A-1988-28709" fecha_publicacion="19881121" fecha_vigencia="19881121">
+          <p class="parrafo_2">Santander, 26 de octubre de 1988.</p>
+          <p class="firma_ministro">Juan Hormaechea Cazón</p>
+          <p class="firma_ministro">Presidente de la Diputación Regional de Cantabria</p>
+        </version>
+      </bloque>
+    </texto>
+  </data>
+</response>

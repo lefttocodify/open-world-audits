@@ -19,5 +19,39 @@ The text mirror lists each publisher's terms, with the attribution each
 one asks for, in its NOTICE:
 https://github.com/lefttocodify/open-world-texts/blob/main/NOTICE
 
+
+Spain: data of the Agencia Estatal Boletín Oficial del Estado
+=============================================================
+
+fixtures/ES/sources holds ten answers of the open data API of the
+Agencia Estatal Boletín Oficial del Estado, https://www.boe.es, each as
+the API gave it, byte for byte, with the agency's metadata unaltered.
+Each holds a consolidated text of the agency's collection of
+consolidated legislation: a "texto consolidado de carácter meramente
+informativo", a consolidated text for information only. Only the texts
+published in the electronic edition of the Boletín Oficial del Estado
+are official and authentic. Each copy gives the date of its last
+update (fecha_actualizacion), and fixtures/ES/entries.jsonl repeats it
+as "updated". Credit for these copies, as the agency's conditions word
+it:
+
+    Fuente de los datos: Agencia Estatal Boletín Oficial del Estado
+    (https://www.boe.es)
+
+The norm entries in fixtures/ES/entries.jsonl, the Lean data the
+parser writes from these copies, and the findings and measures a run
+of Spain writes are derived from them. They are the project's reading
+of the texts, not the texts, and they are not official. Credit for
+them, besides the project's own:
+
+    Basado en datos de la Agencia Estatal Boletín Oficial del Estado
+    (https://www.boe.es)
+
+The agency does not take part in, sponsor or support this project. Its
+conditions of reuse govern this data: the standard licence approved by
+resolution of the agency of 27 June 2024, at
+https://www.boe.es/informacion/aviso_legal/index.php#reutilizacion
+The text mirror's NOTICE summarises them.
+
 Nothing here is legal advice, comes with a warranty, or is an official
 publication of any law. See DISCLAIMER.md.
