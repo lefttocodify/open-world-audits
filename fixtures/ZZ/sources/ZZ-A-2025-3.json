@@ -1,0 +1,70 @@
+{
+  "format": "zz-consolidated/1",
+  "notice": "This text is invented for Open World Laws. It is not the law of any real place.",
+  "norm": "ZZ-A-2025-3",
+  "title": "Tax Code 2025",
+  "short_title": "tax-code-2025",
+  "relations": [],
+  "sections": [
+    {
+      "anchor": "s9",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2025-02-01",
+          "published": "2025-01-15",
+          "made_by": "ZZ-A-2025-3",
+          "text": "9. Rates\n\nIncome tax is charged at the rates in the schedule.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s9-reliefs",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2025-02-01",
+          "published": "2025-01-15",
+          "made_by": "ZZ-A-2025-3",
+          "text": "9. Reliefs\n\nA relief reduces the income on which tax is charged.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s10",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2025-02-01",
+          "published": "2025-01-15",
+          "made_by": "ZZ-A-2025-3",
+          "text": "10. Assessment\n\nTax is assessed as section 11 sets out.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s11",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2025-02-01",
+          "published": "2025-01-15",
+          "made_by": "ZZ-A-2025-3",
+          "text": "11. Appeals\n\nAn appeal against an assessment under section 10 follows the rules on pay in section 2 of the Leave Act 2024.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s12",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2025-02-01",
+          "published": "2025-01-15",
+          "made_by": "ZZ-A-2025-3",
+          "text": "12. Penalties\n\nA penalty applies where tax assessed under section 10 is unpaid.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    }
+  ]
+}

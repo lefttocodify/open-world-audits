@@ -1,0 +1,52 @@
+{
+  "format": "zz-consolidated/1",
+  "notice": "This text is invented for Open World Laws. It is not the law of any real place.",
+  "norm": "ZZ-A-2016-1",
+  "title": "Pension Act 2016",
+  "short_title": "pension-act-2016",
+  "relations": [],
+  "sections": [
+    {
+      "anchor": "s3",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2016-06-01",
+          "published": "2016-05-01",
+          "made_by": "ZZ-A-2016-1",
+          "text": "3. Pension age\n\nThe pension age is 66.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2018-04-01",
+          "published": "2018-03-01",
+          "made_by": "ZZ-A-2018-2",
+          "text": "3. Pension age\n\nThe pension age is 67.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2017-01-01",
+          "published": "2018-05-01",
+          "made_by": "ZZ-A-2018-5",
+          "text": "3. Pension age\n\nThe pension age is 66 and six months.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s4",
+      "expires": "2019-12-31",
+      "wordings": [
+        {
+          "in_force_from": "2016-06-01",
+          "published": "2016-05-01",
+          "made_by": "ZZ-A-2016-1",
+          "text": "4. Pension rate\n\nThe weekly pension is 180.00.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2020-06-01",
+          "published": "2020-05-01",
+          "made_by": "ZZ-A-2020-3",
+          "text": "4. Pension rate\n\nThe weekly pension is 190.00, raised each year as section 2 of the Indexation Act 2012 sets out.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    }
+  ]
+}
