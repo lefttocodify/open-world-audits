@@ -79,11 +79,12 @@ def part(out: Path, jurisdiction: str, shards: dict[str, list[Entry]]) -> dict[s
     items = [norm_file(out, folder, shard, shards[shard]) for shard in sorted(shards)]
     data = document(
         {
-            "schema": "texts-manifest-jurisdiction/1",
+            "schema": "texts-manifest-jurisdiction/2",
             "jurisdiction": jurisdiction,
             "folder": folder,
             "snapshot_files": [],
             "norm_files": items,
+            "capture_files": [],
         }
     )
     path = f"manifest/{folder}.json"

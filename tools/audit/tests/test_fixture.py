@@ -44,6 +44,8 @@ class Build(unittest.TestCase):
         part_bytes = (self.out / zedland["path"]).read_bytes()
         self.assertEqual(hashlib.sha256(part_bytes).hexdigest(), zedland["file_sha256"])
         part = json.loads(part_bytes)
+        self.assertEqual(part["schema"], "texts-manifest-jurisdiction/2")
+        self.assertEqual((part["snapshot_files"], part["capture_files"]), ([], []))
         self.assertEqual(sum(item["entries"] for item in part["norm_files"]), zedland["norms"])
         for item in part["norm_files"]:
             data = (self.out / item["path"]).read_bytes()

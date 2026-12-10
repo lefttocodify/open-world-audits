@@ -162,6 +162,14 @@ class Check(unittest.TestCase):
     def test_a_sound_norm_passes(self) -> None:
         self.assertEqual(normdata.check(sample()), sample())
 
+    def test_every_status_of_a_norm_entry_passes(self) -> None:
+        # The scale of texts-norm-entry/1's status, which the model holds as it is.
+        statuses = ("in-force", "repealed", "annulled", "spent", "not-yet-in-force")
+        self.assertEqual(tuple(normdata.STATUSES), statuses)
+        for status in statuses:
+            norm = dataclasses.replace(sample(), status=status)
+            self.assertEqual(normdata.check(norm), norm)
+
     def test_the_longest_ids_pass(self) -> None:
         version = Version("2026-01-01", LONGEST_NORM, (LONGEST_NUMBER,))
         article = Article(LONGEST_PROVISION, LONG_ID, None, (version,))

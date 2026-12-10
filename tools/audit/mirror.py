@@ -6,6 +6,12 @@ lines of each file of norm entries, manifest/<folder>/norms/<xx>.jsonl. Reading 
 chain and checks every hash on the way, so the entries read are the ones the SHA-256 of
 manifest.json, which texts-pin.toml records, covers. A norm can have several entries, one per
 fetch of its raw copy; the one with the latest fetched_at is current.
+
+A part's version says which version the lines of its files follow. Both versions of the part
+that this reader knows, texts-manifest-jurisdiction/1 and /2, list norm files of
+texts-norm-entry/1 lines, which is all the audit reads: the snapshot files and the capture
+files that a part also lists are left alone. A manifest or a part of a version not named here
+is refused, as its norm files may no longer mean what this reader takes them to mean.
 """
 
 from __future__ import annotations
@@ -18,9 +24,12 @@ from typing import Any
 
 Entry = dict[str, Any]
 
+MANIFEST = "texts-manifest/1"
+PARTS = ("texts-manifest-jurisdiction/1", "texts-manifest-jurisdiction/2")
+
 
 class ManifestError(ValueError):
-    """A manifest whose files do not match the hashes and counts it gives."""
+    """A manifest whose files do not match its hashes and counts, or of an unknown version."""
 
 
 def sha256_of(path: Path) -> str:
@@ -38,15 +47,23 @@ def checked(root: Path, item: dict[str, Any]) -> Path:
     return path
 
 
+def require_version(name: str, data: dict[str, Any], versions: Sequence[str]) -> None:
+    """Refuse a document of the manifest whose schema is not one of the versions given."""
+    if data.get("schema") not in versions:
+        raise ManifestError(f"{name}: schema {data.get('schema')!r} is not one this reader knows")
+
+
 def current_entries(root: Path, folders: Sequence[str]) -> list[Entry]:
     """Return the current norm entry of each norm in the mirror's folders, sorted by norm."""
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    require_version("manifest.json", manifest, [MANIFEST])
     parts = {item["folder"]: item for item in manifest["jurisdictions"]}
     current: dict[str, Entry] = {}
     for folder in folders:
         if folder not in parts:
             continue
         part = json.loads(checked(root, parts[folder]).read_text(encoding="utf-8"))
+        require_version(parts[folder]["path"], part, PARTS)
         count = 0
         for item in part["norm_files"]:
             lines = checked(root, item).read_text(encoding="utf-8").splitlines()
