@@ -1,0 +1,174 @@
+"""Tests for the check runner and the replay of a branch, one commit at a time."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from collections.abc import Sequence
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import checks
+
+GIT_ENVIRONMENT = {
+    "GIT_CONFIG_GLOBAL": os.devnull,
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_AUTHOR_NAME": "Ada Example",
+    "GIT_AUTHOR_EMAIL": "ada@example.org",
+    "GIT_COMMITTER_NAME": "Ada Example",
+    "GIT_COMMITTER_EMAIL": "ada@example.org",
+}
+
+
+class Recorder:
+    """A runner that records each command, and fails in a folder holding a file named BROKEN."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[tuple[str, ...], Path]] = []
+
+    def __call__(self, command: Sequence[str], folder: Path) -> bool:
+        self.calls.append((tuple(command), folder))
+        return not (folder / "BROKEN").exists()
+
+    def commands(self) -> list[tuple[str, ...]]:
+        return [command for command, _ in self.calls]
+
+
+def write(path: Path, text: str = "") -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+class TestFolders(unittest.TestCase):
+    def test_finds_only_folders_that_hold_test_modules(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write(root / "tools/a/tests/test_a.py")
+            write(root / "tools/b/tests/notes.txt")
+            write(root / "tools/c/deep/tests/test_c.py")
+            write(root / "elsewhere/tests/test_d.py")
+            found = checks.test_folders(root)
+            self.assertEqual(found, [root / "tools/a/tests", root / "tools/c/deep/tests"])
+
+
+class RunTests(unittest.TestCase):
+    def test_no_test_folders_is_a_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(checks.run_tests(Path(folder), Recorder()))
+
+    def test_runs_unittest_in_each_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write(root / "tools/a/tests/test_a.py")
+            write(root / "tools/b/tests/test_b.py")
+            recorder = Recorder()
+            self.assertTrue(checks.run_tests(root, recorder))
+            expected = [
+                (sys.executable, "-m", "unittest", "discover", "-s", str(root / f"tools/{x}/tests"))
+                for x in ("a", "b")
+            ]
+            self.assertEqual(recorder.commands(), expected)
+
+
+class CheckTree(unittest.TestCase):
+    def test_builds_only_where_there_is_a_lakefile(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write(root / "tools/a/tests/test_a.py")
+            self.assertEqual(set(checks.check_tree(root, Recorder())), {"lint", "tests"})
+            write(root / "lakefile.toml")
+            recorder = Recorder()
+            self.assertEqual(set(checks.check_tree(root, recorder)), {"lint", "tests", "build"})
+            self.assertEqual(recorder.commands()[0], checks.LINT)
+            self.assertEqual(recorder.commands()[-1], checks.BUILD)
+
+
+class Run(unittest.TestCase):
+    def test_reports_the_exit_status(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(checks.run([sys.executable, "-c", "pass"], Path.cwd()))
+            self.assertFalse(checks.run([sys.executable, "-c", "raise SystemExit(3)"], Path.cwd()))
+
+    def test_escape_keeps_workflow_commands_on_one_line(self) -> None:
+        self.assertEqual(checks.escape("50% done\r\nnext"), "50%25 done%0D%0Anext")
+
+
+class Replay(unittest.TestCase):
+    def setUp(self) -> None:
+        patcher = mock.patch.dict(os.environ, GIT_ENVIRONMENT)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.repository = Path(folder.name) / "repository"
+        self.repository.mkdir()
+        self.git("init", "-q")
+        self.base = self.commit("tools/a/tests/test_a.py", "start")
+        self.first = self.commit("tools/a/tests/test_more.py", "add tests")
+        self.second = self.commit("lakefile.toml", "add a lakefile")
+        self.third = self.commit("BROKEN", "break the build")
+
+    def git(self, *arguments: str) -> str:
+        return subprocess.run(
+            ["git", *arguments],
+            cwd=self.repository,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    def commit(self, name: str, subject: str) -> str:
+        write(self.repository / name)
+        self.git("add", "--all")
+        self.git("commit", "-q", "--no-verify", "-m", subject)
+        return self.git("rev-parse", "HEAD")
+
+    def replay(self, revisions: str, limit: int = checks.REPLAY_LIMIT) -> tuple[int, str, Recorder]:
+        recorder = Recorder()
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            status = checks.replay(revisions, self.repository, recorder, limit)
+        return status, output.getvalue(), recorder
+
+    def test_checks_each_commit_in_its_own_worktree(self) -> None:
+        status, output, recorder = self.replay(f"{self.base}..{self.second}")
+        self.assertEqual(status, 0)
+        self.assertIn("All 2 commits pass on their own.", output)
+        lints = [folder for command, folder in recorder.calls if command == checks.LINT]
+        builds = [folder for command, folder in recorder.calls if command == checks.BUILD]
+        self.assertEqual(len(lints), 2)
+        self.assertNotEqual(lints[0], lints[1])
+        self.assertEqual(len(builds), 1)
+        self.assertNotEqual(lints[0], self.repository)
+
+    def test_a_failing_commit_fails_the_replay(self) -> None:
+        status, output, _ = self.replay(f"{self.base}..{self.third}")
+        self.assertEqual(status, 1)
+        self.assertIn("1 of 3 commits do not pass on their own.", output)
+        self.assertIn(f"::error title=A commit does not pass on its own::{self.third[:12]}", output)
+
+    def test_worktrees_are_removed(self) -> None:
+        self.replay(f"{self.base}..{self.third}")
+        self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
+
+    def test_an_empty_range_passes(self) -> None:
+        status, output, recorder = self.replay(f"{self.third}..{self.third}")
+        self.assertEqual(status, 0)
+        self.assertIn("holds no commits", output)
+        self.assertEqual(recorder.calls, [])
+
+    def test_skips_with_a_notice_above_the_limit(self) -> None:
+        status, output, recorder = self.replay(f"{self.base}..{self.third}", limit=2)
+        self.assertEqual(status, 0)
+        self.assertIn("::notice title=Replay skipped::The range holds 3 commits", output)
+        self.assertEqual(recorder.calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
