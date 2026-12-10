@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Cells, topics and the website
+    url: https://github.com/lefttocodify/open-world-laws/issues
+    about: A problem with a cell, a topic or the website belongs in the main repository.
+  - name: Law texts in the text mirror
+    url: https://github.com/lefttocodify/open-world-texts/issues
+    about: A problem with a law text that the audits read belongs in the text mirror.

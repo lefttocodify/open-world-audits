@@ -109,3 +109,9 @@ repos:
           - check-jsonschema@git+https://github.com/python-jsonschema/check-jsonschema@5cd68003238a7d47422b94d96a5fa492667cc92c
         files: ^(schemas/|tools/schemas/)
         pass_filenames: false
+
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 5cd68003238a7d47422b94d96a5fa492667cc92c  # frozen: 0.40.0
+    hooks:
+      - id: check-github-issue-config
+      - id: check-github-issue-forms
