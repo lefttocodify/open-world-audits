@@ -157,6 +157,22 @@ class LeanModule(unittest.TestCase):
         self.assertTrue(text.startswith("import AuditCore.Model\n"))
         self.assertIn("def collection : AuditCore.Collection := []", text)
 
+    def test_a_large_collection_joins_parts_that_lean_can_elaborate(self) -> None:
+        ids = [f"ZZ-A-2025-{number}" for number in range(1, 2 * normdata.COLLECTION_PART + 2)]
+        text = normdata.collection_module("ZZ", ids)
+        self.assertTrue(lines_fit(text))
+        self.assertEqual(text.count("import Countries.ZZ.Norms."), len(ids))
+        self.assertIn("def collection : AuditCore.Collection := List.flatten [\n", text)
+        self.assertIn("  part1,\n  part2,\n  part3]\n", text)
+        parts = text.split("def part")[1:]
+        self.assertEqual([part.count(".norm") for part in parts], [1000, 1000, 1])
+        lines = text.splitlines()
+        listed = [line.strip(" ,]") for line in lines if line.endswith((".norm,", ".norm]"))]
+        modules = sorted(normdata.module_name(norm) for norm in ids)
+        self.assertEqual(listed, [f"Norms.{module}.norm" for module in modules])
+        within = normdata.collection_module("ZZ", ids[: normdata.COLLECTION_PART])
+        self.assertNotIn("part1", within)
+
 
 class Check(unittest.TestCase):
     def test_a_sound_norm_passes(self) -> None:
