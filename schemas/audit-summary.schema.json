@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Audit summary",
+  "description": "audit-summary.json, contract audit-summary/1: what one audit run of one jurisdiction read, and its findings counted. It accompanies faults.jsonl and complexity.json. schemas/README.md explains every field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "notice",
+    "jurisdiction",
+    "run",
+    "collection",
+    "findings",
+    "measures"
+  ],
+  "properties": {
+    "schema": {
+      "description": "The contract this file follows.",
+      "const": "audit-summary/1"
+    },
+    "notice": {
+      "description": "The notice every data file of the project carries.",
+      "const": "Not legal advice, no warranty, and not an official publication. These files describe the structure of published texts as a parser read them. A finding is a structural observation, never a statement that a law is invalid."
+    },
+    "jurisdiction": {
+      "description": "The jurisdiction whose collection the run read, such as ES. ZZ is reserved for made-up law.",
+      "$ref": "#/$defs/jurisdiction"
+    },
+    "run": {
+      "description": "What the run read and which code it ran. complexity.json carries the same object.",
+      "$ref": "#/$defs/run"
+    },
+    "collection": {
+      "description": "The collection the run read.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "authentic",
+        "norms",
+        "norms_parsed",
+        "provisions_parsed"
+      ],
+      "properties": {
+        "description": {
+          "description": "What the collection is, in plain words, such as a gazette's collection of consolidated legislation.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\n]+$"
+        },
+        "authentic": {
+          "description": "False when the collection's texts are consolidated texts that the publisher marks as informative, not authentic.",
+          "type": "boolean"
+        },
+        "norms": {
+          "description": "How many norms the pinned mirror's manifest lists in the collection.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "norms_parsed": {
+          "description": "How many of those norms the parser read into the model. A norm it could not read has no findings and no measures.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "provisions_parsed": {
+          "description": "How many provisions the parser found in the norms it read.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "findings": {
+      "description": "The faults.jsonl file that accompanies this summary, and its findings counted.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "schema",
+        "total",
+        "by_state",
+        "by_check"
+      ],
+      "properties": {
+        "file": {
+          "description": "The name of the file that holds the findings, one per line.",
+          "const": "faults.jsonl"
+        },
+        "schema": {
+          "description": "The contract each line of that file follows.",
+          "const": "finding/1"
+        },
+        "total": {
+          "description": "How many findings the file holds.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_state": {
+          "description": "The findings counted by state.",
+          "$ref": "#/$defs/state_counts"
+        },
+        "by_check": {
+          "description": "The findings counted by check and by state: one entry per check that finds faults, in this order.",
+          "type": "array",
+          "minItems": 4,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/check_counts",
+              "properties": {
+                "check": {
+                  "const": "reference-to-repealed"
+                }
+              }
+            },
+            {
+              "$ref": "#/$defs/check_counts",
+              "properties": {
+                "check": {
+                  "const": "reference-to-nothing"
+                }
+              }
+            },
+            {
+              "$ref": "#/$defs/check_counts",
+              "properties": {
+                "check": {
+                  "const": "impossible-dates"
+                }
+              }
+            },
+            {
+              "$ref": "#/$defs/check_counts",
+              "properties": {
+                "check": {
+                  "const": "duplicate-numbering"
+                }
+              }
+            }
+          ],
+          "items": false
+        }
+      }
+    },
+    "measures": {
+      "description": "The complexity.json file that accompanies this summary. Measures are kept apart from findings: a measure says nothing is wrong.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "schema",
+        "checks"
+      ],
+      "properties": {
+        "file": {
+          "description": "The name of the file that holds the measures.",
+          "const": "complexity.json"
+        },
+        "schema": {
+          "description": "The contract that file follows.",
+          "const": "complexity/1"
+        },
+        "checks": {
+          "description": "The measures that file holds, by check id.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "reference-chain-depth"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "jurisdiction": {
+      "description": "A jurisdiction id: an ISO 3166-1 or ISO 3166-2 code, such a code with a slash and a lowercase slug, or INT- and a slug.",
+      "type": "string",
+      "pattern": "^([A-Z]{2}(-[A-Z0-9]{1,3})?(/[a-z0-9]+(-[a-z0-9]+)*)?|INT-[a-z0-9]+(-[a-z0-9]+)*)$"
+    },
+    "date": {
+      "description": "A date, as YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "format": "date"
+    },
+    "commit": {
+      "description": "A git commit, as its full 40 lowercase hexadecimal characters.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "version": {
+      "description": "A version number, as MAJOR.MINOR.PATCH.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "run": {
+      "description": "What one audit run read and which code it ran.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "date",
+        "audit_commit",
+        "model_version",
+        "parser",
+        "texts"
+      ],
+      "properties": {
+        "date": {
+          "description": "The day the run was made.",
+          "$ref": "#/$defs/date"
+        },
+        "audit_commit": {
+          "description": "The commit of this repository that the run built and ran.",
+          "$ref": "#/$defs/commit"
+        },
+        "model_version": {
+          "description": "The version of the shared model, AuditCore.",
+          "$ref": "#/$defs/version"
+        },
+        "parser": {
+          "description": "The parser that read the raw copies.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "description": "The parser's name. There is one parser for each publisher format.",
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "version": {
+              "description": "The parser's version.",
+              "$ref": "#/$defs/version"
+            }
+          }
+        },
+        "texts": {
+          "description": "The commit of the text mirror that the run read, and the hash of its manifest, as texts-pin.toml named them. A run always reads a pinned commit, so all zeros is refused.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repo",
+            "commit",
+            "manifest_sha256"
+          ],
+          "properties": {
+            "repo": {
+              "description": "The text mirror's repository on GitHub, as owner/name.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$"
+            },
+            "commit": {
+              "description": "The mirror commit the run read.",
+              "$ref": "#/$defs/commit",
+              "not": {
+                "const": "0000000000000000000000000000000000000000"
+              }
+            },
+            "manifest_sha256": {
+              "description": "The SHA-256 of the manifest at that commit.",
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "not": {
+                "const": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            }
+          }
+        }
+      }
+    },
+    "state_counts": {
+      "description": "Findings counted by state.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate",
+        "confirmed",
+        "withdrawn"
+      ],
+      "properties": {
+        "candidate": {
+          "description": "How many findings no one has read yet.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed": {
+          "description": "How many findings a reader confirmed.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "withdrawn": {
+          "description": "How many findings a reader withdrew as parser errors.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "check_counts": {
+      "description": "The findings of one check, counted by state.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "check",
+        "candidate",
+        "confirmed",
+        "withdrawn"
+      ],
+      "properties": {
+        "check": {
+          "description": "The check counted.",
+          "enum": [
+            "reference-to-repealed",
+            "reference-to-nothing",
+            "impossible-dates",
+            "duplicate-numbering"
+          ]
+        },
+        "candidate": {
+          "description": "How many of its findings no one has read yet.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed": {
+          "description": "How many of its findings a reader confirmed.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "withdrawn": {
+          "description": "How many of its findings a reader withdrew as parser errors.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

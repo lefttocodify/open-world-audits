@@ -96,3 +96,16 @@ repos:
         language: python
         stages: [commit-msg]
   # END style kit 1
+
+  # The hooks of this repository.
+  - repo: local
+    hooks:
+      - id: audit-output-examples
+        name: Audit output examples
+        entry: python tools/schemas/check_output.py schemas/examples
+        language: python
+        additional_dependencies:
+          # check-jsonschema 0.40.0, pinned by commit, as the style kit's hooks run it
+          - check-jsonschema@git+https://github.com/python-jsonschema/check-jsonschema@5cd68003238a7d47422b94d96a5fa492667cc92c
+        files: ^(schemas/|tools/schemas/)
+        pass_filenames: false

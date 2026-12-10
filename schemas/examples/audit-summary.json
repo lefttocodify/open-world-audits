@@ -1,0 +1,69 @@
+{
+  "schema": "audit-summary/1",
+  "notice": "Not legal advice, no warranty, and not an official publication. These files describe the structure of published texts as a parser read them. A finding is a structural observation, never a statement that a law is invalid.",
+  "jurisdiction": "ZZ",
+  "run": {
+    "date": "2026-12-09",
+    "audit_commit": "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72",
+    "model_version": "0.1.0",
+    "parser": {
+      "name": "zz-example",
+      "version": "0.1.0"
+    },
+    "texts": {
+      "repo": "lefttocodify/open-world-texts",
+      "commit": "31d682756ed23c7bc3bc195ddfa13280260ccf6d",
+      "manifest_sha256": "6b86341b7c07ba1193e8a322fdbfc9290c0bbc76038f2f12ec05d5581b8005cf"
+    }
+  },
+  "collection": {
+    "description": "Made-up laws of ZZ, the jurisdiction the project reserves for invented law, published as consolidated texts. None of it is real law.",
+    "authentic": false,
+    "norms": 6,
+    "norms_parsed": 6,
+    "provisions_parsed": 31
+  },
+  "findings": {
+    "file": "faults.jsonl",
+    "schema": "finding/1",
+    "total": 6,
+    "by_state": {
+      "candidate": 3,
+      "confirmed": 2,
+      "withdrawn": 1
+    },
+    "by_check": [
+      {
+        "check": "reference-to-repealed",
+        "candidate": 1,
+        "confirmed": 1,
+        "withdrawn": 0
+      },
+      {
+        "check": "reference-to-nothing",
+        "candidate": 0,
+        "confirmed": 0,
+        "withdrawn": 1
+      },
+      {
+        "check": "impossible-dates",
+        "candidate": 1,
+        "confirmed": 1,
+        "withdrawn": 0
+      },
+      {
+        "check": "duplicate-numbering",
+        "candidate": 1,
+        "confirmed": 0,
+        "withdrawn": 0
+      }
+    ]
+  },
+  "measures": {
+    "file": "complexity.json",
+    "schema": "complexity/1",
+    "checks": [
+      "reference-chain-depth"
+    ]
+  }
+}
