@@ -44,6 +44,28 @@ The checks read the model a parser writes for each norm: its status and dates, t
 - **`duplicate-numbering`**. On some day, two or more provisions of one norm each have a wording in force that carries the same number, and that does not only record a repeal. There is one finding for each set of provisions, dated the first day the set holds.
 - **`reference-chain-depth`**. Each provision is read in its last wording. A reference to a number leads to every provision of the cited norm whose last wording carries it. A reference to a norm as a whole, to a number no provision carries, or to text outside the collection is one step that ends the chain, and a provision's reference to itself is not followed. The provisions of a loop share one depth: one step for the loop, plus the longest chain out of it.
 
+## Running an audit
+
+[`tools/audit/run_audit.py`](tools/audit/run_audit.py) takes one country through the three stages, then checks the three files against contract 4. This runs the invented collection, as CI does:
+
+```sh
+uv run --python 3.12 --no-project python tools/audit/run_audit.py ZZ --fixture fixtures/ZZ --out out/ZZ
+```
+
+`Countries/<country>/audit.toml` names the mirror folders that make the country's collection, the parser that reads them and the executable that runs the checks. The run reads the current entry of each norm through the mirror's manifest, checking every hash on the way, and takes each raw copy from a local folder (`--evidence`) or from the evidence store at the address it is given (`--evidence-address`). No address is set by default, so a run reads no network unless it is told to. A raw copy that no place has leaves its norm out, and the run counts it as not parsed. `--texts` reads a checkout of the mirror at the commit `texts-pin.toml` names; `--fixture` reads a fixture of this repository instead, and names this repository and its commit as the texts read.
+
+A run writes:
+
+- `Countries/<country>/Norms/<norm>.lean`, one small data file per norm, and `Collection.lean`, which lists them. [`tools/parser`](tools/parser) writes them with one adapter per publisher format, and leaves out, with a reason, any norm whose raw copy it cannot read or whose structure the model cannot hold.
+- `Countries/<country>/Findings/<norm>.lean`, one file for each norm that is the first text of some finding, with the theorems of those findings. Each file imports only the norms its findings involve. Every theorem is in the namespace `Countries.<country>.Findings`, named by its check and the digits of its finding's id, and the finding's `theorem` field gives that name.
+- `audit-summary.json`, `faults.jsonl` and `complexity.json`, in the folder `--out` names.
+
+Each step can also run on its own, with `--step parse`, `check`, `prove` or `validate`, so a large country splits across jobs. Parsing and checking need the whole collection, so one job does them. The proofs need only the norms each file imports, so `--step prove --shard i/n` builds the i-th of n shares of the files of theorems, and n jobs share the kernel's work. Within each job, Lake builds the modules in parallel.
+
+For the invented collection, ZZ, the files a run generates under `Countries/ZZ/` are committed: the build checks its proofs, and CI runs it end to end (`tools/ci/checks.py e2e`) to check that every launch check fires and that the run writes exactly the committed files. A real country's whole collection is parsed and proved in the run's own jobs, and those files are not committed.
+
+Reviews of findings are recorded in `reviews/<country>.jsonl`, one line per reviewed finding: its `id`, its `state`, `confirmed` or `withdrawn`, and its `review` as contract 4 gives it. A run gives each finding the review recorded against its id, and reports any review whose finding it no longer makes.
+
 ## What a finding is, and is not
 
 - **A statement about the text as a parser read it.** Lean proves each finding from a structural model of the norms involved, and that model comes from a parser, which can misread. So a finding starts as a **candidate**. It becomes **confirmed** once a person, or a second model, has read the texts it involves, and **withdrawn** if that reading shows the parser misread them. A withdrawn finding becomes a test case for the parser.
@@ -65,7 +87,7 @@ Spain only: the whole of the Spanish official gazette's collection of consolidat
 
 ## Where it stands
 
-This repository holds the foundations, the shared model and the five checks: the Lean package, with the types every country's data is written in, the checks, and their tests over a small invented world; the checks of its own style and commits; the text mirror pin; and contract 4, the three files a run publishes, with a made-up example. The export, the parser and Spain's data come next.
+This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapter of the invented publisher's format; and the run, which takes the invented collection end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with a made-up example. Spain's parser and data come next.
 
 ## Build and check
 
@@ -75,25 +97,29 @@ You need [elan](https://github.com/leanprover/elan), Lean's toolchain manager, a
 lake build --wfail                                                  # the Lean package and its tests, warnings as errors
 uvx --python 3.12 pre-commit run --all-files                        # every lint hook
 uv run --python 3.12 --no-project python tools/ci/checks.py tests   # every unit test
+uv run --python 3.12 --no-project --with "check-jsonschema@git+https://github.com/python-jsonschema/check-jsonschema@5cd68003238a7d47422b94d96a5fa492667cc92c" \
+  python tools/ci/checks.py e2e                                     # the invented collection, end to end
 ```
 
-CI runs the same commands in four jobs: `lint`, `test`, `build`, and `commits`, which checks each commit message and replays the three checks on every commit of a pull request. Each country will be a library of its own, so it builds apart from the others, as in `lake build ES`.
+CI runs the same commands in four jobs: `lint`, `test`, `build`, which also runs the invented collection end to end, and `commits`, which checks each commit message and replays the other checks on every commit of a pull request. The run end to end validates its files with check-jsonschema, pinned as the lint hooks pin it. Each country is a library of its own, so it builds apart from the others, as in `lake build ZZ`.
 
 ## Layout
 
 ```text
-AuditCore/       the model, the checks and the export that every country shares
+AuditCore/       the model, the checks, the export and the proofs that every country shares
 AuditTests/      the tests of AuditCore, which the build runs
+Countries/       one library per country: its audit.toml, its executable, and the files a run generates
+fixtures/        raw copies and norm entries that a run can read without the mirror; ZZ is invented
 schemas/         contract 4: the files an audit run publishes, with examples
 texts-pin.toml   the commit of the text mirror that an audit reads
-tools/ci/        the helpers CI runs: the test and replay runner, the Lean installer
+tools/audit/     the run: reading the mirror, gathering raw copies, and the four steps
+tools/ci/        the helpers CI runs: the test, replay and end-to-end runner, the Lean installer
 tools/lint/      the style kit's checks of Lean files and commit messages
+tools/parser/    the parser: one adapter per publisher format, and the Lean data files it writes
 tools/pin/       the test of texts-pin.toml
 tools/schemas/   the check of an audit run's files against contract 4
 docs/style.md    the style rules shared by the three repositories
 ```
-
-`Countries/`, one folder per country, arrives with Spain's first files, and the parsers arrive under `tools/`.
 
 ## Licences
 

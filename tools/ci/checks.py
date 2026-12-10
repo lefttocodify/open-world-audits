@@ -1,21 +1,31 @@
 """Run this repository's checks: the unit tests, or every check at each commit.
 
-Two ways to run it:
+Three ways to run it:
 
     python tools/ci/checks.py tests                 every unit test folder under tools/
-    python tools/ci/checks.py replay --range A..B   the lint, the tests and the build at
-                                                    each commit of a range, in CI
+    python tools/ci/checks.py e2e                   the audit of the invented collection,
+                                                    end to end
+    python tools/ci/checks.py replay --range A..B   the lint, the tests, the build and the
+                                                    run end to end at each commit of a
+                                                    range, in CI
+
+The run end to end parses the invented fixture, fixtures/ZZ, checks it, proves
+every finding and validates the three files, with tools/audit/run_audit.py; it
+reads no network. It then checks that every launch check fired, and that the
+files the run generates under Countries/ZZ are the ones committed. Validating
+needs check-jsonschema on PATH.
 
 The replay checks each commit out into a temporary worktree and runs the lint
 (pre-commit), the unit tests and, where the commit has a lakefile.toml, the
-Lean build there, so that a commit that does not stand on its own fails. Above
-30 commits it is skipped with a notice. The rules are written out in
-docs/style.md.
+Lean build there, then the run end to end where the commit has the audit run,
+so that a commit that does not stand on its own fails. Above 30 commits it is
+skipped with a notice. The rules are written out in docs/style.md.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 import tempfile
@@ -26,6 +36,14 @@ ROOT = Path(__file__).resolve().parents[2]
 LINT = ("uvx", "--python", "3.12", "pre-commit", "run", "--all-files", "--show-diff-on-failure")
 BUILD = ("lake", "build", "--wfail")
 REPLAY_LIMIT = 30
+AUDIT = Path("tools/audit/run_audit.py")
+INVENTED = "ZZ"
+FAULT_CHECKS = (
+    "reference-to-repealed",
+    "reference-to-nothing",
+    "impossible-dates",
+    "duplicate-numbering",
+)
 
 Runner = Callable[[Sequence[str], Path], bool]
 
@@ -60,11 +78,59 @@ def run_tests(root: Path, runner: Runner = run) -> bool:
     return all(results)
 
 
+def unfired(out: Path) -> list[str]:
+    """Return a complaint for each launch check that found nothing in a run's files."""
+    try:
+        summary = json.loads((out / "audit-summary.json").read_text(encoding="utf-8"))
+        complexity = json.loads((out / "complexity.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return [f"the run's files cannot be read: {error}"]
+    found = {
+        item["check"]: item["candidate"] + item["confirmed"] + item["withdrawn"]
+        for item in summary["findings"]["by_check"]
+    }
+    problems = [f"{check} found nothing" for check in FAULT_CHECKS if not found.get(check)]
+    norms = complexity["norms"]
+    if not any(norm["reference_chain_depth"] > 1 for norm in norms):
+        problems.append("reference-chain-depth found no chain longer than one step")
+    if not any(norm["provisions_in_loops"] for norm in norms):
+        problems.append("reference-chain-depth found no loop")
+    return problems
+
+
+def changes(root: Path, path: str) -> list[str]:
+    """Return git's short status of every change under a path: an empty list if none."""
+    status = git(root, "status", "--porcelain", "--untracked-files=all", "--", path)
+    return status.splitlines()
+
+
+def end_to_end(root: Path, runner: Runner = run) -> bool:
+    """Run the invented collection end to end, and check what it found and what it wrote."""
+    with tempfile.TemporaryDirectory(prefix="audit-") as folder:
+        out = Path(folder)
+        command = (sys.executable, str(AUDIT), INVENTED, "--fixture", f"fixtures/{INVENTED}")
+        if not runner([*command, "--out", str(out)], root):
+            return False
+        problems = unfired(out)
+    generated = changes(root, f"Countries/{INVENTED}")
+    if generated:
+        problems.append("the run changed generated files; commit what it writes:")
+        problems.extend(f"  {line}" for line in generated)
+    for problem in problems:
+        print(problem, flush=True)
+    return not problems
+
+
 def check_tree(root: Path, runner: Runner = run) -> dict[str, bool]:
-    """Run the lint, the tests and, where there is Lean, the build; return each result."""
+    """Run the lint, the tests and, where there is Lean, the build; return each result.
+
+    Where the tree has the audit run, the invented collection is then run end to end.
+    """
     results = {"lint": runner(LINT, root), "tests": run_tests(root, runner)}
     if (root / "lakefile.toml").is_file():
         results["build"] = runner(BUILD, root)
+        if (root / AUDIT).is_file():
+            results["end to end"] = end_to_end(root, runner)
     return results
 
 
@@ -135,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("tests", help="run every unit test folder under tools/")
+    commands.add_parser("e2e", help="run the audit of the invented collection, end to end")
     replay_command = commands.add_parser("replay", help="check each commit of a range")
     replay_command.add_argument(
         "--range", dest="revisions", required=True, help="a git revision range, such as A..B"
@@ -142,6 +209,8 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
     if arguments.command == "tests":
         return 0 if run_tests(ROOT) else 1
+    if arguments.command == "e2e":
+        return 0 if end_to_end(ROOT) else 1
     return replay(arguments.revisions)
 
 
