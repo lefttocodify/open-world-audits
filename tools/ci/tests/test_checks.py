@@ -130,16 +130,34 @@ class EndToEnd(unittest.TestCase):
         for command in (["init", "-q"], ["add", "--all"], ["commit", "-q", "-m", "start"]):
             subprocess.run(["git", *command], cwd=self.root, check=True, capture_output=True)
 
-    def runner(self, found: dict[str, int], change: bool = False) -> checks.Runner:
+    def runner(self, found: dict[str, int], change: str = "", fails: str = "") -> checks.Runner:
+        """Return a runner that writes what a run of each country would.
+
+        Every country but the invented one finds nothing. The run of the country named by change
+        writes a generated file that is not committed; that of the country named by fails fails.
+        """
+
         def run(command: Sequence[str], folder: Path) -> bool:
+            country = command[2]
             out = Path(command[command.index("--out") + 1])
-            for name, text in summary(found).items():
+            if country == checks.INVENTED:
+                documents = summary(found)
+            else:
+                documents = summary(dict.fromkeys(found, 0), 1, 0)
+            for name, text in documents.items():
                 write(out / name, text)
-            if change:
-                write(folder / "Countries/ZZ/Norms/ZZ_A_1.lean", "-- new\n")
-            return True
+            if change == country:
+                write(folder / f"Countries/{country}/Norms/{country}_A_1.lean", "-- new\n")
+            return fails != country
 
         return run
+
+    def add_country(self, country: str) -> None:
+        """Commit a fixture and a configuration of the audit of one more country."""
+        write(self.root / f"Countries/{country}/audit.toml", f'jurisdiction = "{country}"\n')
+        write(self.root / f"fixtures/{country}/entries.jsonl")
+        for command in (["add", "--all"], ["commit", "-q", "-m", country]):
+            subprocess.run(["git", *command], cwd=self.root, check=True, capture_output=True)
 
     def end_to_end(self, runner: checks.Runner) -> tuple[bool, str]:
         with contextlib.redirect_stdout(io.StringIO()) as output:
@@ -163,9 +181,42 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("duplicate-numbering found nothing", output)
 
     def test_fails_when_the_generated_files_are_not_the_committed_ones(self) -> None:
-        passed, output = self.end_to_end(self.runner(EVERY_CHECK, change=True))
+        passed, output = self.end_to_end(self.runner(EVERY_CHECK, change="ZZ"))
         self.assertFalse(passed)
         self.assertIn("?? Countries/ZZ/Norms/ZZ_A_1.lean", output)
+
+    def test_runs_each_country_with_a_fixture_after_the_invented_one(self) -> None:
+        self.add_country("ES")
+        write(self.root / "fixtures/FR/entries.jsonl")
+        write(self.root / "Countries/DE/audit.toml")
+        recorder = Recorder()
+        with contextlib.redirect_stdout(io.StringIO()):
+            checks.end_to_end(self.root, recorder)
+        self.assertEqual(
+            [command[2:5] for command in recorder.commands()],
+            [
+                ("ZZ", "--fixture", "fixtures/ZZ"),
+                ("ES", "--fixture", "fixtures/ES"),
+            ],
+        )
+
+    def test_a_country_need_not_fire_every_check(self) -> None:
+        self.add_country("ES")
+        self.assertEqual(self.end_to_end(self.runner(EVERY_CHECK)), (True, ""))
+
+    def test_a_country_must_commit_what_its_run_writes(self) -> None:
+        self.add_country("ES")
+        passed, output = self.end_to_end(self.runner(EVERY_CHECK, change="ES"))
+        self.assertFalse(passed)
+        self.assertIn("the run of ES changed generated files", output)
+        self.assertIn("?? Countries/ES/Norms/ES_A_1.lean", output)
+
+    def test_a_failed_run_fails_and_the_next_country_still_runs(self) -> None:
+        self.add_country("ES")
+        passed, output = self.end_to_end(self.runner(EVERY_CHECK, change="ES", fails="ZZ"))
+        self.assertFalse(passed)
+        self.assertTrue(output.startswith("the run of ZZ failed\n"))
+        self.assertIn("the run of ES changed generated files", output)
 
 
 class CheckTree(unittest.TestCase):

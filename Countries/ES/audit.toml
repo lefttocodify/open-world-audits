@@ -1,0 +1,10 @@
+# How tools/audit/run_audit.py runs the audit of Spain (ES): the collection of
+# consolidated legislation of the Agencia Estatal Boletín Oficial del Estado,
+# as the text mirror holds it. A run over the fixture in fixtures/ES reads ten
+# of its norms.
+jurisdiction = "ES"
+folders = ["ES"]
+parser = "es-boe-consolidada"
+executable = "audit-es"
+description = "Consolidated legislation of Spain, from the collection of the Agencia Estatal Boletín Oficial del Estado: consolidated texts of a merely informative character, not the texts published in the gazette. Basado en datos de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es)."
+authentic = false

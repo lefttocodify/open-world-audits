@@ -1,6 +1,6 @@
 # Spain's fixture
 
-Ten norms of the collection of consolidated legislation of the Agencia Estatal Boletín Oficial del Estado, which a run reads without the text mirror and without the evidence store.
+Ten norms of the collection of consolidated legislation of the Agencia Estatal Boletín Oficial del Estado, which a run reads without the text mirror and without the evidence store. CI runs them end to end, and the files the run generates under `Countries/ES` are committed.
 
 Fuente de los datos: Agencia Estatal Boletín Oficial del Estado (<https://www.boe.es>). Each text is a consolidated text for information only ("texto consolidado de carácter meramente informativo"), not the text published in the Boletín Oficial del Estado. See [`NOTICE`](../../NOTICE).
 

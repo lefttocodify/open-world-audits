@@ -46,7 +46,7 @@ The checks read the model a parser writes for each norm: its status and dates, t
 
 ## Running an audit
 
-[`tools/audit/run_audit.py`](tools/audit/run_audit.py) takes one country through the three stages, then checks the three files against contract 4. This runs the invented collection, as CI does:
+[`tools/audit/run_audit.py`](tools/audit/run_audit.py) takes one country through the three stages, then checks the three files against contract 4. This runs the invented collection, as CI does; `ES --fixture fixtures/ES` runs Spain's fixture the same way:
 
 ```sh
 uv run --python 3.12 --no-project python tools/audit/run_audit.py ZZ --fixture fixtures/ZZ --out out/ZZ
@@ -62,9 +62,24 @@ A run writes:
 
 Each step can also run on its own, with `--step parse`, `check`, `prove` or `validate`, so a large country splits across jobs. Parsing and checking need the whole collection, so one job does them. The proofs need only the norms each file imports, so `--step prove --shard i/n` builds the i-th of n shares of the files of theorems, and n jobs share the kernel's work. Within each job, Lake builds the modules in parallel.
 
-For the invented collection, ZZ, the files a run generates under `Countries/ZZ/` are committed: the build checks its proofs, and CI runs it end to end (`tools/ci/checks.py e2e`) to check that every launch check fires and that the run writes exactly the committed files. A real country's whole collection is parsed and proved in the run's own jobs, and those files are not committed.
+For the invented collection, ZZ, the files a run generates under `Countries/ZZ/` are committed: the build checks its proofs, and CI runs it end to end (`tools/ci/checks.py e2e`) to check that every launch check fires and that the run writes exactly the committed files. The same holds for Spain's fixture, ten norms in [`fixtures/ES`](fixtures/ES), whose files under `Countries/ES/` are committed and checked the same way, except that its checks need not all fire. A run of a real country's whole collection parses and proves it in the run's own jobs, writes over those files there, and commits nothing.
 
 Reviews of findings are recorded in `reviews/<country>.jsonl`, one line per reviewed finding: its `id`, its `state`, `confirmed` or `withdrawn`, and its `review` as contract 4 gives it. A run gives each finding the review recorded against its id, and reports any review whose finding it no longer makes.
+
+## What Spain's data supports
+
+[`tools/parser/es_boe.py`](tools/parser/es_boe.py) reads the raw copies of the Agencia Estatal Boletín Oficial del Estado: each is the answer of its open data API for one norm of its collection of consolidated legislation, in XML, byte for byte. Some of what the checks need, the publisher gives as data; the rest the adapter reads from the text. The table says which is which for each check, and how the adapter did on the fixture's ten norms and on a wider sample of 68 norms of the collection, the fixture's among them, which the repository does not keep. Each candidate was read against the texts it names.
+
+| Check | From the publisher's data | From the text | On the fixture, and on the sample |
+| --- | --- | --- | --- |
+| `reference-to-repealed`, between two norms (`publisher-data`) | The relations the publisher records (CITA), and each norm's status and end date | Nothing | 1 candidate, which holds; 4 of 4 hold on the sample |
+| `reference-to-repealed`, from a wording (`parsed-text`) | The day each version comes into force, and the cited norm's status and end date | The norm and the number each reference cites, and the wordings that only record a repeal | 2 candidates, which hold; 18 of 18 hold on the sample |
+| `reference-to-nothing` (`parsed-text`) | The day each version comes into force | Each reference, and the numbers each provision carries | No candidate. **Unreliable**: on the sample, 2 candidates, and neither holds; both are one reference to another norm, read as a reference to the citing norm |
+| `impossible-dates` (`publisher-data`) | Each norm's dates, the day each version comes into force, the order of the versions, the norm that made each, and the relations | Nothing | 1 candidate, the same on the sample, which holds as a statement about the publisher's data: it lists a wording of article 5 of BOE-A-2021-5771 in force from 29 September 2021 before one in force from 28 May 2021, and the two are the same text |
+| `duplicate-numbering` (`parsed-text`) | The provisions, which are the publisher's blocks, and the day each version comes into force | The number each heading carries | No candidate; on the sample, 1, which holds as the text reads: an annex where the publisher titles two provisions "Disposición final única" |
+| `reference-chain-depth`, a measure | Nothing | Every reference | The longest chain is 4 references, from article 6 of BOE-A-2020-3692 through BOE-A-1981-12774, and the one loop joins article 4 of BOE-A-2011-17402 and its fourth transitional disposition, both as the texts read |
+
+On the fixture, the adapter read the number of each of its 169 provisions correctly, and found the three wordings that only record a repeal or an annulment, and no others. Of the 169 references it read in the provisions' last wordings, 168 point where the text points. It read "artículo veinte, apartados uno, a) y d), y cinco de la Constitución" as a reference to the citing norm's own article 20, and it missed two: of "los artículos 3.º 4.º y 7.º" it reads only the 3. The publisher gives no day on which a provision expires, so that kind of impossible date never shows for Spain.
 
 ## What a finding is, and is not
 
@@ -87,7 +102,7 @@ Spain only: the whole of the Spanish official gazette's collection of consolidat
 
 ## Where it stands
 
-This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapter of the invented publisher's format; and the run, which takes the invented collection end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with a made-up example. Spain's parser and data come next.
+This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with a made-up example. The run of Spain's whole collection waits for the evidence store.
 
 ## Build and check
 
@@ -98,10 +113,10 @@ lake build --wfail                                                  # the Lean p
 uvx --python 3.12 pre-commit run --all-files                        # every lint hook
 uv run --python 3.12 --no-project python tools/ci/checks.py tests   # every unit test
 uv run --python 3.12 --no-project --with "check-jsonschema@git+https://github.com/python-jsonschema/check-jsonschema@5cd68003238a7d47422b94d96a5fa492667cc92c" \
-  python tools/ci/checks.py e2e                                     # the invented collection, end to end
+  python tools/ci/checks.py e2e                                     # each fixture, end to end
 ```
 
-CI runs the same commands in four jobs: `lint`, `test`, `build`, which also runs the invented collection end to end, and `commits`, which checks each commit message and replays the other checks on every commit of a pull request. The run end to end validates its files with check-jsonschema, pinned as the lint hooks pin it. Each country is a library of its own, so it builds apart from the others, as in `lake build ZZ`.
+CI runs the same commands in four jobs: `lint`, `test`, `build`, which also runs each fixture end to end, and `commits`, which checks each commit message and replays the other checks on every commit of a pull request. The run end to end validates its files with check-jsonschema, pinned as the lint hooks pin it. Each country is a library of its own, so it builds apart from the others, as in `lake build ZZ` or `lake build ES`.
 
 ## Layout
 
@@ -109,7 +124,7 @@ CI runs the same commands in four jobs: `lint`, `test`, `build`, which also runs
 AuditCore/       the model, the checks, the export and the proofs that every country shares
 AuditTests/      the tests of AuditCore, which the build runs
 Countries/       one library per country: its audit.toml, its executable, and the files a run generates
-fixtures/        raw copies and norm entries that a run can read without the mirror; ZZ is invented
+fixtures/        raw copies and norm entries that a run can read without the mirror: ZZ is invented, ES is Spain's
 schemas/         contract 4: the files an audit run publishes, with examples
 texts-pin.toml   the commit of the text mirror that an audit reads
 tools/audit/     the run: reading the mirror, gathering raw copies, and the four steps

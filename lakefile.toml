@@ -1,7 +1,7 @@
 # The Lean package of the corpus audits. It uses Lean's core library only: no
 # dependencies, and nothing imported from the main repository.
 name = "OpenWorldAudits"
-defaultTargets = ["AuditCore", "AuditTests", "ZZ"]
+defaultTargets = ["AuditCore", "AuditTests", "ZZ", "ES"]
 
 # Every variable is bound where it can be seen (docs/style.md).
 [leanOptions]
@@ -31,11 +31,18 @@ globs = ["Countries.ZZ.+"]
 name = "audit-zz"
 root = "Countries.ZZ.Main"
 
-# One library per country, so that countries build apart: `lake build ES`.
-# A country's library is added in the pull request that puts its first file
-# under Countries/, because Lake fails on a pattern whose folder does not
-# exist yet. Spain's will read:
+# Spain: the parsed norms of the fixture in fixtures/ES, ten norms of the
+# consolidated legislation of Spain's official gazette, the theorems of its
+# findings, and the executable that runs its audit. A run over the whole
+# collection writes over the generated files in its own jobs.
 #
-# [[lean_lib]]
-# name = "ES"
-# globs = ["Countries.ES.+"]
+# One library per country, so that countries build apart: `lake build ES`.
+# A country's library is added with its first file under Countries/, because
+# Lake fails on a pattern whose folder does not exist yet.
+[[lean_lib]]
+name = "ES"
+globs = ["Countries.ES.+"]
+
+[[lean_exe]]
+name = "audit-es"
+root = "Countries.ES.Main"

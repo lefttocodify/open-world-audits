@@ -3,8 +3,7 @@
 Three ways to run it:
 
     python tools/ci/checks.py tests                 every unit test folder under tools/
-    python tools/ci/checks.py e2e                   the audit of the invented collection,
-                                                    end to end
+    python tools/ci/checks.py e2e                   the audit of each fixture, end to end
     python tools/ci/checks.py replay --range A..B   the lint, the tests, the build and the
                                                     run end to end at each commit of a
                                                     range, in CI
@@ -12,8 +11,11 @@ Three ways to run it:
 The run end to end parses the invented fixture, fixtures/ZZ, checks it, proves
 every finding and validates the three files, with tools/audit/run_audit.py; it
 reads no network. It then checks that every launch check fired, and that the
-files the run generates under Countries/ZZ are the ones committed. Validating
-needs check-jsonschema on PATH.
+files the run generates under Countries/ZZ are the ones committed. Each other
+country with a fixture and a configuration, such as fixtures/ES with
+Countries/ES/audit.toml, is run the same way after it, and its generated files
+are checked too; its checks need not all fire. Validating needs
+check-jsonschema on PATH.
 
 The replay checks each commit out into a temporary worktree and runs the lint
 (pre-commit), the unit tests and, where the commit has a lakefile.toml, the
@@ -104,18 +106,39 @@ def changes(root: Path, path: str) -> list[str]:
     return status.splitlines()
 
 
-def end_to_end(root: Path, runner: Runner = run) -> bool:
-    """Run the invented collection end to end, and check what it found and what it wrote."""
+def fixture_countries(root: Path) -> list[str]:
+    """Return the countries to run end to end: the invented one, then each other with a fixture.
+
+    A country has a fixture where fixtures/<country> and Countries/<country>/audit.toml exist.
+    """
+    configured = (path.parent.name for path in (root / "Countries").glob("*/audit.toml"))
+    found = sorted(c for c in configured if c != INVENTED and (root / "fixtures" / c).is_dir())
+    return [INVENTED, *found]
+
+
+def run_fixture(root: Path, country: str, runner: Runner) -> list[str]:
+    """Run one country's fixture end to end; return what is wrong with what it found and wrote.
+
+    Every launch check must fire on the invented collection only.
+    """
     with tempfile.TemporaryDirectory(prefix="audit-") as folder:
         out = Path(folder)
-        command = (sys.executable, str(AUDIT), INVENTED, "--fixture", f"fixtures/{INVENTED}")
+        command = (sys.executable, str(AUDIT), country, "--fixture", f"fixtures/{country}")
         if not runner([*command, "--out", str(out)], root):
-            return False
-        problems = unfired(out)
-    generated = changes(root, f"Countries/{INVENTED}")
+            return [f"the run of {country} failed"]
+        problems = unfired(out) if country == INVENTED else []
+    generated = changes(root, f"Countries/{country}")
     if generated:
-        problems.append("the run changed generated files; commit what it writes:")
+        problems.append(f"the run of {country} changed generated files; commit what it writes:")
         problems.extend(f"  {line}" for line in generated)
+    return problems
+
+
+def end_to_end(root: Path, runner: Runner = run) -> bool:
+    """Run each fixture end to end, and check what it found and what it wrote."""
+    problems = [
+        p for country in fixture_countries(root) for p in run_fixture(root, country, runner)
+    ]
     for problem in problems:
         print(problem, flush=True)
     return not problems
@@ -124,7 +147,7 @@ def end_to_end(root: Path, runner: Runner = run) -> bool:
 def check_tree(root: Path, runner: Runner = run) -> dict[str, bool]:
     """Run the lint, the tests and, where there is Lean, the build; return each result.
 
-    Where the tree has the audit run, the invented collection is then run end to end.
+    Where the tree has the audit run, each fixture is then run end to end.
     """
     results = {"lint": runner(LINT, root), "tests": run_tests(root, runner)}
     if (root / "lakefile.toml").is_file():
@@ -201,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("tests", help="run every unit test folder under tools/")
-    commands.add_parser("e2e", help="run the audit of the invented collection, end to end")
+    commands.add_parser("e2e", help="run the audit of each fixture, end to end")
     replay_command = commands.add_parser("replay", help="check each commit of a range")
     replay_command.add_argument(
         "--range", dest="revisions", required=True, help="a git revision range, such as A..B"
