@@ -93,7 +93,7 @@ Each line is one finding.
 | `id` | The finding's stable id: see [The finding id](#the-finding-id). |
 | `jurisdiction` | The jurisdiction of the run, as in the summary. |
 | `check` | The check that made the finding: one of the four faults. |
-| `rests_on` | `publisher-data` when the finding rests only on what the publisher gives as data about whole norms: their status, their dates and their relations to other norms. `parsed-text` when it rests on the parser's reading of the text of provisions. The first kind is the reliable one; the second is where a candidate most needs a reader. The site shows the two apart. |
+| `rests_on` | `publisher-data` when the finding rests only on what the publisher gives as data, not read from prose: the status and dates of norms, their relations to other norms, and the dates and order of the versions of their provisions. `parsed-text` when it rests on the parser's reading of the text of provisions. The first kind is the reliable one; the second is where a candidate most needs a reader. The site shows the two apart. |
 | `texts` | The norms and provisions the finding involves, each with its role, in the order the check sets (see below). |
 | `statement` | One plain sentence that says what the texts do, which a reader can check against them. |
 | `theorem` | The full Lean name of the theorem that restates the finding over only the norms involved. The run generates it, and the kernel checks it. |
@@ -224,7 +224,7 @@ The project's design fixed the three files and most of what they hold. Where it 
 
 - **The id**, as set out above.
 - **`texts`, not a pair of provisions.** An impossible date involves one text, and duplicate numbering may involve more than two.
-- **`rests_on`**, to keep findings about whole norms, which rest on the publisher's data, apart from findings that rest on the parser's reading of prose.
+- **`rests_on`**, to keep findings that rest on what the publisher gives as data apart from findings that rest on the parser's reading of prose.
 - **`run.audit_commit`**, so that a run can be repeated from its own files.
 - **`collection.norms` beside `collection.norms_parsed`**, so that norms the parser could not read are counted, not hidden.
 - **Counts in the summary**, though they follow from `faults.jsonl`, so the site can show them without reading every finding; the checker keeps them equal.
