@@ -16,7 +16,7 @@ numbers, dates, hashes and links are invented.
   version made by `ZZ-T-5`, which is published before it, and a provision that cites the
   provision of `ZZ-T-2` whose repeal it made.
 - `ZZ-T-5` (`epsilon`) cites a norm outside the collection, and repeals `ZZ-T-2`, which it
-  cites.
+  cites by relation and in a provision.
 -/
 
 namespace AuditTests.World
@@ -103,7 +103,7 @@ def delta : Norm :=
 def epsilon : Norm :=
   { jurisdiction := "ZZ", id := "ZZ-T-5", slug := "epsilon", status := .inForce
     published := some ⟨20190101⟩, inForceFrom := some ⟨20190101⟩, ended := none
-    relations := [⟨.cites, "ZZ-X-1"⟩, ⟨.repeals, "ZZ-T-2"⟩]
+    relations := [⟨.cites, "ZZ-X-1"⟩, ⟨.cites, "ZZ-T-2"⟩, ⟨.repeals, "ZZ-T-2"⟩]
     articles := [
       provision "epsilon/1" "s1" [
         wording 20190101 "ZZ-T-5" ["1"] [.norm "ZZ-X-1", .norm "ZZ-T-2"]]]
