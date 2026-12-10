@@ -34,6 +34,16 @@ Every check is structural: it can be decided from the shape of the text.
 
 Reading whole collections for meaning, such as two provisions that contradict each other, needs a model to read every text, and is not part of the audits at launch.
 
+## What each check decides
+
+The checks read the model a parser writes for each norm: its status and dates, the relations the publisher records to other norms, and its provisions, each with its versions. A version is one wording of a provision, in force from the day the publisher gives it until the next version, within the days its norm is in force and before the provision expires. A reference cites a norm as a whole, or a provision of a norm by its number; a check looks for the provisions of the cited norm that carry that number. [`AuditCore/Checks.lean`](AuditCore/Checks.lean) holds the checks, and [`AuditCore/Facts.lean`](AuditCore/Facts.lean) states each kind of finding as a proposition.
+
+- **`reference-to-repealed`**, in three cases. The publisher records that a norm cites another norm, which it marks as repealed or annulled from a day on which the citing norm is still in force: a finding about the two norms as a whole, resting on the publisher's data. A wording of a provision, in force on some day after the cited norm is repealed or annulled, cites that norm as a whole, or one of its provisions. A wording cites a provision whose wording at the time only records that it is repealed, annulled or left without content. The last two rest on the parser's reading. A spent norm is not repealed, and a reference within one norm counts. A reference that is the repeal or the amendment itself makes no finding: one from a norm that the publisher records as repealing the cited norm, and one to a wording that the citing norm made.
+- **`reference-to-nothing`**. A wording cites a provision of a norm in the collection, and no provision of that norm carries the cited number in any wording that holds on a day the citing wording is in force. This covers a number the norm never had, and a provision cited in a version where it did not exist: before it was made, or after it was renumbered. A reference to a norm as a whole, or to a norm outside the collection, makes no finding.
+- **`impossible-dates`**. A norm ends before it comes into force; a version is followed by one that comes into force before it; a version comes into force after its provision expires; or a norm that amends or repeals another, by the publisher's relations or as the maker of one of its versions, is published before the norm it amends. All of these rest on dates and relations the publisher gives as data.
+- **`duplicate-numbering`**. On some day, two or more provisions of one norm each have a wording in force that carries the same number, and that does not only record a repeal. There is one finding for each set of provisions, dated the first day the set holds.
+- **`reference-chain-depth`**. Each provision is read in its last wording. A reference to a number leads to every provision of the cited norm whose last wording carries it. A reference to a norm as a whole, to a number no provision carries, or to text outside the collection is one step that ends the chain, and a provision's reference to itself is not followed. The provisions of a loop share one depth: one step for the loop, plus the longest chain out of it.
+
 ## What a finding is, and is not
 
 - **A statement about the text as a parser read it.** Lean proves each finding from a structural model of the norms involved, and that model comes from a parser, which can misread. So a finding starts as a **candidate**. It becomes **confirmed** once a person, or a second model, has read the texts it involves, and **withdrawn** if that reading shows the parser misread them. A withdrawn finding becomes a test case for the parser.
@@ -55,7 +65,7 @@ Spain only: the whole of the Spanish official gazette's collection of consolidat
 
 ## Where it stands
 
-This repository holds the foundations and the shared model: the Lean package, with the types every country's data is written in and their tests; the checks of its own style and commits; the text mirror pin; and contract 4, the three files a run publishes, with a made-up example. The checks, the export, the parser and Spain's data come next.
+This repository holds the foundations, the shared model and the five checks: the Lean package, with the types every country's data is written in, the checks, and their tests over a small invented world; the checks of its own style and commits; the text mirror pin; and contract 4, the three files a run publishes, with a made-up example. The export, the parser and Spain's data come next.
 
 ## Build and check
 
