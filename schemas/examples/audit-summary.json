@@ -13,7 +13,7 @@
     "texts": {
       "repo": "lefttocodify/open-world-audits",
       "commit": "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72",
-      "manifest_sha256": "be6cb56951da94065d3404661edc706fd292fa514623fd5a00fdae7145908f2c"
+      "manifest_sha256": "d8de01c2b89bff7c5801a8eda1e5942bccb0b09409ac738037b8952eed060890"
     }
   },
   "collection": {
@@ -21,21 +21,21 @@
     "authentic": false,
     "norms": 7,
     "norms_parsed": 7,
-    "provisions_parsed": 21
+    "provisions_parsed": 23
   },
   "findings": {
     "file": "faults.jsonl",
     "schema": "finding/1",
-    "total": 10,
+    "total": 12,
     "by_state": {
-      "candidate": 8,
+      "candidate": 10,
       "confirmed": 2,
       "withdrawn": 0
     },
     "by_check": [
       {
         "check": "reference-to-repealed",
-        "candidate": 3,
+        "candidate": 5,
         "confirmed": 1,
         "withdrawn": 0,
         "held_back": null

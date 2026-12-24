@@ -86,7 +86,7 @@ class Fixture(unittest.TestCase):
 
     def test_provisions_and_their_references(self) -> None:
         articles = {a.id: a for a in self.norms["ZZ-A-2025-7"].articles}
-        self.assertEqual(list(articles), [f"wage-act/{n}" for n in range(3, 8)])
+        self.assertEqual(list(articles), [f"wage-act/{n}" for n in range(3, 10)])
         self.assertEqual(articles["wage-act/4"].versions[0].refs, (Target("ZZ-A-2019-2", "6"),))
         self.assertEqual(
             articles["wage-act/7"].versions[0].refs,

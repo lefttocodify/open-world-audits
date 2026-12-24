@@ -82,6 +82,48 @@
           "text": "7. Offences\n\nAn employer who does not pay the minimum wage under section 3, or keep the records under section 12, commits an offence.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
         }
       ]
+    },
+    {
+      "anchor": "s8",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-01-01",
+          "published": "2025-11-03",
+          "made_by": "ZZ-A-2025-7",
+          "text": "8. Deductions\n\nAn employer deducts from wages only what a law allows.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2026-07-01",
+          "published": "2026-06-15",
+          "made_by": "ZZ-A-2026-4",
+          "text": "8. Deductions\n\nRepealed by the Wage Amendment Act 2026.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2026-10-01",
+          "published": "2026-06-15",
+          "made_by": "ZZ-A-2026-4",
+          "text": "8. Deductions\n\nAn employer deducts from wages only what a law allows.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        },
+        {
+          "in_force_from": "2027-01-01",
+          "published": "2026-06-15",
+          "made_by": "ZZ-A-2026-4",
+          "text": "8. Deductions\n\nRepealed by the Wage Amendment Act 2026.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
+    },
+    {
+      "anchor": "s9",
+      "expires": null,
+      "wordings": [
+        {
+          "in_force_from": "2026-01-01",
+          "published": "2025-11-03",
+          "made_by": "ZZ-A-2025-7",
+          "text": "9. Payslips\n\nA payslip lists each deduction under section 8.\n\nThis text is invented for Open World Laws. It is not the law of any real place."
+        }
+      ]
     }
   ]
 }

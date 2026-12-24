@@ -19,7 +19,10 @@ How a span is read:
 - A version is in force from its start up to the start of the version that replaces it, within
   the days its norm is in force, and before the day the publisher stops showing the provision.
 - The raw span of a version ignores its norm and the provision's expiry: it is the days the
-  order of versions alone gives it. A notice of repeal holds over its raw span.
+  order of versions alone gives it.
+- A stretch is the days one repeal of a provision lasts: from the wording that records it, past
+  every wording that follows and records a repeal too, up to the wording that gives the
+  provision a text again. It ignores the provision's norm and its expiry, as a raw span does.
 -/
 
 namespace AuditCore
@@ -93,6 +96,27 @@ def rawSpan (a : Article) (j : Nat) : Option Span :=
   match a.versions[j]? with
   | none => none
   | some v => some ⟨v.start, (a.versions[j + 1]?).map (·.start)⟩
+
+/-- Whether the `j`th version opens a stretch: it is the first, or the one before it is a text.
+Only for a version that is a notice of repeal does this say anything. -/
+def opensStretch (a : Article) : Nat → Bool
+  | 0 => true
+  | j + 1 =>
+    match a.versions[j]? with
+    | some v => v.notice.isNone
+    | none => false
+
+/-- The day the first of these versions that is a text, and no notice of repeal, starts. -/
+def restoredOn : List Version → Option Day
+  | [] => none
+  | v :: rest => if v.notice.isNone then some v.start else restoredOn rest
+
+/-- The stretch the `j`th version opens: from its start up to the start of the first later version
+that is a text, with every notice of repeal between them. -/
+def stretch (a : Article) (j : Nat) : Option Span :=
+  match a.versions[j]? with
+  | none => none
+  | some v => some ⟨v.start, restoredOn (a.versions.drop (j + 1))⟩
 
 end Article
 

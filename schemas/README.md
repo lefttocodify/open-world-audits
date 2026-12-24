@@ -127,7 +127,7 @@ What each check puts in `texts`:
 
 | Check | `texts` |
 | --- | --- |
-| `reference-to-repealed` | `citing`, then `cited`. Either may be a whole norm, when the finding rests on the publisher's relations between norms. |
+| `reference-to-repealed` | `citing`, then `cited`. Either may be a whole norm, when the finding rests on the publisher's relations between norms. A cited provision that is repealed is in the wording that records its repeal: the first, where several follow one another. |
 | `reference-to-nothing` | `citing`, then `cited`. The cited text names a provision and has no `version`, since its norm does not contain it. |
 | `impossible-dates` | One `dated` text, whose interval ends before it starts; or `amending`, then `amended`. |
 | `duplicate-numbering` | Two or more `numbered` provisions, of one norm, in one version. Two provisions cannot share an id, so the parser tells them apart; in the example, `tax-code-2025/9-2` is the second provision numbered 9. |
@@ -140,6 +140,10 @@ What each check puts in `texts`:
 | `model` | The second model that read the texts, or `null` when a person read them. |
 | `at` | When the review was made. |
 | `note` | What the reader found, in one line. A withdrawal says how the parser misread the text. |
+
+### One citation, more than one finding
+
+A provision can be repealed, given a text again and repealed again. Each stretch of days from a repeal up to the next text is a finding of its own, about the wording that opens the stretch, if the citing wording was in force on a day of it. So one citation can make more than one finding of `reference-to-repealed`, each with its own `cited` version and its own id: in the example, `wage-act/9` cites `wage-act/8`, which is repealed twice. Wordings that record a repeal and follow one another, with no text between them, are one stretch and one finding.
 
 ### The statement
 
