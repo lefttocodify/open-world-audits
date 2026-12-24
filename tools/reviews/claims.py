@@ -45,6 +45,9 @@ LARGEST = 25
 LEASE = timedelta(days=7)
 LONGEST = timedelta(days=21)
 
+# How docs/checking-findings.md runs batch.py, from the root of a clone.
+COMMAND = "uv run --python 3.12 --no-project python tools/reviews/batch.py"
+
 COMPLETED = "completed"
 NOT_PLANNED = "not_planned"
 
@@ -230,7 +233,7 @@ def grant_message(claim: Claim, country: str, held: Grant, now: datetime) -> str
     return (
         f"{OPENING}{len(held.ids)} findings of the release {held.release}, to read by "
         f"{day(now + LONGEST)}.\n\n{ids}\n\n"
-        f"Run `python tools/reviews/batch.py new {claim.number}` to write "
+        f"Run `{COMMAND} new {claim.number}` to write "
         f"`reviews/{country}/{claim.number}.json` and the texts to read. The claim lapses after 7 "
         "days without activity, and after 21 days in all, but not while your pull request is "
         "ready and no check of it has failed. To give it up, close this issue and say why.\n\n"

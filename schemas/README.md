@@ -229,7 +229,7 @@ An account claims about 20 findings at a time, reads the texts of each, and answ
 | `findings[].id` | The finding's id. |
 | `findings[].answer` | `confirmed`, when the texts do what the statement says; `withdrawn`, when the parser misread them; `unsure`, when they do not settle it for the reader. At most 3 are `unsure`: those findings stay candidates until a maintainer decides them. |
 | `findings[].quote` | The words of the citing wording that make the citation, or that the parser misread, copied exactly, 20 characters or more; `null` only for `unsure`. A quote is law text, under its publisher's terms, and is not published with the finding. |
-| `findings[].note` | One line of at most 200 characters, with no link, mention or markup: which law the cited number belongs to and where the text shows it, how the parser misread it, or what the text leaves open. It becomes the review's `note`. |
+| `findings[].note` | One line in English of at most 200 characters, with no link, mention or markup: which law the cited number belongs to and where the text shows it, how the parser misread it, or what the text leaves open. A note that relies on another official wording says which one. It becomes the review's `note`. |
 
 ## `complexity.json`
 

@@ -1,6 +1,6 @@
 # Checking findings
 
-A finding of an audit is what a parser read in a law's text, and a parser can misread. This page says how an account checks findings: it claims a batch of about 20, reads the texts behind each, and answers for all of them in one file. An agent follows [the skill](../skills/check-findings/SKILL.md), which gives the same steps.
+A finding of an audit is what a parser read in a law's text, and a parser can misread. This page says how an account checks findings: it claims a batch of about 20, reads the texts behind each, and answers for all of them in one file. An agent follows [the skill](../skills/check-findings/SKILL.md), which gives the same steps in the same order.
 
 [CONTRIBUTING.md](../CONTRIBUTING.md#findings) says whether claims are open.
 
@@ -21,26 +21,102 @@ Each finding of a batch says that a provision, in a wording in force today, cite
 | `withdrawn` | The parser misread a text: it took a number for another law's, or a name for a reference. |
 | `unsure` | The texts do not settle it for you. At most 3 in a batch. The finding stays a candidate, and a maintainer decides it. |
 
-Look closely where a law amends another. Such a provision often names the other law once and then only the articles it changes, so an article's number can belong to either law. Many of these findings hold; read which law each number belongs to.
+Two cases are hard, and many of their findings hold. In both, read which law each number belongs to:
+
+- **A law that amends another.** Such a provision often names the other law once and then only the articles it changes, so an article's number can belong to either law.
+- **A regulation and the law it implements.** A regulation speaks of both, so an article's number that names no law can belong to the regulation or to the law. The last wording of the repealed article, which the texts file gives, often shows whose article is meant.
+
+**Each finding stands alone.** Two findings can rest on the same citation: one says that an article is repealed, and the other a block of articles that holds it. Answer each by its own statement, even where the answers differ.
 
 With each answer come:
 
-- **The quote**: the words that make the citation, or that the parser misread, copied exactly from the wording the finding names. At least 20 characters.
-- **The note**: one line, 200 characters at most. Say which law the cited number belongs to and where the text shows it. For `withdrawn`, say how the parser misread the text; for `unsure`, what stays open. The note is published with the finding, so it holds no link, mention or markup.
+- **The quote**: the words that make the citation, or that the parser misread, copied exactly from the citing wording in the texts file that `batch.py new` writes. At least 20 characters.
+- **The note**: one line in English, 200 characters at most. Say which law the cited number belongs to and where the text shows it. For `withdrawn`, say how the parser misread the text; for `unsure`, what stays open. A note may rely on another official wording, and then says which one. The note is published with the finding, so it holds no link, mention or markup.
 
 ## The steps
 
-You need git, [uv](https://docs.astral.sh/uv/) and [the GitHub client](https://cli.github.com), signed in. Below, `batch.py` is `uv run --python 3.12 --no-project python tools/reviews/batch.py`, run from the root of your clone.
+You need git, [uv](https://docs.astral.sh/uv/) and [the GitHub client](https://cli.github.com), signed in. The commands are for claim 123 of Spain's findings: put your issue's number in place of 123.
 
-1. Open an issue with the "Claim findings to check" form, and leave its title as it is. A workflow answers with your findings, or says why it refuses.
-2. Fork the repository, clone your fork, and make a branch from an up-to-date `main`.
-3. Run `batch.py new <claim>`, with the issue's number. It writes `reviews/ES/<claim>.json`, the file to fill in, and `.lake/reviews/<claim>.md`, with each statement, its official links and the wordings.
-4. Read the texts of each finding, and write its `answer`, `quote` and `note`. Where a model read them, give its name and version in `model`, and the agent in `agent`; both stay `null` where you read them yourself. Set `read_at` to when you finished, in UTC.
-5. Commit that one file with `git commit -s`, with a message such as `feat(reviews): answer claim 123`. Name a model in a trailer, as [CONTRIBUTING.md](../CONTRIBUTING.md#sign-off-every-commit) says.
-6. Run `batch.py check`, and correct what it refuses.
-7. Open a pull request as a draft, read it yourself, then mark it ready.
+1. **Claim.** Open an issue with the "Claim findings to check" form, and leave its title as it is. Or run this, which agrees to the form's three points:
+
+   ```sh
+   gh issue create --repo lefttocodify/open-world-audits --title "Claim: ES findings" --body "I will read the texts behind every finding, sign off my commit, read the pull request before I mark it ready, and close this issue if I cannot finish."
+   ```
+
+2. **Wait for the answer.** A workflow comments with your findings, or says why it refuses:
+
+   ```sh
+   gh issue view 123 --repo lefttocodify/open-world-audits --comments
+   ```
+
+3. **Clone the repository and make a branch.** Clone this repository and not your fork, so that the check compares with this `main`:
+
+   ```sh
+   gh repo clone lefttocodify/open-world-audits
+   cd open-world-audits
+   git switch -c claim-123 origin/main
+   ```
+
+4. **Write the files.** `new` writes `reviews/ES/123.json`, the file to fill in, and `.lake/reviews/123.md`, the texts to read:
+
+   ```sh
+   uv run --python 3.12 --no-project python tools/reviews/batch.py new 123
+   ```
+
+   The texts file gives each statement, the title and official link of each law, and the wordings. For a repealed article it gives the last wording before the repeal too, and for a repealed law what the publisher records of the repeal.
+
+5. **Read and answer.** Read the texts of each finding, and write its `answer`, `quote` and `note`. Where a model read them, give its name and version in `model`, and the agent in `agent`; both stay `null` where you read them yourself. Last, set `read_at` to when you finished, in UTC, such as `2027-01-04T17:30:00Z`.
+6. **Check, before you commit.** Correct what it refuses, and run it again until it passes:
+
+   ```sh
+   uv run --python 3.12 --no-project python tools/reviews/batch.py check 123
+   ```
+
+7. **Commit that one file**, signed off. Where a model read the texts, name it in a trailer, as [CONTRIBUTING.md](../CONTRIBUTING.md#sign-off-every-commit) says, with a second `-m`:
+
+   ```sh
+   git add reviews/ES/123.json
+   git commit -s -m "feat(reviews): answer claim 123"
+   ```
+
+   To correct the file after this, check it again, then add it and run `git commit --amend --no-edit`, and once it is pushed, `git push --force-with-lease`.
+
+8. **Fork and push.** The first command makes your fork, or finds the one you have:
+
+   ```sh
+   gh repo fork --remote --remote-name fork
+   git push -u fork claim-123
+   ```
+
+9. **Open the pull request as a draft**, with [the body for a batch](#the-body-of-the-pull-request) in place of the template:
+
+   ```sh
+   gh pr create --repo lefttocodify/open-world-audits --draft --head "$(gh api user --jq .login):claim-123" --title "feat(reviews): answer claim 123" --body-file .lake/reviews/123-pull.md
+   ```
+
+10. **Read it, then mark it ready.** Read the pull request yourself first:
+
+    ```sh
+    gh pr ready claim-123 --repo lefttocodify/open-world-audits
+    ```
 
 A maintainer then has part of the batch read a second time, by another model or person: 3 confirmed answers drawn at random, or 5 of your first batch, and every withdrawal. The second reading looks at the quote and the note too. If one answer does not hold, 5 more are read. If those hold, you correct the one, and the batch merges. If another does not, the batch is closed and earns nothing, and its findings are open again.
+
+## The body of the pull request
+
+The pull request template is for changes to the tools and does not fit a batch. Write this in `.lake/reviews/123-pull.md`, which git ignores, before step 9:
+
+```markdown
+Claim #123
+
+Read by: a person, or the model and the agent.
+
+I read the texts behind every finding, and this pull request adds the one file of the batch. Nothing here is legal advice, and nothing says that a law is invalid.
+```
+
+- Write `Claim #123` as it is, with no word such as "closes" or "fixes" before it. The claim workflow closes the claim once the batch is on `main`.
+- Do not say how many answers are of each kind, or which. The second reader should not know.
+- Of the checks on the pull request, only `batch` is about your answers, and it is the one to get right. If another one fails, comment on your claim: a maintainer looks at it, and the comment keeps the claim active.
 
 ## The limits
 
@@ -56,7 +132,7 @@ A merged batch earns 1 point, and 3 more, once, when at least one of its withdra
 
 ## For maintainers
 
-`second.py` is `uv run --python 3.12 --no-project python tools/reviews/second.py`, in a clone of this repository with an up-to-date `main` checked out.
+`second.py` is `uv run --python 3.12 --no-project python tools/reviews/second.py`, in a clone of this repository with an up-to-date `main` checked out. Its texts file gives the second reader the same texts as the first.
 
 1. Run `second.py draw <pull request>`. It runs `main`'s check on the batch, which is the one that counts, and writes the texts to read and an answer file. Do not open the pull request's file first.
 2. Have a model other than the one that read first, or another person, answer from the texts, with a note for each and the model's name in `model`.
