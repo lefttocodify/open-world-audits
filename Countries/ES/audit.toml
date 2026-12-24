@@ -12,10 +12,9 @@ authentic = false
 # something specific about a real text, so a check that reads prose is
 # published only once a sample read by hand shows that its candidates hold. A
 # check held back still runs, and the summary counts its findings, with the
-# reason, but faults.jsonl leaves them out. reference-to-repealed is listed so
-# that a trial writes its findings, from which a sample is drawn. Its case of a
-# wording that cites a norm did not pass the last sample, so publish.toml does
-# not list Spain, and nothing is published.
+# reason, but faults.jsonl leaves them out. The three cases of
+# reference-to-repealed each passed a sample of 30 from the third trial, as the
+# README says.
 publish = ["reference-to-repealed"]
 
 [held_back]
