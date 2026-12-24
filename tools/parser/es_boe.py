@@ -97,7 +97,9 @@ blocks; blocks that still share an id are left out, with a remark. The text mirr
 states this rule, and tests/test_es_provision_ids.py runs its test vectors, read at the pinned
 commit of the mirror, against the adapter.
 
-The status and dates of the norm come from its norm entry in the text mirror.
+The status and dates of the norm come from its norm entry in the text mirror. The official page a
+finding links to is the norm's page for readers, https://www.boe.es/buscar/act.php?id=<norm>, on
+which each block has its anchor: the entry gives the address of the raw copy.
 """
 
 from __future__ import annotations
@@ -129,6 +131,8 @@ from normdata import (
 
 NAME = "es-boe-consolidada"
 VERSION = "0.1.0"
+# The page of a norm for readers, before the norm's id.
+PAGE = "https://www.boe.es/buscar/act.php?id="
 
 RELATIONS: dict[str, RelationKind] = {
     "330": "cites",
@@ -1045,7 +1049,7 @@ class Adapter:
             relations=relations_of(data),
             articles=tuple(articles),
             raw_sha256=entry["raw_sha256"],
-            url=entry["url"],
+            url=PAGE + own,
             language="es",
             authentic=False,
         )
