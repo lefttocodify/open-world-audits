@@ -46,8 +46,11 @@ The adapter takes the publisher's data as it is:
   ANEXO III A) and ANEXO III B), share it. For the numbers the checks compare, and only for
   them, a heading whose title starts with TEXTO or ANEJO opens a part too, as the heading
   "TEXTO" before the texto refundido a royal decree approves does: the decree's "Disposición
-  final" and the text's are not one provision numbered twice. The rule of ids, below, does not
-  read those headings, so they change no id.
+  final" and the text's are not one provision numbered twice. So does any heading after which a
+  part's numbers begin again, at article 1 or at "Primera." or "Única.", as in the technical
+  instructions a decree approves one after another, or in the agreement that follows a treaty:
+  such parts are named parte-2, parte-3 and so on. The rule of ids, below, does not read those
+  headings, so they change no id.
 
 The publisher lists the versions of a block in an order that is mostly, and not always, that of
 their publication, and a norm can amend a wording that is not in force yet. So the adapter orders
@@ -88,7 +91,9 @@ It reads from the text of each version, as a reader would:
   "Disposición adicional sexagésima primera", "Disposición adicional bis" and "Disposición final
   2" each carry it all, as in articulo-588-bis-c. A heading that names no provision by a number
   carries none: "Sección 1.ª", "Disposición transitoria", or a heading or caption such as
-  "CAPÍTULO IV" under a title that carries a range.
+  "CAPÍTULO IV" under a title that carries a range. Where the publisher shows one provision in two
+  blocks, with the same heading and text, its number counts once, for the block that shows it
+  longer, with a remark.
 - whether it only records that the provision is repealed, annulled or left without content:
   its text after the heading is only "(Derogado)", "(Anulado)", "(Suprimido)" or "(Sin
   contenido)", in any gender or number.
@@ -306,6 +311,10 @@ INTERIM = re.compile(r"(?:(?!\bref\. ).)*\bcon vigencia exclusiva(?:mente)?\b")
 # The start of the note on a version by which a norm repeals the whole provision.
 GONE = re.compile(r"se (?:deroga|suprime) por\b")
 PARTS = ("nuevo anexo", "anexo", "texto refundido", "reglamento", "estatuto")
+# A day after every day a norm gives.
+NEVER = "9999-12-31"
+# The numbers that begin a part.
+FIRST = frozenset({"articulo-1", "primero", "primera", "unico", "unica"})
 # The widest range of articles read as citing each article in it.
 RANGE_MAX = 50
 
@@ -1015,18 +1024,65 @@ def blocks_of(data: ET.Element, own: str) -> list[Block]:
     """Read every provision of a norm, with the part each belongs to."""
     blocks: list[Block] = []
     part = text = ""
+    # The first numbers of each part, and whether a heading follows the last provision read.
+    begun: set[tuple[str, str]] = set()
+    headed = False
+    parts = 1
     for block in data.iterfind("texto/bloque"):
         kind, title = block.get("tipo"), block.get("titulo") or ""
         if kind == "encabezado":
+            headed = True
             if (opened := part_name(title)) is not None:
                 part = text = opened
             else:
                 text = part_name(title, TEXT) or text
         elif kind == "precepto" and block.find("version") is not None:
             read = block_of(block, own)
+            first = FIRST.intersection(full_numbers(fold(title)))
+            if headed and any((text, number) in begun for number in first):
+                parts += 1
+                text = f"parte-{parts}"
+            begun.update((text, number) for number in first)
+            headed = False
             read.part, read.text = part, text
             blocks.append(read)
+    count_once(blocks)
     return blocks
+
+
+# A wording of a block, after the days it holds from and until.
+Held = tuple[str, str, Block, Wording]
+
+
+def longest_first(held: Sequence[Held]) -> list[Held]:
+    """Return wordings by the day each starts, and the longest first where days are the same."""
+    return sorted(sorted(held, key=lambda h: h[1], reverse=True), key=lambda h: h[0])
+
+
+def count_once(blocks: Sequence[Block]) -> None:
+    """Take its number from a wording that another block shows for as long, or longer.
+
+    The publisher sometimes shows one provision in two blocks, or gives the block that replaces
+    another the other's wordings too. Two wordings are one where they have the same numbers,
+    heading and text: the number stays with the one that holds longer, or with the first.
+    """
+    shown: dict[tuple[str, tuple[str, ...], str, str], list[Held]] = {}
+    for block in blocks:
+        for at, wording in enumerate(block.wordings, start=1):
+            end = block.wordings[at].start if at < len(block.wordings) else NEVER
+            text = fold(" ".join(wording.body))
+            if wording.numbers and text and not wording.notice:
+                key = (block.text, wording.numbers, wording.heading, text)
+                held = (wording.start, min(end, block.expires or NEVER), block, wording)
+                shown.setdefault(key, []).append(held)
+    for same in shown.values():
+        kept: list[tuple[str, str, Block]] = []
+        for start, end, block, wording in longest_first(same):
+            if any(a <= start and end <= b and block is not other for a, b, other in kept):
+                wording.numbers = ()
+                block.remarks.append("text that another block shows too, its number counted once")
+            else:
+                kept.append((start, end, block))
 
 
 def renumber(blocks: Sequence[Block]) -> dict[str, set[str]]:

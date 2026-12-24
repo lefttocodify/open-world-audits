@@ -811,6 +811,50 @@ class RawCopies(unittest.TestCase):
         self.assertEqual(numbers[0], ())
         self.assertEqual(len(numbers[1]), 4)
 
+    def numbers(self, *blocks: str) -> list[tuple[str, ...]]:
+        """Return the numbers that the first version of each provision carries."""
+        return [a.versions[0].numbers for a in self.parse(*blocks).articles]
+
+    def test_numbers_that_begin_again_after_a_heading_open_a_part(self) -> None:
+        # As in the agreement that follows the treaty of BOE-A-1983-32829.
+        def article(anchor: str, number: str) -> str:
+            text = f"Texto de {anchor}."
+            return block(anchor, f"Artículo {number}", version(f"Artículo {number}.", text))
+
+        first, second = article("a1", "1"), article("a2", "2")
+        again, last = article("a1-2", "1"), article("a2-2", "2")
+        heading = block("ac", "ACUERDO ADMINISTRATIVO", kind="encabezado")
+        self.assertEqual(
+            self.numbers(first, second, heading, again, last),
+            [("articulo-1",), ("articulo-2",), ("parte-2.articulo-1",), ("parte-2.articulo-2",)],
+        )
+        # With no heading between them, two provisions carry one number.
+        self.assertEqual(self.numbers(first, second, again)[2], ("articulo-1",))
+        # A heading after which the numbers go on opens none.
+        self.assertEqual(self.numbers(first, heading, second, last)[1:], [("articulo-2",)] * 2)
+        self.assertEqual(
+            self.numbers(
+                block("dt", "Única", version("Única.", "Texto.")),
+                block("dd", "DISPOSICIÓN DEROGATORIA", kind="encabezado"),
+                block("dd-2", "Única", version("Única.", "Otro.")),
+            ),
+            [("unica",), ("parte-2.unica",)],
+        )
+
+    def test_a_provision_shown_in_two_blocks_counts_once(self) -> None:
+        # As in article 3 of BOE-A-1985-4616.
+        first = block("a3", "Artículo 3", version("Artículo 3.", "Texto."))
+        again = block("da", "Artículo 3", version("Artículo 3.", "Texto."))
+        other = block("da", "Artículo 3", version("Artículo 3.", "Otro."))
+        self.assertEqual(self.numbers(first, again), [("articulo-3",), ()])
+        kind = "text that another block shows too, its number counted once"
+        self.assertEqual(self.remarked(), [kind])
+        self.assertEqual(self.numbers(first, other), [("articulo-3",)] * 2)
+        # As in article 78 of BOE-A-2009-16839, whose second block goes on after the first ends.
+        gone = block("a3", "Artículo 3", version("Artículo 3.", "Texto."), expires="20160101")
+        self.assertEqual(self.numbers(gone, again), [(), ("articulo-3",)])
+        self.assertEqual(self.numbers(again, gone), [("articulo-3",), ()])
+
     def test_a_heading_that_writes_the_titles_number_short_carries_the_titles(self) -> None:
         norm = self.parse(
             block("da1", "Disposición adicional primera", version("Primera.", "Texto.")),
@@ -1055,7 +1099,7 @@ class RawCopies(unittest.TestCase):
 
     def test_blocks_that_would_share_an_id_are_named_by_their_anchors(self) -> None:
         seventh = block("a7", "Artículo 7", version("Artículo 7.", "Texto."))
-        again = block("a7-2", "Artículo 7", version("Artículo 7.", "Texto."))
+        again = block("a7-2", "Artículo 7", version("Artículo 7.", "Otro texto."))
         eighth = block("a8", "Artículo 8", version("Artículo 8.", "Texto."))
         ids = ["boe-a-2015-3178/a7", "boe-a-2015-3178/a7-2", "boe-a-2015-3178/articulo-8"]
         self.assertEqual([a.id for a in self.parse(seventh, again, eighth).articles], ids)
