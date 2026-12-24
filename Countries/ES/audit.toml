@@ -13,7 +13,9 @@ authentic = false
 # published only once a sample read by hand shows that its candidates hold. A
 # check held back still runs, and the summary counts its findings, with the
 # reason, but faults.jsonl leaves them out.
-publish = ["reference-to-repealed", "impossible-dates", "duplicate-numbering"]
+publish = ["reference-to-repealed"]
 
 [held_back]
 reference-to-nothing = "Its findings rest on the parser's reading of references in the text, and no sample read by hand has yet shown that they hold for this collection."
+impossible-dates = "Of 30 findings drawn at random from a run of the whole collection and read against the texts they name, 14 hold. Most of the others are true and show nothing wrong: the state gazette published many regional laws late and out of order, so a norm that amends or repeals another can be published before it."
+duplicate-numbering = "Of 30 findings drawn at random from a run of the whole collection and read against the texts they name, 21 hold. In the others the parser reads a number short, or does not tell the parts of a norm apart, or the publisher shows one article in two blocks."

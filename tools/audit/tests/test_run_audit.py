@@ -109,10 +109,13 @@ class Publishing(unittest.TestCase):
                 config = run_audit.config_of(path.parent.name, ROOT)
                 run_audit.held_back_of(config, checks)
 
-    def test_spain_holds_reference_to_nothing_back_and_zedland_publishes_all(self) -> None:
+    def test_spain_publishes_one_check_and_zedland_publishes_all(self) -> None:
         checks = run_audit.fault_checks()
         spain = run_audit.held_back_of(run_audit.config_of("ES", ROOT), checks)
-        self.assertEqual([item["check"] for item in spain], ["reference-to-nothing"])
+        self.assertEqual(
+            [item["check"] for item in spain],
+            ["reference-to-nothing", "impossible-dates", "duplicate-numbering"],
+        )
         self.assertEqual(run_audit.held_back_of(run_audit.config_of("ZZ", ROOT), checks), [])
 
 
