@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import datetime
 import io
 import json
 import shutil
@@ -73,6 +74,9 @@ class Plan(unittest.TestCase):
         pin = publish.read_toml(ROOT / "texts-pin.toml")
         outputs, notices = publish.plan(self.root)
         self.assertEqual(notices, [])
+        dated = datetime.date.fromisoformat(outputs.pop("date"))
+        today = datetime.datetime.now(datetime.UTC).date()
+        self.assertLessEqual(abs((dated - today).days), 1)
         self.assertEqual(
             outputs,
             {
@@ -199,16 +203,59 @@ class Plan(unittest.TestCase):
 class FakeGh:
     """Stands in for gh: records each command, and answers as a test sets it to."""
 
-    def __init__(self, *, published: bool = False, fails: bool = False) -> None:
+    def __init__(
+        self, *, published: bool = False, tagged: bool = True, fails: bool = False
+    ) -> None:
         self.commands: list[list[str]] = []
         self.published = published
+        self.tagged = tagged
         self.fails = fails
 
     def __call__(self, command: Sequence[str]) -> int:
         self.commands.append(list(command))
         if command[:3] == ["gh", "release", "view"]:
             return 0 if self.published else 1
+        if "--jq" in command:
+            return 0 if self.tagged else 1
         return 1 if self.fails else 0
+
+
+class Tags(unittest.TestCase):
+    COMMIT = "a" * 40
+
+    def tag(self, gh: FakeGh, commit: str = COMMIT, run: str = "7") -> str:
+        argv = ["tag", "ES", "--repo", REPO, "--commit", commit]
+        argv += ["--date", "2027-01-04", "--run", run]
+        code, printed = quietly(publish.main, argv, {}, gh, ROOT)
+        self.assertEqual(code, 0)
+        return printed
+
+    def test_the_commit_a_run_audits_is_tagged(self) -> None:
+        gh = FakeGh(tagged=False)
+        printed = self.tag(gh)
+        look, create = gh.commands
+        self.assertEqual(look[2], f"repos/{REPO}/commits/tags/ES-2027-01-04-7")
+        self.assertIn(self.COMMIT, look[4])
+        fields = ["-f", "ref=refs/tags/ES-2027-01-04-7", "-f", f"sha={self.COMMIT}"]
+        self.assertEqual(create, ["gh", "api", f"repos/{REPO}/git/refs", "--silent", *fields])
+        self.assertIn(f"tagged {self.COMMIT} as ES-2027-01-04-7", printed)
+
+    def test_a_tag_made_already_is_not_made_again(self) -> None:
+        gh = FakeGh(tagged=True)
+        self.assertIn("already", self.tag(gh))
+        self.assertEqual(len(gh.commands), 1)
+
+    def test_a_tag_that_fails_stops_the_run(self) -> None:
+        with self.assertRaises(SystemExit) as stop:
+            self.tag(FakeGh(tagged=False, fails=True))
+        self.assertIn("start a new run", str(stop.exception))
+
+    def test_a_commit_or_a_run_number_that_is_not_one_is_refused(self) -> None:
+        for commit, run in (("main", "7"), ("a" * 39, "7"), (self.COMMIT, "07")):
+            gh = FakeGh()
+            with self.subTest(commit=commit, run=run), self.assertRaises(SystemExit):
+                self.tag(gh, commit, run)
+            self.assertEqual(gh.commands, [])
 
 
 class Releases(unittest.TestCase):
@@ -237,19 +284,21 @@ class Releases(unittest.TestCase):
         self.assertEqual(code, 0)
         return printed
 
-    def test_a_run_is_published_with_its_three_files_on_the_audited_commit(self) -> None:
+    def test_a_run_is_published_with_its_three_files_on_the_tag_of_the_audited_commit(self) -> None:
         gh = FakeGh()
         printed = self.release(gh)
-        view, create = gh.commands
+        view, look, create = gh.commands
         self.assertEqual(view, ["gh", "release", "view", "ZZ-2026-12-09-7", "--repo", REPO])
         files = [str(self.out / name) for name in publish.FILES]
         commit = self.summary["run"]["audit_commit"]
+        self.assertEqual(look[2], f"repos/{REPO}/commits/tags/ZZ-2026-12-09-7")
+        self.assertIn(commit, look[4])
         self.assertEqual(create[:4], ["gh", "release", "create", "ZZ-2026-12-09-7"])
         self.assertEqual(create[4:7], files)
         title = "Audit of ZZ, 2026-12-09"
-        options = ["--repo", REPO, "--target", commit, "--title", title, "--notes"]
-        self.assertEqual(create[7:14], options)
-        self.assertEqual(create[14:], [publish.notes_of(self.summary, REPO)])
+        options = ["--repo", REPO, "--verify-tag", "--title", title, "--notes"]
+        self.assertEqual(create[7:13], options)
+        self.assertEqual(create[13:], [publish.notes_of(self.summary, REPO)])
         self.assertIn("::notice::published ZZ-2026-12-09-7", printed)
 
     def test_the_notes_are_made_from_the_summary_alone(self) -> None:
@@ -281,6 +330,13 @@ class Releases(unittest.TestCase):
         printed = self.release(gh)
         self.assertEqual([command[2] for command in gh.commands], ["view"])
         self.assertIn("published already", printed)
+
+    def test_a_run_with_no_tag_on_the_audited_commit_is_not_published(self) -> None:
+        gh = FakeGh(tagged=False)
+        with self.assertRaises(SystemExit) as stop:
+            self.release(gh)
+        self.assertIn("no tag ZZ-2026-12-09-7", str(stop.exception))
+        self.assertEqual(len(gh.commands), 2)
 
     def test_a_release_that_fails_stops_the_job(self) -> None:
         with self.assertRaises(SystemExit):
