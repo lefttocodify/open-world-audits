@@ -261,8 +261,8 @@ class Releases(unittest.TestCase):
             f"{run['texts']['repo']} at {run['texts']['commit']}",
             run["texts"]["manifest_sha256"],
             f"{REPO} at {run['audit_commit']}, with the parser zz-consolidated 0.1.0",
-            "- Norms: 7 in the collection, 7 parsed, with 21 provisions.",
-            "- Findings: 10, of which 8 candidates, 2 confirmed and 0 withdrawn.",
+            "- Norms: 7 in the collection, 7 parsed, with 23 provisions.",
+            "- Findings: 12, of which 10 candidates, 2 confirmed and 0 withdrawn.",
             self.summary["notice"],
             "CC BY 4.0",
         ):

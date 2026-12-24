@@ -112,16 +112,17 @@ def citesRepealedProvisionAt (a b : Norm) (p : String) (start : Day) (n q : Stri
     match b.articles[l]?, a.spanAt? i j with
     | some qa, some cs =>
       same qa.id q &&
-        match qa.versions[m]?, qa.rawSpan m with
-        | some w, some ws =>
-          w.start == since && w.notice == some notice && w.numbers.any (same n) && ws.overlaps cs
+        match qa.versions[m]?, qa.stretch m with
+        | some w, some gone =>
+          w.start == since && w.notice == some notice && w.numbers.any (same n) &&
+            qa.opensStretch m && gone.overlaps cs
         | _, _ => false
     | _, _ => false
 
 /-- Provision `p` of `a`, in its wording in force from `start`, cites the provision of `b` that
 carries the number `n`; provision `q` of `b` carries it in a wording from `since` that only
-records that `q` is repealed, annulled or left without content (`notice`); and that notice holds
-on some day the wording of `p` is in force. -/
+records that `q` is repealed, annulled or left without content (`notice`), and follows a text or
+nothing; and the wording of `p` is in force on some day before `q` has a text again. -/
 def CitesRepealedProvision (a b : Norm) (p : String) (start : Day) (n q : String) (since : Day)
     (notice : Notice) : Prop :=
   ∃ i j k l m, citesRepealedProvisionAt a b p start n q since notice i j k l m = true

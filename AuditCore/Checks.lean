@@ -18,10 +18,14 @@ in force, and `AuditCore.Facts` states each kind of finding exactly):
   some day from the day the cited norm is repealed or annulled, cites that norm as a whole, or a
   number that one of its provisions carries. (3) A wording cites a number that a provision
   carries in a wording which only records that the provision is repealed, annulled or left
-  without content, while both wordings hold. A norm that is spent is not repealed. (2) and (3)
-  rest on the parser's reading. A reference within one norm counts. A reference that is the
+  without content, and the citing wording is in force on some day before the provision has a
+  text again. There is one finding for each stretch of such days, about the notice that opens
+  it: notices that follow one another with no text between them are one stretch, and a provision
+  restored and repealed again has two. A norm that is spent is not repealed. (2) and (3) rest on
+  the parser's reading. A reference within one norm counts. A reference that is the
   repeal or the amendment itself makes no finding: one from a norm that the publisher records as
-  repealing the cited norm, and one to a wording that the citing norm made.
+  repealing the cited norm, one to a wording that the citing norm made, and one to a stretch
+  that such a wording opens.
 - `reference-to-nothing`. A wording, in force on at least one day, cites a number of a norm in the
   collection, and no provision of that norm carries the number in any wording that holds on a
   day the citing wording is in force. This covers a number the norm never had, and one cited
@@ -55,17 +59,14 @@ def citedProvisionFindings (l : Lookup) (a : Norm) (art : Article) (v : Version)
   let citing := Text.ofArticle .citing a art v.start
   let mut out := #[]
   let carriers := l.carrying place n
-  -- Case (3): the first wording of each provision that only records its repeal.
-  let mut seen : Array Nat := #[]
+  -- Case (3): each stretch of a provision, by the notice that opens it.
   for (lq, m) in carriers do
-    if seen.contains lq then continue
     let some qa := b.articles[lq]? | continue
     let some w := qa.versions[m]? | continue
-    let some ws := qa.rawSpan m | continue
+    let some gone := qa.stretch m | continue
     let some notice := w.notice | continue
     if w.madeBy == a.id then continue
-    if ws.overlaps cs then
-      seen := seen.push lq
+    if qa.opensStretch m && gone.overlaps cs then
       out := out.push
         { check := .referenceToRepealed, restsOn := .parsedText
           texts := [citing, Text.ofArticle .cited b qa w.start]
