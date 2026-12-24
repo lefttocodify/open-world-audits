@@ -53,8 +53,10 @@ def heldBack (publish : List String) (held : List (String × String)) :
 def inputs (text : String) : Except String
     (Export.Run × Export.About × List (String × Export.Review) × Export.HeldBack) := do
   let j ← Lean.Json.parse text
+  let date ← field j ["run", "date"]
+  let some day := Day.ofIso date | throw s!"the date {date} is not a day, as YYYY-MM-DD"
   let run : Export.Run := {
-    date := ← field j ["run", "date"], auditCommit := ← field j ["run", "audit_commit"]
+    date := day, auditCommit := ← field j ["run", "audit_commit"]
     parserName := ← field j ["run", "parser", "name"]
     parserVersion := ← field j ["run", "parser", "version"]
     textsRepo := ← field j ["run", "texts", "repo"]
@@ -93,7 +95,7 @@ def main (jurisdiction : String) (collection : Collection) (args : List String) 
       IO.eprintln s!"{inputsPath}: {e}"
       return 2
   let l := Lookup.of collection
-  let fs := Export.findings jurisdiction l (reviews.lookup ·)
+  let fs := Export.findings jurisdiction l run.date (reviews.lookup ·)
   for (id, _) in reviews do
     unless fs.any (·.id == id) do
       IO.eprintln s!"no finding of this run has the id {id}, so its review is not used"
@@ -106,7 +108,7 @@ def main (jurisdiction : String) (collection : Collection) (args : List String) 
     (Export.complexityFile jurisdiction run (Checks.referenceChainDepth l))
   if ← System.FilePath.pathExists proofFolder then IO.FS.removeDirAll proofFolder
   IO.FS.createDirAll proofFolder
-  for (module, text) in Prove.files jurisdiction fs do
+  for (module, text) in Prove.files jurisdiction run.date fs do
     IO.FS.writeFile s!"{proofFolder}/{module}.lean" text
   let shown := (Export.published held fs).size
   IO.println s!"{fs.size} findings of {l.norms.size} norms, of which {fs.size - shown} held \

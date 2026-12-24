@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 import sys
 import tempfile
@@ -149,6 +150,24 @@ class Texts(unittest.TestCase):
         options = run_audit.arguments().parse_args(["ZZ", "--out", "out"])
         self.assertIsNone(options.evidence_address)
         self.assertEqual(options.evidence, [])
+
+
+class Date(unittest.TestCase):
+    def date(self, *arguments: str) -> str:
+        options = run_audit.arguments().parse_args(["ZZ", "--out", "out", *arguments])
+        return run_audit.date_of(options)
+
+    def test_a_run_over_a_fixture_keeps_a_fixed_date(self) -> None:
+        self.assertEqual(self.date("--fixture", "fixtures/ZZ"), run_audit.FIXTURE_DATE)
+
+    def test_a_date_given_is_the_date(self) -> None:
+        given = self.date("--fixture", "fixtures/ZZ", "--date", "2027-01-04")
+        self.assertEqual(given, "2027-01-04")
+
+    def test_a_run_over_the_texts_is_dated_today(self) -> None:
+        today = datetime.datetime.now(datetime.UTC).date()
+        dated = datetime.date.fromisoformat(self.date("--texts", "texts"))
+        self.assertLessEqual(abs((dated - today).days), 1)
 
 
 class Steps(unittest.TestCase):

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Audit summary",
-  "description": "audit-summary.json, contract audit-summary/1: what one audit run of one jurisdiction read, and its findings counted. It accompanies faults.jsonl and complexity.json. schemas/README.md explains every field.",
+  "description": "audit-summary.json, contract audit-summary/2: what one audit run of one jurisdiction read, and its findings counted. It accompanies faults.jsonl and complexity.json. schemas/README.md explains every field.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -16,7 +16,7 @@
   "properties": {
     "schema": {
       "description": "The contract this file follows.",
-      "const": "audit-summary/1"
+      "const": "audit-summary/2"
     },
     "notice": {
       "description": "The notice every data file of the project carries.",
@@ -87,7 +87,7 @@
         },
         "schema": {
           "description": "The contract each line of that file follows.",
-          "const": "finding/1"
+          "const": "finding/2"
         },
         "total": {
           "description": "How many findings the file holds. A check held back has none of its findings there.",
@@ -99,7 +99,7 @@
           "$ref": "#/$defs/state_counts"
         },
         "by_check": {
-          "description": "One entry per check that finds faults, in this order: its findings in faults.jsonl counted by state, and whether the jurisdiction holds the check back.",
+          "description": "One entry per check that finds faults, in this order: its findings in faults.jsonl counted by state and by on_run_date, and whether the jurisdiction holds the check back.",
           "type": "array",
           "minItems": 4,
           "prefixItems": [
@@ -108,6 +108,9 @@
               "properties": {
                 "check": {
                   "const": "reference-to-repealed"
+                },
+                "on_run_date": {
+                  "type": "object"
                 }
               }
             },
@@ -116,6 +119,9 @@
               "properties": {
                 "check": {
                   "const": "reference-to-nothing"
+                },
+                "on_run_date": {
+                  "type": "null"
                 }
               }
             },
@@ -124,6 +130,9 @@
               "properties": {
                 "check": {
                   "const": "impossible-dates"
+                },
+                "on_run_date": {
+                  "type": "null"
                 }
               }
             },
@@ -132,6 +141,9 @@
               "properties": {
                 "check": {
                   "const": "duplicate-numbering"
+                },
+                "on_run_date": {
+                  "type": "null"
                 }
               }
             }
@@ -299,8 +311,35 @@
         }
       }
     },
+    "run_date_counts": {
+      "description": "Findings of reference-to-repealed counted by how the days on which they hold lie beside the day of the run, run.date.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current",
+        "past",
+        "future"
+      ],
+      "properties": {
+        "current": {
+          "description": "How many hold on the day of the run.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "past": {
+          "description": "How many held last on a day before it.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "future": {
+          "description": "How many will hold first on a day after it.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "check_counts": {
-      "description": "The findings of one check in faults.jsonl, counted by state, and whether the check is held back.",
+      "description": "The findings of one check in faults.jsonl, counted by state and by on_run_date, and whether the check is held back.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -308,6 +347,7 @@
         "candidate",
         "confirmed",
         "withdrawn",
+        "on_run_date",
         "held_back"
       ],
       "properties": {
@@ -335,8 +375,19 @@
           "type": "integer",
           "minimum": 0
         },
+        "on_run_date": {
+          "description": "Its findings in faults.jsonl counted by their on_run_date; null for every check but reference-to-repealed.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/run_date_counts"
+            }
+          ]
+        },
         "held_back": {
-          "description": "Null when the jurisdiction publishes the check. Otherwise the check ran but is held back: faults.jsonl holds none of its findings, and this gives the reason and counts the findings the run made, by state.",
+          "description": "Null when the jurisdiction publishes the check. Otherwise the check ran but is held back: faults.jsonl holds none of its findings, and this gives the reason and counts the findings the run made, by state and by on_run_date.",
           "oneOf": [
             {
               "type": "null"
@@ -349,14 +400,15 @@
       }
     },
     "held_back": {
-      "description": "Why a check is held back, and the findings of it that the run made but did not publish, counted by state.",
+      "description": "Why a check is held back, and the findings of it that the run made but did not publish, counted by state and by on_run_date.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "reason",
         "candidate",
         "confirmed",
-        "withdrawn"
+        "withdrawn",
+        "on_run_date"
       ],
       "properties": {
         "reason": {
@@ -378,6 +430,17 @@
           "description": "How many of the findings held back a reader withdrew as parser errors.",
           "type": "integer",
           "minimum": 0
+        },
+        "on_run_date": {
+          "description": "The findings held back counted by their on_run_date; null for every check but reference-to-repealed.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/run_date_counts"
+            }
+          ]
         }
       }
     }

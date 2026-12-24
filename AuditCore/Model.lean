@@ -45,6 +45,24 @@ def iso (d : Day) : String :=
     String.ofList (List.replicate (width - s.length) '0') ++ s
   s!"{pad (d.ymd / 10000) 4}-{pad (d.ymd / 100 % 100) 2}-{pad (d.ymd % 100) 2}"
 
+/-- How many days the month `m` of the year `y` has. -/
+def monthLength (y m : Nat) : Nat :=
+  if m == 2 then if y % 4 == 0 && (y % 100 != 0 || y % 400 == 0) then 29 else 28
+  else if m == 4 || m == 6 || m == 9 || m == 11 then 30 else 31
+
+/-- The day that `YYYY-MM-DD` writes, if it is one. -/
+def ofIso (s : String) : Option Day := do
+  let [y, m, d] ← (s.splitOn "-").mapM (·.toNat?) | none
+  let day : Day := ⟨y * 10000 + m * 100 + d⟩
+  if 1 ≤ m && m ≤ 12 && 1 ≤ d && d ≤ monthLength y m && day.iso == s then some day else none
+
+/-- The day before `d`, in the calendar. -/
+def previous (d : Day) : Day :=
+  let (y, m) := (d.ymd / 10000, d.ymd / 100 % 100)
+  if d.ymd % 100 > 1 then ⟨d.ymd - 1⟩
+  else if m > 1 then ⟨y * 10000 + (m - 1) * 100 + monthLength y (m - 1)⟩
+  else ⟨(y - 1) * 10000 + 1231⟩
+
 end Day
 
 /-- A norm's status, as its publisher states it, on the scale the text mirror uses. -/

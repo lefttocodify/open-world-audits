@@ -6,8 +6,8 @@ This folder defines the three files. The schemas are the definition; this page e
 
 | File | Contract | Schema | What it holds |
 | --- | --- | --- | --- |
-| `audit-summary.json` | `audit-summary/1` | `audit-summary.schema.json` | What the run read, which code it ran, and its findings counted |
-| `faults.jsonl` | `finding/1`, on each line | `finding.schema.json` | The findings, one per line |
+| `audit-summary.json` | `audit-summary/2` | `audit-summary.schema.json` | What the run read, which code it ran, and its findings counted |
+| `faults.jsonl` | `finding/2`, on each line | `finding.schema.json` | The findings, one per line |
 | `complexity.json` | `complexity/1` | `complexity.schema.json` | The measures of each norm the parser read |
 
 `examples/` holds one run of the invented collection of `ZZ`, the jurisdiction the project reserves for invented law: the three files that `tools/audit/run_audit.py` writes for the fixture `fixtures/ZZ`, with the date, the audit commit and the reviews that `examples/example.toml` names. None of it is real law: the norms, their texts and their publisher are invented, the commit is made up, and `laws.zz.example` stands in for a publisher's site. CI runs the fixture the same way and checks that the run still writes exactly these files, so the example is always what the export writes.
@@ -56,11 +56,11 @@ The four faults make findings, in `faults.jsonl`. The measure makes none: it say
 
 | Field | Meaning |
 | --- | --- |
-| `schema` | Always `audit-summary/1`. |
+| `schema` | Always `audit-summary/2`. |
 | `notice` | Always the same sentence: not legal advice, no warranty, not an official publication, and what a finding is. |
 | `jurisdiction` | The jurisdiction whose collection the run read. |
 | `run` | What the run read and which code it ran. `complexity.json` carries the same object. |
-| `run.date` | The day the run was made. |
+| `run.date` | The day the run was made. `on_run_date` in `faults.jsonl` is about this day. |
 | `run.audit_commit` | The commit of this repository that the run built and ran. With it and `run.texts`, anyone can repeat the run. |
 | `run.model_version` | The version of `AuditCore`, the model every country shares. |
 | `run.parser.name` | The parser that read the raw copies. There is one parser for each publisher format. |
@@ -74,11 +74,12 @@ The four faults make findings, in `faults.jsonl`. The measure makes none: it say
 | `collection.norms_parsed` | How many of them the parser read. A norm it could not read has no findings and no measures, so the difference is worth showing. |
 | `collection.provisions_parsed` | How many provisions the parser found in the norms it read. |
 | `findings.file` | Always `faults.jsonl`. |
-| `findings.schema` | Always `finding/1`, the contract of each line of that file. |
+| `findings.schema` | Always `finding/2`, the contract of each line of that file. |
 | `findings.total` | How many findings the file holds, in every state. A check held back has none of its findings there. |
 | `findings.by_state` | The findings in the file counted by state: `candidate`, `confirmed` and `withdrawn`. |
-| `findings.by_check` | One entry for each of the four faults, in the order of the table above, even when it found nothing: `check`, then its findings in the file counted by state, then `held_back`. |
-| `findings.by_check[].held_back` | `null` when the jurisdiction publishes the check. Otherwise the check ran but is held back, as [Checks held back](#checks-held-back) explains: `reason` says why in a sentence or two, and `candidate`, `confirmed` and `withdrawn` count the findings the run made of it, none of which is in the file. |
+| `findings.by_check` | One entry for each of the four faults, in the order of the table above, even when it found nothing: `check`, then its findings in the file counted by state, then `on_run_date` and `held_back`. |
+| `findings.by_check[].on_run_date` | For `reference-to-repealed`, its findings in the file counted by their `on_run_date`: `current`, `past` and `future`, as [Current, past or future](#current-past-or-future) explains. `null` for the other three. |
+| `findings.by_check[].held_back` | `null` when the jurisdiction publishes the check. Otherwise the check ran but is held back, as [Checks held back](#checks-held-back) explains: `reason` says why in a sentence or two, and `candidate`, `confirmed`, `withdrawn` and `on_run_date` count the findings the run made of it, none of which is in the file. |
 | `measures.file` | Always `complexity.json`. |
 | `measures.schema` | Always `complexity/1`. |
 | `measures.checks` | The measures that file holds: `reference-chain-depth`. |
@@ -103,8 +104,9 @@ Each line is one finding.
 | `jurisdiction` | The jurisdiction of the run, as in the summary. |
 | `check` | The check that made the finding: one of the four faults. |
 | `rests_on` | `publisher-data` when the finding rests only on what the publisher gives as data, not read from prose: the status and dates of norms, their relations to other norms, and the dates and order of the versions of their provisions. `parsed-text` when it rests on the parser's reading of the text of provisions. The first kind is the reliable one; the second is where a candidate most needs a reader. The site shows the two apart. |
+| `on_run_date` | For `reference-to-repealed`, `current`, `past` or `future`: whether the finding holds on the day of the run. See [Current, past or future](#current-past-or-future). `null` for the other three checks. |
 | `texts` | The norms and provisions the finding involves, each with its role, in the order the check sets (see below). |
-| `statement` | One plain sentence that says what the texts do, which a reader can check against them. |
+| `statement` | What the texts do, in one plain sentence that a reader can check against them. Where `on_run_date` is `past` or `future`, a second sentence says until which day the finding held, or from which day it will hold. |
 | `theorem` | The full Lean name of the theorem that restates the finding over only the norms involved. The run generates it, and the kernel checks it. |
 | `state` | `candidate`, `confirmed` or `withdrawn`: see [States and reviews](#states-and-reviews). |
 | `review` | The reading that confirmed or withdrew the finding; `null` while it is a candidate. |
@@ -141,13 +143,23 @@ What each check puts in `texts`:
 | `at` | When the review was made. |
 | `note` | What the reader found, in one line. A withdrawal says how the parser misread the text. |
 
+### Current, past or future
+
+A finding of `reference-to-repealed` is true of some days: those on which the citing wording and its norm are in force and the cited norm, or the cited provision, is repealed. They are always one unbroken stretch, and `on_run_date` says how they lie beside the day of the run, `run.date` in the summary:
+
+- `current`: the day of the run is one of them. The reference is broken in the law as it stands.
+- `past`: the last of them is before the day of the run. The citing wording has been replaced or its norm has ended, or the cited provision has a text again.
+- `future`: the first of them is after the day of the run. The repeal, or the citing wording, is published and has not taken effect.
+
+Lean decides the value, and the finding's theorem states it with the day of the run, so the kernel checks both. `Claim.one_timing` in `AuditCore/Candidate.lean` proves that every finding whose theorem holds has exactly one of the three values, whatever the day. A reader who wants the problems in the law as it stands takes the findings that are `current`. The value can change from one run to the next while the finding, its id and its review stay the same.
+
 ### One citation, more than one finding
 
 A provision can be repealed, given a text again and repealed again. Each stretch of days from a repeal up to the next text is a finding of its own, about the wording that opens the stretch, if the citing wording was in force on a day of it. So one citation can make more than one finding of `reference-to-repealed`, each with its own `cited` version and its own id: in the example, `wage-act/9` cites `wage-act/8`, which is repealed twice. Wordings that record a repeal and follow one another, with no text between them, are one stretch and one finding.
 
 ### The statement
 
-The run renders the statement mechanically from the parsed structure; no person and no model writes it. It names the texts and says what they do, or what the publisher's data says about them, so that a reader with the official pages open can check it. It never says that a law is wrong, invalid or in conflict, and never what should be done about it. For example: "Provision wage-act/6 of ZZ-A-2025-7, in its wording in force from 1 January 2026, cites provision wage-act/5 of ZZ-A-2025-7, whose wording from 1 July 2026 records that it is repealed."
+The run renders the statement mechanically from the parsed structure; no person and no model writes it. It names the texts and says what they do, or what the publisher's data says about them, so that a reader with the official pages open can check it. It never says that a law is wrong, invalid or in conflict, and never what should be done about it. For example: "Provision wage-act/6 of ZZ-A-2025-7, in its wording in force from 1 January 2026, cites provision wage-act/5 of ZZ-A-2025-7, whose wording from 1 July 2026 records that it is repealed." A finding that does not hold on the day of the run says so in a second sentence, such as "This is past: it held until 30 September 2026, and provision wage-act/8 was given a text again from 1 October 2026." or "This is still to come: it will hold from 1 January 2027."
 
 ### Consolidated texts
 
@@ -183,7 +195,7 @@ printf 'reference-to-repealed\ncited\tZZ\tZZ-A-2025-7\twage-act/5\t2026-07-01\te
 
 Why it is formed this way:
 
-- **The same finding keeps its id from one run to the next.** The key holds only the check and the texts, so the run's date, the mirror commit, and the versions of the parser and the model do not change it. A review made in one run therefore applies in the next.
+- **The same finding keeps its id from one run to the next.** The key holds only the check and the texts, so the run's date, `on_run_date`, the mirror commit, and the versions of the parser and the model do not change it. A review made in one run therefore applies in the next.
 - **A new wording is a new finding.** The version is part of the key, so when a provision is amended, a finding about its new wording is a new candidate. A review holds only for the texts it read.
 - **What may change without changing the finding is left out.** The raw copy's hash covers a whole norm and changes whenever any of its provisions does; the official link may move; the statement's wording may improve. None of these is in the key.
 - **Order does not matter, roles do.** The lines are sorted, so a run may list the texts in any order and get the same id; the role is on each line, so swapping the citing and the cited text gives a different finding.
@@ -242,6 +254,7 @@ The project's design fixed the three files and most of what they hold. Where it 
 - **`collection.norms` beside `collection.norms_parsed`**, so that norms the parser could not read are counted, not hidden.
 - **Counts in the summary**, though they follow from `faults.jsonl`, so the site can show them without reading every finding; the checker keeps them equal.
 - **Checks held back, counted but not published.** A finding says something about a real text, so a check that reads prose is published only once a sample read by hand shows its candidates hold. The summary still says that it ran, why it is held back and what it found, so that a check held back is never shown as one that found nothing. `held_back` came into `audit-summary/1` before any run was published, so the contract kept its number.
+- **`on_run_date`, not only days in the statement.** A reference that was broken for a month in 2010 and one that is broken today are both true findings, and only the second is a problem in the law as it stands. The field tells them apart without reading prose, and the summary counts each. It came with `finding/2` and `audit-summary/2`; no run was published under the first versions.
 - **`by_check` as a list in a fixed order**, because check ids hold hyphens and keys are `snake_case`. Check ids are kebab-case values, like the project's other ids.
 - **`theorem`**, naming the theorem the kernel checked, so each finding points to its proof.
 - **`review.account` and `review.model`**, so that a reading by a second model is told apart from a person's, and is still tied to the account that ran it.
@@ -253,7 +266,7 @@ The project's design fixed the three files and most of what they hold. Where it 
 
 ## Checking a run's files
 
-`tools/schemas/check_output.py` reads a folder holding the three files of one run. It validates each JSON document, and each line of `faults.jsonl` on its own, against its schema with [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema). Then it checks what a schema cannot: that each id follows from its check and texts, that no text appears twice in a finding, that a duplicate numbering stays within one norm and one version, that ids and norms are unique and sorted, that the summary's counts match the findings and the norms, that no check held back has a finding in `faults.jsonl`, and that the three files describe one jurisdiction and one run.
+`tools/schemas/check_output.py` reads a folder holding the three files of one run. It validates each JSON document, and each line of `faults.jsonl` on its own, against its schema with [check-jsonschema](https://github.com/python-jsonschema/check-jsonschema). Then it checks what a schema cannot: that each id follows from its check and texts, that no text appears twice in a finding, that a duplicate numbering stays within one norm and one version, that ids and norms are unique and sorted, that the summary's counts match the findings and the norms, that a check held back counts each of its findings by the day of the run, that no check held back has a finding in `faults.jsonl`, and that the three files describe one jurisdiction and one run.
 
 The `lint` job runs it on `examples/` through the pre-commit hook `audit-output-examples`, which installs check-jsonschema pinned by commit:
 

@@ -8,9 +8,9 @@ and each line of faults.jsonl, is validated against its schema with
 check-jsonschema, which must be on PATH: the pre-commit hook installs it.
 Then come the rules a JSON Schema cannot state: each finding's id follows from
 its check and its texts, ids and norms are unique and sorted, the summary's
-counts match the findings and the norms, faults.jsonl holds no finding of a
-check held back, and the three files describe one run. The contract is written
-out in schemas/README.md.
+counts match the findings and the norms, a check held back counts each of its
+findings by the day of the run, faults.jsonl holds none of them, and the three
+files describe one run. The contract is written out in schemas/README.md.
 """
 
 from __future__ import annotations
@@ -42,6 +42,9 @@ FAULT_CHECKS = (
     "duplicate-numbering",
 )
 STATES = ("candidate", "confirmed", "withdrawn")
+# The check whose findings say how they stand on the day of the run, and what they can say.
+DATED_CHECK = "reference-to-repealed"
+RUN_DATE_VALUES = ("current", "past", "future")
 KEY_FIELDS = ("role", "jurisdiction", "norm", "provision", "version", "language")
 ID_HEX_DIGITS = 16
 # Files given to one check-jsonschema call, to stay well inside the limit on a command's length.
@@ -175,13 +178,39 @@ def tally(findings: list[Json]) -> Json:
     states = Counter(finding["state"] for finding in findings)
     by_check = []
     for check in FAULT_CHECKS:
-        counts = Counter(finding["state"] for finding in findings if finding["check"] == check)
-        by_check.append({"check": check} | {state: counts[state] for state in STATES})
+        mine = [finding for finding in findings if finding["check"] == check]
+        counts = Counter(finding["state"] for finding in mine)
+        dated = Counter(finding["on_run_date"] for finding in mine)
+        by_check.append(
+            {"check": check}
+            | {state: counts[state] for state in STATES}
+            | {
+                "on_run_date": {value: dated[value] for value in RUN_DATE_VALUES}
+                if check == DATED_CHECK
+                else None
+            }
+        )
     return {
         "total": len(findings),
         "by_state": {state: states[state] for state in STATES},
         "by_check": by_check,
     }
+
+
+def check_held_back(path: Path, by_check: list[Json]) -> list[str]:
+    """Return what is wrong with the counts of checks held back, whose findings no file holds."""
+    problems = []
+    for item in by_check:
+        held = item["held_back"]
+        if not held:
+            continue
+        dated, check = held["on_run_date"], item["check"]
+        if check != DATED_CHECK:
+            if dated is not None:
+                problems.append(f"{path}: {check} held back has counts by the day of the run")
+        elif dated is None or sum(dated.values()) != sum(held[state] for state in STATES):
+            problems.append(f"{path}: {check} held back does not count each finding by the day")
+    return problems
 
 
 def check_findings(path: Path, findings: list[Json]) -> list[str]:
@@ -246,6 +275,7 @@ def check_run(folder: Path, summary: Json, findings: list[Json], complexity: Jso
     for key, value in expected.items():
         if counted[key] != value:
             problems.append(f"{folder / SUMMARY}: findings.{key} does not match {FAULTS}")
+    problems += check_held_back(folder / SUMMARY, summary["findings"]["by_check"])
     held = {item["check"] for item in summary["findings"]["by_check"] if item["held_back"]}
     for n, finding in enumerate(findings, 1):
         if finding["check"] in held:

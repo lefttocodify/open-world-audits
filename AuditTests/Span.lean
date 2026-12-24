@@ -3,8 +3,8 @@ import AuditCore.Span
 /-!
 # Tests of days and spans
 
-How a day is written, and when a norm and each version of a provision are in force, as
-`AuditCore.Span` reads the model's dates.
+How a day is written, how a span lies beside a day, and when a norm and each version of a provision
+are in force, as `AuditCore.Span` reads the model's dates.
 -/
 
 namespace AuditTests.Span
@@ -13,6 +13,13 @@ open AuditCore
 
 #guard (⟨20260101⟩ : Day).iso == "2026-01-01"
 #guard (⟨9990315⟩ : Day).iso == "0999-03-15"
+
+#guard Day.ofIso "2028-02-29" == some ⟨20280229⟩
+#guard Day.ofIso "2026-02-29" == none
+-- The day before, across the end of a month, of February in and out of a leap year, and of a year.
+#guard [⟨20260115⟩, ⟨20260701⟩, ⟨20260801⟩, ⟨20280301⟩, ⟨20260301⟩, ⟨20000301⟩, ⟨21000301⟩,
+    ⟨20260101⟩].map Day.previous ==
+  [⟨20260114⟩, ⟨20260630⟩, ⟨20260731⟩, ⟨20280229⟩, ⟨20260228⟩, ⟨20000229⟩, ⟨21000228⟩, ⟨20251231⟩]
 
 /-- An invented norm with the given status and dates, and the given provisions. -/
 def norm (status : Status) (published inForceFrom ended : Option Day)
@@ -57,5 +64,10 @@ def holder : Norm := norm .repealed none (some ⟨20210101⟩) (some ⟨20250101
 #guard (Span.from' ⟨20200101⟩).overlaps ⟨⟨20190101⟩, some ⟨20200102⟩⟩
 #guard !(Span.from' ⟨20200101⟩).overlaps ⟨⟨20190101⟩, some ⟨20200101⟩⟩
 #guard !(⟨⟨20190101⟩, some ⟨20200101⟩⟩ : Span).contains ⟨20200101⟩
+
+-- The day before a span, its first day, its last day and the day after it.
+#guard [⟨20191231⟩, ⟨20200101⟩, ⟨20211231⟩, ⟨20220101⟩].map
+    (⟨⟨20200101⟩, some ⟨20220101⟩⟩ : Span).timing == [.future, .current, .current, .past]
+#guard (Span.from' ⟨20200101⟩).timing ⟨99991231⟩ == .current
 
 end AuditTests.Span

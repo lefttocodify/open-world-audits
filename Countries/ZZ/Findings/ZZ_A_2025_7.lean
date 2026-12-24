@@ -33,7 +33,8 @@ depends on axioms: [propext]
 
 /-- `ZZ:reference-to-repealed:52b2e9852cd33fe5`: Provision wage-act/9 of ZZ-A-2025-7, in its
 wording in force from 1 January 2026, cites provision wage-act/8 of ZZ-A-2025-7, whose
-wording from 1 January 2027 records that it is repealed. -/
+wording from 1 January 2027 records that it is repealed. This is still to come: it will hold
+from 1 January 2027. -/
 theorem reference_to_repealed_52b2e9852cd33fe5 :
     Facts.CitesRepealedProvision
       Norms.ZZ_A_2025_7.norm
@@ -43,7 +44,9 @@ theorem reference_to_repealed_52b2e9852cd33fe5 :
       "8"
       "wage-act/8"
       ⟨20270101⟩
-      .repealed :=
+      .repealed
+      ⟨20261209⟩
+      .future :=
   ⟨6, 0, 0, 5, 3, by decide +kernel⟩
 
 /--
@@ -55,7 +58,8 @@ depends on axioms: [propext]
 
 /-- `ZZ:reference-to-repealed:c82d01e492c94542`: Provision wage-act/9 of ZZ-A-2025-7, in its
 wording in force from 1 January 2026, cites provision wage-act/8 of ZZ-A-2025-7, whose
-wording from 1 July 2026 records that it is repealed. -/
+wording from 1 July 2026 records that it is repealed. This is past: it held until 30
+September 2026, and provision wage-act/8 was given a text again from 1 October 2026. -/
 theorem reference_to_repealed_c82d01e492c94542 :
     Facts.CitesRepealedProvision
       Norms.ZZ_A_2025_7.norm
@@ -65,7 +69,9 @@ theorem reference_to_repealed_c82d01e492c94542 :
       "8"
       "wage-act/8"
       ⟨20260701⟩
-      .repealed :=
+      .repealed
+      ⟨20261209⟩
+      .past :=
   ⟨6, 0, 0, 5, 1, by decide +kernel⟩
 
 /--
@@ -87,7 +93,9 @@ theorem reference_to_repealed_d7a5d9e02d35a753 :
       "5"
       "wage-act/5"
       ⟨20260701⟩
-      .repealed :=
+      .repealed
+      ⟨20261209⟩
+      .current :=
   ⟨3, 0, 0, 2, 1, by decide +kernel⟩
 
 /--

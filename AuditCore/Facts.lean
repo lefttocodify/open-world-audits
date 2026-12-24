@@ -12,7 +12,9 @@ days. It says that these facts hold in the norms' data, and it holds when some p
 in `Version.refs`, of a relation in `Norm.relations`) show them. A theorem gives those places, and
 the kernel evaluates the `Bool` function beside each proposition at them. Giving the places keeps
 each proof small: the kernel reads only the provisions a finding names, and compares no
-identifier that does not match. The one exception is a reference to nothing, whose proof reads
+identifier that does not match. A reference to something repealed also says how the days on which
+it holds lie beside one day, the day of the run: `Timing` gives the three values, and `timed` the
+one that is so. The one exception is a reference to nothing, whose proof reads
 every provision of the cited norm, since it shows that none carries the cited number.
 -/
 
@@ -52,80 +54,115 @@ def citingAt (a : Norm) (p : String) (start : Day) (t : Target) (i j k : Nat) : 
   | none => false
   | some (art, v) => same art.id p && v.start == start && v.notice.isNone && v.refs[k]? == some t
 
-/-- Whether the `j`th version of the `i`th provision of `a` is in force on some day on or after
-`since`. -/
-def inForceSince (a : Norm) (i j : Nat) (since : Day) : Bool :=
-  match a.spanAt? i j with
-  | none => false
-  | some s => s.overlaps (Span.from' since)
-
 /-! ## A reference to something repealed -/
 
-/-- `citesRepealedNorm a b since k`: the `k`th relation of `a` says that it cites `b`; the
-publisher marks `b` as repealed or annulled from `since`; and `a` is in force on some day from
-`since` on. -/
-def citesRepealedNormAt (a b : Norm) (since : Day) (k : Nat) : Bool :=
+/-- The days on which a finding about a whole norm holds: `a` is in force, and the norm it cites is
+repealed from `since`. -/
+def normDays (a : Norm) (since : Day) : Span := a.span.inter (Span.from' since)
+
+/-- The days on which a finding about a cited norm holds: the `j`th version of the `i`th provision
+of `a` is in force, and the norm it cites is repealed from `since`. -/
+def wordingDays (a : Norm) (i j : Nat) (since : Day) : Option Span :=
+  (a.spanAt? i j).map (·.inter (Span.from' since))
+
+/-- The days on which a finding about a cited provision holds: the `j`th version of the `i`th
+provision of `a` is in force, in the stretch that the `m`th version of the `l`th provision of `b`
+opens. -/
+def provisionDays (a b : Norm) (i j l m : Nat) : Option Span :=
+  match a.spanAt? i j, b.articles[l]? with
+  | some cs, some qa => (qa.stretch m).map (·.inter cs)
+  | _, _ => none
+
+/-- Whether there is a day among `days`, and they lie beside the day `d` as `t` says. -/
+def timed (days : Option Span) (d : Day) (t : Timing) : Bool :=
+  match days with
+  | none => false
+  | some s => s.nonempty && s.timing d == t
+
+/-- If other facts, `base`, hold and `days` lie in some way beside one day, then beside every day
+`d'` they lie in exactly one way: the one their span gives. -/
+theorem timed_one {base : Bool} {days : Option Span} {d : Day} {t : Timing}
+    (h : (base && timed days d t) = true) (d' : Day) (t' : Option Timing) :
+    (match t' with
+      | some t' => base && timed days d' t'
+      | none => false) = true ↔ t' = days.map (·.timing d') := by
+  cases days with
+  | none => simp [timed] at h
+  | some s =>
+    cases t' with
+    | none => simp
+    | some t' =>
+      simp only [timed, Bool.and_eq_true, beq_iff_eq] at h ⊢
+      simp only [h.1, h.2.1, true_and, Option.map_some, Option.some.injEq]
+      exact eq_comm
+
+/-- `citesRepealedNormAt a b since d t k`: the `k`th relation of `a` says that it cites `b`; the
+publisher marks `b` as repealed or annulled from `since`; and the days from `since` on which `a` is
+in force lie beside `d` as `t` says. -/
+def citesRepealedNormAt (a b : Norm) (since d : Day) (t : Timing) (k : Nat) : Bool :=
   a.relations[k]? == some ⟨.cites, b.id⟩ && b.endedOn == some since &&
-    a.span.overlaps (Span.from' since)
+    timed (normDays a since) d t
 
 /-- The publisher records that the norm `a` cites the norm `b`, and marks `b` as repealed or
-annulled from `since`, while `a` is in force. -/
-def CitesRepealedNorm (a b : Norm) (since : Day) : Prop :=
-  ∃ k, citesRepealedNormAt a b since k = true
+annulled from `since`, while `a` is in force; and the days on which that is so lie beside `d` as
+`t` says. -/
+def CitesRepealedNorm (a b : Norm) (since d : Day) (t : Timing) : Prop :=
+  ∃ k, citesRepealedNormAt a b since d t k = true
 
-/-- `provisionCitesRepealedNormAt a b p start since i j k`: see `ProvisionCitesRepealedNorm`. -/
-def provisionCitesRepealedNormAt (a b : Norm) (p : String) (start since : Day) (i j k : Nat) :
-    Bool :=
-  citingAt a p start (.norm b.id) i j k && b.endedOn == some since && inForceSince a i j since
+/-- `provisionCitesRepealedNormAt`: see `ProvisionCitesRepealedNorm`. -/
+def provisionCitesRepealedNormAt (a b : Norm) (p : String) (start since d : Day) (t : Timing)
+    (i j k : Nat) : Bool :=
+  citingAt a p start (.norm b.id) i j k && b.endedOn == some since &&
+    timed (wordingDays a i j since) d t
 
 /-- Provision `p` of `a`, in its wording in force from `start`, cites the norm `b` as a whole;
-the publisher marks `b` as repealed or annulled from `since`; and that wording is in force on
-some day from `since` on. -/
-def ProvisionCitesRepealedNorm (a b : Norm) (p : String) (start since : Day) : Prop :=
-  ∃ i j k, provisionCitesRepealedNormAt a b p start since i j k = true
+the publisher marks `b` as repealed or annulled from `since`; that wording is in force on some day
+from `since` on; and those days lie beside `d` as `t` says. -/
+def ProvisionCitesRepealedNorm (a b : Norm) (p : String) (start since d : Day) (t : Timing) :
+    Prop :=
+  ∃ i j k, provisionCitesRepealedNormAt a b p start since d t i j k = true
 
 /-- `citesProvisionOfRepealedNormAt`: see `CitesProvisionOfRepealedNorm`. -/
 def citesProvisionOfRepealedNormAt (a b : Norm) (p : String) (start : Day) (n q : String)
-    (qstart since : Day) (i j k l m : Nat) : Bool :=
+    (qstart since d : Day) (t : Timing) (i j k l m : Nat) : Bool :=
   citingAt a p start (.provision b.id n) i j k && b.endedOn == some since &&
-    inForceSince a i j since &&
-    match b.articles[l]?, a.spanAt? i j with
+    (match b.articles[l]?, a.spanAt? i j with
     | some qa, some cs =>
       same qa.id q &&
         match qa.versions[m]?, qa.rawSpan m with
         | some w, some ws => w.start == qstart && w.numbers.any (same n) && ws.overlaps cs
         | _, _ => false
-    | _, _ => false
+    | _, _ => false) &&
+    timed (wordingDays a i j since) d t
 
 /-- Provision `p` of `a`, in its wording in force from `start`, cites the provision of `b` that
 carries the number `n`; provision `q` of `b` carries it in its wording from `qstart`, which holds
 on some day that wording of `p` does; the publisher marks `b` as repealed or annulled from
-`since`; and the wording of `p` is in force on some day from `since` on. -/
+`since`; the wording of `p` is in force on some day from `since` on; and those days lie beside `d`
+as `t` says. -/
 def CitesProvisionOfRepealedNorm (a b : Norm) (p : String) (start : Day) (n q : String)
-    (qstart since : Day) : Prop :=
-  ∃ i j k l m, citesProvisionOfRepealedNormAt a b p start n q qstart since i j k l m = true
+    (qstart since d : Day) (t : Timing) : Prop :=
+  ∃ i j k l m, citesProvisionOfRepealedNormAt a b p start n q qstart since d t i j k l m = true
 
 /-- `citesRepealedProvisionAt`: see `CitesRepealedProvision`. -/
 def citesRepealedProvisionAt (a b : Norm) (p : String) (start : Day) (n q : String)
-    (since : Day) (notice : Notice) (i j k l m : Nat) : Bool :=
+    (since : Day) (notice : Notice) (d : Day) (t : Timing) (i j k l m : Nat) : Bool :=
   citingAt a p start (.provision b.id n) i j k &&
-    match b.articles[l]?, a.spanAt? i j with
-    | some qa, some cs =>
-      same qa.id q &&
-        match qa.versions[m]?, qa.stretch m with
-        | some w, some gone =>
-          w.start == since && w.notice == some notice && w.numbers.any (same n) &&
-            qa.opensStretch m && gone.overlaps cs
-        | _, _ => false
-    | _, _ => false
+    (match b.version? l m with
+    | some (qa, w) =>
+      same qa.id q && w.start == since && w.notice == some notice && w.numbers.any (same n) &&
+        qa.opensStretch m
+    | none => false) &&
+    timed (provisionDays a b i j l m) d t
 
 /-- Provision `p` of `a`, in its wording in force from `start`, cites the provision of `b` that
 carries the number `n`; provision `q` of `b` carries it in a wording from `since` that only
 records that `q` is repealed, annulled or left without content (`notice`), and follows a text or
-nothing; and the wording of `p` is in force on some day before `q` has a text again. -/
+nothing; the wording of `p` is in force on some day from then until `q` has a text again; and
+those days lie beside `d` as `t` says. -/
 def CitesRepealedProvision (a b : Norm) (p : String) (start : Day) (n q : String) (since : Day)
-    (notice : Notice) : Prop :=
-  ∃ i j k l m, citesRepealedProvisionAt a b p start n q since notice i j k l m = true
+    (notice : Notice) (d : Day) (t : Timing) : Prop :=
+  ∃ i j k l m, citesRepealedProvisionAt a b p start n q since notice d t i j k l m = true
 
 /-! ## A reference to nothing -/
 

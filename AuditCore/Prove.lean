@@ -5,12 +5,14 @@ import AuditCore.Export
 
 For each finding, a theorem that restates its claim as a proposition of `AuditCore.Facts`, over
 only the norms it involves, with a proof that gives the places in the data and lets the kernel
-evaluate the rest (`decide +kernel`). The theorems about one norm, the norm of each finding's
-first text, go in one generated file, `Countries/<country>/Findings/<norm's module>.lean`, which
-imports only `AuditCore.Facts` and the modules of the norms its findings involve. So the proofs
-build apart from one another, and a country's findings can be checked across as many jobs as it
-has files. Every theorem of a country is in the namespace `Countries.<country>.Findings`, named
-by its finding's check and the digits of its id.
+evaluate the rest (`decide +kernel`). The theorem of a reference to something repealed names the
+day of the run, the `run.date` of the run's files, and the value of `on_run_date` on it. The
+theorems about one norm, the norm of each finding's first text, go in one generated file,
+`Countries/<country>/Findings/<norm's module>.lean`, which imports only `AuditCore.Facts` and the
+modules of the norms its findings involve. So the proofs build apart from one another, and a
+country's findings can be checked across as many jobs as it has files. Every theorem of a country
+is in the namespace `Countries.<country>.Findings`, named by its finding's check and the digits of
+its id.
 
 After each theorem, `#guard_msgs` pins the axioms it rests on: Lean's `propext` alone, or none for
 a norm that ends before it starts, whose proof compares two days and no string. A proof that used
@@ -73,20 +75,22 @@ def list (column tail : Nat) (items : List String) : String :=
 
 /-- The proposition's name, its arguments and its proof, for a claim. Norms are named by `norm`;
 other arguments are written for lines that start with `indent` spaces, the last followed by
-` :=`. -/
-def parts (norm : String → String) (indent : Nat) : Claim → String × List String × String
+` :=`. A claim that something cited is repealed ends with `when`, the day of the run and the value
+the claim has on it. -/
+def parts (norm : String → String) (indent : Nat) (when : List String) :
+    Claim → String × List String × String
   | .citesRepealedNorm a b since k =>
-    ("CitesRepealedNorm", [norm a, norm b, day since], s!"⟨{k}, by decide +kernel⟩")
+    ("CitesRepealedNorm", [norm a, norm b, day since] ++ when, s!"⟨{k}, by decide +kernel⟩")
   | .provisionCitesRepealedNorm a b p start since i j k =>
-    ("ProvisionCitesRepealedNorm", [norm a, norm b, lit p, day start, day since],
+    ("ProvisionCitesRepealedNorm", [norm a, norm b, lit p, day start, day since] ++ when,
       s!"⟨{i}, {j}, {k}, by decide +kernel⟩")
   | .citesProvisionOfRepealedNorm a b p start n q qstart since i j k l m =>
     ("CitesProvisionOfRepealedNorm",
-      [norm a, norm b, lit p, day start, lit n, lit q, day qstart, day since],
+      [norm a, norm b, lit p, day start, lit n, lit q, day qstart, day since] ++ when,
       s!"⟨{i}, {j}, {k}, {l}, {m}, by decide +kernel⟩")
   | .citesRepealedProvision a b p start n q since x i j k l m =>
     ("CitesRepealedProvision",
-      [norm a, norm b, lit p, day start, lit n, lit q, day since, notice x],
+      [norm a, norm b, lit p, day start, lit n, lit q, day since, notice x] ++ when,
       s!"⟨{i}, {j}, {k}, {l}, {m}, by decide +kernel⟩")
   | .citesMissingProvision a b p start n i j k =>
     ("CitesMissingProvision", [norm a, norm b, lit p, day start, lit n],
@@ -138,11 +142,14 @@ def axioms : Claim → String
   | .normEndsBeforeItStarts .. => "does not depend on any axioms"
   | _ => "depends on axioms: [propext]"
 
-/-- The theorem of one finding, and the check of its axioms. -/
-def theoremText (country : String) (f : Finding) : String :=
+/-- The theorem of one finding of a run made on the day `d`, and the check of its axioms. -/
+def theoremText (country : String) (d : Day) (f : Finding) : String :=
   let short := Export.theoremShortName f.candidate f.id
   let norm (id : String) := s!"Norms.{Export.moduleName id}.norm"
-  let (name, args, proof) := parts norm 6 f.candidate.claim
+  let when := match f.onRunDate with
+    | some t => [day d, s!".{t.name}"]
+    | none => []
+  let (name, args, proof) := parts norm 6 when f.candidate.claim
   -- Room for `/-- ` before the first line and ` -/` after the last, which can be the same.
   let doc := "/-- " ++ "\n".intercalate (wrap "" (lineMax - 7) s!"`{f.id}`: {f.statement}") ++ " -/"
   let full := Export.findingsNamespace country ++ "." ++ short
@@ -160,8 +167,9 @@ def theoremText (country : String) (f : Finding) : String :=
     "#guard_msgs (whitespace := lax) in",
     s!"#print axioms {short}"]
 
-/-- The generated file of the theorems about the norm `home`, in the country `country`. -/
-def file (country home : String) (fs : List Finding) : String :=
+/-- The generated file of the theorems about the norm `home`, in the country `country`, of a run
+made on the day `d`. -/
+def file (country home : String) (d : Day) (fs : List Finding) : String :=
   let space := Export.findingsNamespace country
   let norms := (fs.flatMap (·.candidate.claim.norms)).eraseDups.mergeSort (· ≤ ·)
   let imports := "import AuditCore.Facts" ::
@@ -171,15 +179,15 @@ def file (country home : String) (fs : List Finding) : String :=
   "Generated by the audit run; do not edit. Each theorem restates one finding of the run,\n" ++
   "named in its doc comment, over only the norms it involves, and the kernel checks it.\n-/\n\n" ++
   s!"namespace {space}\n\nopen AuditCore Countries.{Export.moduleName country}\n\n" ++
-  "\n\n".intercalate (fs.map (theoremText country)) ++
+  "\n\n".intercalate (fs.map (theoremText country d)) ++
   s!"\n\nend {space}\n"
 
-/-- Every generated file of a run: the module name of each norm that is the home of some finding,
-and the file of the theorems about it. -/
-def files (country : String) (fs : Array Finding) : List (String × String) :=
+/-- Every generated file of a run made on the day `d`: the module name of each norm that is the
+home of some finding, and the file of the theorems about it. -/
+def files (country : String) (d : Day) (fs : Array Finding) : List (String × String) :=
   let homes := (fs.toList.map (Export.home ·.candidate)).eraseDups.mergeSort (· ≤ ·)
   homes.map fun h =>
-    (Export.moduleName h, file country h (fs.toList.filter (Export.home ·.candidate == h)))
+    (Export.moduleName h, file country h d (fs.toList.filter (Export.home ·.candidate == h)))
 
 end Prove
 

@@ -30,8 +30,11 @@ open AuditCore
 /-- The invented world, indexed. -/
 def lookup : Lookup := Lookup.of World.collection
 
+/-- The day of the runs these tests make. -/
+def day : Day := ⟨20261209⟩
+
 /-- Every finding about the invented world, with no review. -/
-def found : Array Export.Finding := Export.findings "ZZ" lookup fun _ => none
+def found : Array Export.Finding := Export.findings "ZZ" lookup day fun _ => none
 
 -- One finding for each candidate, sorted by id.
 #guard found.map (·.id) == #[
@@ -82,6 +85,25 @@ def found : Array Export.Finding := Export.findings "ZZ" lookup fun _ => none
 #guard ((Export.faultsFile "ZZ" found).splitOn "\n").length == found.size + 1
 #guard (Export.faultsFile "ZZ" found).endsWith "}\n"
 
+/-- The findings of a run made on another day. -/
+def earlier : Array Export.Finding := Export.findings "ZZ" lookup ⟨20210601⟩ fun _ => none
+
+-- A finding that something cited is repealed says how it stands on the day of the run, and no
+-- other finding does.
+#guard found.map (·.onRunDate) ==
+  (List.replicate 8 none ++ List.replicate 3 (some Timing.current)).toArray
+#guard earlier.map (·.onRunDate) ==
+  (List.replicate 8 none ++ [some Timing.current, some .future, some .future]).toArray
+#guard ((Export.findingJson "ZZ" found[0]!).compact.splitOn "\"on_run_date\": null").length == 2
+#guard ((Export.findingJson "ZZ" found[8]!).compact.splitOn "\"on_run_date\": \"current\"").length
+  == 2
+
+-- The ids, and the names of the theorems, do not depend on the day of the run or on that value:
+-- the reviews are recorded against the ids.
+#guard earlier.map (·.id) == found.map (·.id)
+#guard earlier.map (·.theoremName) == found.map (·.theoremName)
+#guard earlier.map (·.onRunDate) != found.map (·.onRunDate)
+
 /-- A withdrawal of the first finding. -/
 def withdrawal : Export.Review :=
   { confirmed := false, account := "ada-example", model := none, time := "2026-12-01T10:00:00Z"
@@ -89,7 +111,7 @@ def withdrawal : Export.Review :=
 
 /-- The findings again, with the first one withdrawn. -/
 def reviewed : Array Export.Finding :=
-  Export.findings "ZZ" lookup fun id => if id == found[0]!.id then some withdrawal else none
+  Export.findings "ZZ" lookup day fun id => if id == found[0]!.id then some withdrawal else none
 
 #guard reviewed.map Export.state == #["withdrawn"] ++ (List.replicate 10 "candidate").toArray
 #guard ((Export.findingJson "ZZ" reviewed[0]!).compact.splitOn "\"review\": {\"account\"").length
@@ -108,10 +130,21 @@ def heldBack : Export.HeldBack := [(.impossibleDates, "Not yet shown to hold.")]
 -- findings of a check held back, by state, with the reason.
 #guard (Export.checkJson heldBack reviewed .impossibleDates).compact ==
   "{\"check\": \"impossible-dates\", \"candidate\": 0, \"confirmed\": 0, \"withdrawn\": 0, " ++
-  "\"held_back\": {\"reason\": \"Not yet shown to hold.\", \"candidate\": 5, " ++
-  "\"confirmed\": 0, \"withdrawn\": 0}}"
+  "\"on_run_date\": null, \"held_back\": {\"reason\": \"Not yet shown to hold.\", " ++
+  "\"candidate\": 5, \"confirmed\": 0, \"withdrawn\": 0, \"on_run_date\": null}}"
 #guard (Export.checkJson heldBack reviewed .duplicateNumbering).compact ==
   "{\"check\": \"duplicate-numbering\", \"candidate\": 0, \"confirmed\": 0, " ++
-  "\"withdrawn\": 1, \"held_back\": null}"
+  "\"withdrawn\": 1, \"on_run_date\": null, \"held_back\": null}"
+
+-- The findings of `reference-to-repealed` are counted by that value too, held back or not.
+#guard (Export.checkJson [] earlier .referenceToRepealed).compact ==
+  "{\"check\": \"reference-to-repealed\", \"candidate\": 3, \"confirmed\": 0, " ++
+  "\"withdrawn\": 0, \"on_run_date\": {\"current\": 1, \"past\": 0, \"future\": 2}, " ++
+  "\"held_back\": null}"
+#guard (Export.checkJson [(.referenceToRepealed, "Why.")] earlier .referenceToRepealed).compact ==
+  "{\"check\": \"reference-to-repealed\", \"candidate\": 0, \"confirmed\": 0, " ++
+  "\"withdrawn\": 0, \"on_run_date\": {\"current\": 0, \"past\": 0, \"future\": 0}, " ++
+  "\"held_back\": {\"reason\": \"Why.\", \"candidate\": 3, \"confirmed\": 0, " ++
+  "\"withdrawn\": 0, \"on_run_date\": {\"current\": 1, \"past\": 0, \"future\": 2}}}"
 
 end AuditTests.Export

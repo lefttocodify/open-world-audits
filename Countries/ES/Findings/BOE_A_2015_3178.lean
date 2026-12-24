@@ -19,7 +19,9 @@ theorem reference_to_repealed_4baa52b9a040a94e :
     Facts.CitesRepealedNorm
       Norms.BOE_A_2015_3178.norm
       Norms.BOE_A_2009_17893.norm
-      ⟨20161220⟩ :=
+      ⟨20161220⟩
+      ⟨20261209⟩
+      .current :=
   ⟨1, by decide +kernel⟩
 
 /--
@@ -39,7 +41,9 @@ theorem reference_to_repealed_583a2cc166ea9b45 :
       Norms.BOE_A_2009_17893.norm
       "boe-a-2015-3178/disposicion-final-segunda"
       ⟨20150326⟩
-      ⟨20161220⟩ :=
+      ⟨20161220⟩
+      ⟨20261209⟩
+      .current :=
   ⟨24, 0, 0, by decide +kernel⟩
 
 /--
@@ -59,7 +63,9 @@ theorem reference_to_repealed_991fa09d51ae0cda :
       Norms.BOE_A_2009_17893.norm
       "boe-a-2015-3178/disposicion-transitoria-unica"
       ⟨20150326⟩
-      ⟨20161220⟩ :=
+      ⟨20161220⟩
+      ⟨20261209⟩
+      .current :=
   ⟨21, 0, 0, by decide +kernel⟩
 
 /--

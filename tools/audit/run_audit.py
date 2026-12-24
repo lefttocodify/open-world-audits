@@ -64,6 +64,9 @@ import normdata  # noqa: E402
 
 SUMMARY_SCHEMA = ROOT / "schemas" / "audit-summary.schema.json"
 THIS_REPOSITORY = "lefttocodify/open-world-audits"
+# The day a run over a fixture is dated unless --date says another, so that the files it writes,
+# which name the day, are the same whenever it runs.
+FIXTURE_DATE = "2026-12-09"
 STEPS = ("parse", "build", "join", "check", "prove", "validate")
 # The steps that --shard splits; the others run over the whole collection.
 SPLIT = ("parse", "build", "prove")
@@ -238,6 +241,15 @@ def build_step(options: argparse.Namespace, work: Path) -> None:
     print(f"built {len(targets)} norms of share {options.shard}")
 
 
+def date_of(options: argparse.Namespace) -> str:
+    """Return the day the run is dated: --date, a fixture's fixed day, or today in UTC."""
+    if options.date:
+        return str(options.date)
+    if options.fixture:
+        return FIXTURE_DATE
+    return datetime.datetime.now(datetime.UTC).date().isoformat()
+
+
 def join_step(options: argparse.Namespace, config: Json, work: Path) -> None:
     """Join the shares of the parse into the collection, and write the run's inputs."""
     country = options.country
@@ -252,7 +264,7 @@ def join_step(options: argparse.Namespace, config: Json, work: Path) -> None:
     run([*joiner, country, str(target), *map(str, shares), "--summary", str(summary)])
     parsed = json.loads(summary.read_text(encoding="utf-8"))
     run_data = {
-        "date": options.date or datetime.datetime.now(datetime.UTC).date().isoformat(),
+        "date": date_of(options),
         "audit_commit": commit,
         "parser": parsed["parser"],
         "texts": identity,

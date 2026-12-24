@@ -18,8 +18,9 @@ def allPublished : String :=
   "\"impossible-dates\", \"duplicate-numbering\"], \"held_back\": []"
 
 /-- Inputs as `tools/audit/run_audit.py` writes them, with one review and a choice of checks. -/
-def sample (state : String) (checks : String := allPublished) : String :=
-  "{\"run\": {\"date\": \"2026-12-10\", " ++
+def sample (state : String) (checks : String := allPublished) (date : String := "2026-12-10") :
+    String :=
+  "{\"run\": {\"date\": \"" ++ date ++ "\", " ++
   "\"audit_commit\": \"" ++ String.ofList (List.replicate 40 'a') ++ "\", " ++
   "\"parser\": {\"name\": \"zz-consolidated\", \"version\": \"0.1.0\"}, " ++
   "\"texts\": {\"repo\": \"lefttocodify/open-world-texts\", \"commit\": \"" ++
@@ -33,14 +34,21 @@ def sample (state : String) (checks : String := allPublished) : String :=
 
 #guard match AuditCore.Run.inputs (sample "confirmed") with
   | .ok (run, about, [(id, review)], []) =>
-    run.parserName == "zz-consolidated" && run.textsRepo == "lefttocodify/open-world-texts" &&
-      about.norms == 7 && !about.authentic && id == "ZZ:impossible-dates:0123456789abcdef" &&
+    run.date == ⟨20261210⟩ && run.parserName == "zz-consolidated" &&
+      run.textsRepo == "lefttocodify/open-world-texts" && about.norms == 7 && !about.authentic &&
+      id == "ZZ:impossible-dates:0123456789abcdef" &&
       review.confirmed && review.model.isNone && review.account == "ada-example"
   | _ => false
 
 #guard match AuditCore.Run.inputs (sample "withdrawn") with
   | .ok (_, _, [(_, review)], _) => !review.confirmed
   | _ => false
+
+-- A date that is no day is refused.
+#guard ["2026-02-30", "2026-13-01", "2026-1-1", "20261210", "today"].all fun date =>
+  match AuditCore.Run.inputs (sample "confirmed" (date := date)) with
+  | .error _ => true
+  | .ok _ => false
 
 /-- Three checks published, and one held back with a reason, as Spain's are. -/
 def oneHeldBack (reason : String) : String :=
