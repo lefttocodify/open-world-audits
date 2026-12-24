@@ -88,43 +88,56 @@ gh workflow run publish.yml --ref main -f trial=ES
 
 ## What a run of Spain's whole collection needs
 
-No run of the whole collection has been made, as the evidence store does not serve its raw copies yet. The publisher lists 12,507 norms, whose raw copies come to about 2.1 GB, the largest about 92 MB (BOE-A-2023-26631). What could be measured was measured on a laptop with 10 processor cores, over the sample of 168 norms that [What Spain's data supports](#what-spains-data-supports) describes, over that largest raw copy, and over a synthetic collection of 12,600 norms, the sample copied 75 times under other ids, which built and ran whole. With `parse_shards` and `proof_shards` at 8:
+A [trial of 24 December 2026](https://github.com/lefttocodify/open-world-audits/actions/runs/51637377982) ran the whole collection on GitHub's hosted runners, over the mirror commit `aa9c918`, with `parse_shards` and `proof_shards` at 8. Every job passed, and the run took 49 minutes from start to end.
 
-| Step | Measured | In each job |
+It read 12,507 of the collection's 12,511 norms, with 445,120 provisions. The other 4 are held only as the gazette first published them, with no consolidated text to read: BOE-A-1977-7445, BOE-A-1978-29843, BOE-A-1980-720 and BOE-A-2016-12598.
+
+| Job | Time | Disk in use at its end |
 | --- | --- | --- |
-| Parse | The sample's 26 MB of raw copies in 3.5 seconds, one norm at a time. The 92 MB raw copy in 1.2 seconds, with 1 GB of memory | 1 of 8 parse jobs: about 1,600 norms, from about 260 MB of raw copies |
-| Build | The 12,600 norms in 16 minutes, 2 hours of processor time, with 10.8 GB of what Lake builds, which zips to 1.75 GB | The same parse job: about 1.4 GB, kept as an artifact of about 220 MB |
-| Check | From the built norms, `Collection.lean` and the executable, 0.8 GB, in 30 seconds, with 4.9 GB of memory. The checks in 6 seconds, with 0.4 GB | The one check job, which holds what every share built |
-| Prove | One eighth of the 3,000 files of theorems in 30 seconds, with 0.5 GB | 1 of 8 prove jobs |
-| Validate | The three files, with 8,400 findings, in 5 seconds | The check job |
+| Plan | 9 seconds | Not measured |
+| Parse and build, 8 jobs | 10 to 16 minutes each | 65 GB, and an artifact of 229 to 243 MB |
+| Join, check and validate, 1 job | 3 minutes 18 seconds | 76 GB, of which the job itself took about 13 GB |
+| Prove, 8 jobs | 6 to 12 minutes for seven of them, and 30 minutes for the longest | 65 GB |
 
-What could not be measured:
-
-- **Time on a hosted runner.** A hosted runner for a public repository has 4 processors and 16 GB of memory, and stops a job after six hours. This package builds from scratch in 9 seconds in CI and in 3.8 on the laptop. At that ratio or a little worse, the build of the whole collection would take one runner about 40 to 80 minutes, so each of the 8 parse jobs about 5 to 10 minutes, and the check job, which links and runs what they built, a few minutes. No job should come near six hours, but none has run.
-- **Disk.** The check job holds what every share built, about 11 GB for 12,600 norms, beside the executable and the Lean toolchain, which take about 4 GB on the laptop: about 15 GB in all, against the 14 GB of disk GitHub states for such a runner. How much room a runner has free has not been measured, so this job is the first to watch. If it runs out of disk, it needs room made on the runner, such as by removing preinstalled tools it does not use, or a larger runner.
-- **The real norms.** The synthetic collection repeats 168 real norms. The real collection holds larger ones, such as the codes, whose files take longer to build and whose proofs take more memory: a finding about a synthetic norm of 6,000 provisions took 4.2 GB to prove. A norm of more than 1,000 provisions is listed in parts, so no norm stops the build, but how long the largest take is not known.
-- **The evidence store.** How long a share takes to download its raw copies depends on the store.
+The disk of each runner held 145 GB, most of what was in use being there before the job began, so no job came near its end, nor near the six hours after which GitHub stops a job. The memory a job takes was not measured. The three files come to about 32 MB: `faults.jsonl` 29 MB and `complexity.json` 3.2 MB, before the two checks that Spain now holds back left `faults.jsonl`.
 
 ## What Spain's data supports
 
-[`tools/parser/es_boe.py`](tools/parser/es_boe.py) reads the raw copies of the Agencia Estatal Boletín Oficial del Estado: each is the answer of its open data API for one norm of its collection of consolidated legislation, in XML, byte for byte. Some of what the checks need, the publisher gives as data; the rest the adapter reads from the text. The table says which is which for each check, and how the adapter did on the fixture's ten norms and on a wider sample of 168 norms of the collection, which the repository does not keep: the 68 norms of an earlier sample, the fixture's among them, and 100 more drawn at random from the publisher's list of the collection. Each candidate was read by hand against the texts it names.
+[`tools/parser/es_boe.py`](tools/parser/es_boe.py) reads the raw copies of the Agencia Estatal Boletín Oficial del Estado: each is the answer of its open data API for one norm of its collection of consolidated legislation, in XML, byte for byte. Some of what the checks need, the publisher gives as data; the rest the adapter reads from the text. The table says which is which for each check.
 
-| Check | From the publisher's data | From the text | On the fixture, and on the sample |
+| Check | From the publisher's data | From the text |
+| --- | --- | --- |
+| `reference-to-repealed`, between two norms (`publisher-data`) | The relations the publisher records (CITA), and each norm's status and end date | Nothing |
+| `reference-to-repealed`, from a wording (`parsed-text`) | The day each version comes into force, and the cited norm's status and end date | The norm and the number each reference cites, and the wordings that only record a repeal |
+| `reference-to-nothing` (`parsed-text`) | The day each version comes into force | Each reference, and the numbers each provision carries |
+| `impossible-dates` (`publisher-data`) | Each norm's dates, the days each version was published and comes into force, the norm that made each, the day the publisher stops showing a provision, and the relations | Nothing |
+| `duplicate-numbering` (`parsed-text`) | The provisions, which are the publisher's blocks, and the day each version comes into force | The number each heading carries, and the parts of the norm |
+| `reference-chain-depth`, a measure | Nothing | Every reference |
+
+The trial of the whole collection made these findings. From each case of a check that the trial published, 30 were drawn at random, with the seed `2026-12-24-b`, and an AI model, Claude, read each against the texts it names. No person has checked that reading yet. A finding holds if it is true and shows what the check looks for: a true statement about two dates that shows nothing wrong does not hold. Spain publishes a case only if at least 29 of its 30 hold.
+
+| Case | Findings | Hold, of 30 read | Published |
 | --- | --- | --- | --- |
-| `reference-to-repealed`, between two norms (`publisher-data`) | The relations the publisher records (CITA), and each norm's status and end date | Nothing | 1 candidate, which holds; 6 of 6 hold on the sample |
-| `reference-to-repealed`, from a wording (`parsed-text`) | The day each version comes into force, and the cited norm's status and end date | The norm and the number each reference cites, and the wordings that only record a repeal | 2 candidates, which hold; 87 of 87 hold on the sample |
-| `reference-to-nothing` (`parsed-text`) | The day each version comes into force | Each reference, and the numbers each provision carries | No candidate on the fixture. On the sample, 12, none of which holds: each cites a provision of another norm, which the text names where or as the adapter does not read it, as in "artículo 34.1.g) 2. i) de la Ley 10/2014", in "artículo 89.1 y las denuncias del artículo 86 del Estatuto de los Trabajadores", in "artículo 13 de este reglamento" for a regulation of the European Union, or in an earlier sentence |
-| `impossible-dates` (`publisher-data`) | Each norm's dates, the days each version was published and comes into force, the norm that made each, the day the publisher stops showing a provision, and the relations | Nothing | No candidate; on the sample, 1 of 1 holds: article 123 of BOE-A-1997-21040 has a wording in force from a month after the day the publisher stops showing it. Three provisions whose wordings the publisher lists out of order, article 5 of BOE-A-2021-5771, article 11 of BOE-A-1975-9248 and article 55 of BORM-s-2000-90008, make no finding: in the order they were published, their days follow one another |
-| `duplicate-numbering` (`parsed-text`) | The provisions, which are the publisher's blocks, and the day each version comes into force | The number each heading carries, and the parts of the norm | No candidate; on the sample, 1 of 1 holds: in 2013 and 2014, the annex of BOA-d-2005-90006 has two final dispositions, titled "Disposición final única ante" and "Disposición final única" |
-| `reference-chain-depth`, a measure | Nothing | Every reference | The longest chain is 4 references, from article 6 of BOE-A-2020-3692 through BOE-A-1981-12774, and the one loop joins article 4 of BOE-A-2011-17402 and its fourth transitional disposition, both as the texts read |
+| `reference-to-repealed`, one norm citing another, by the publisher's relations | 1,202 | 30 | Yes |
+| `reference-to-repealed`, a wording citing a norm as a whole | 10,139 | 29 | Yes |
+| `reference-to-repealed`, a wording citing a provision | 13,570 | 30 | Yes |
+| `impossible-dates` | 81 | 14 | No |
+| `duplicate-numbering` | 129 | 21 | No |
+| `reference-to-nothing` | 10,369 | None read from this run | No |
+
+- **`reference-to-repealed`.** The one that does not hold is article 4 of BOE-A-2014-655, which cites the road traffic regulation, and the adapter read the repealed law named inside that regulation's title as a reference of its own. The findings gather on few laws: 4,744 of the 24,911 cite one, Ley 30/1992 (BOE-A-1992-26318), on administrative procedure. A finding does not say that the reference does harm: some are in provisions whose purpose has passed, such as a budget law's for one year.
+- **`impossible-dates`.** Of the 16 that do not hold, 13 name a norm that amends or repeals another published after it. The state gazette published many regional laws, most of them Basque, years after their own gazette did, and not in order. The other 3 name a norm repealed before it was due to come into force. The 14 that hold are slips in the publisher's dates, such as an end in 2003 for BOE-A-2020-5835, an order of 2020.
+- **`duplicate-numbering`.** Of the 9 that do not hold, 4 are numbers the adapter reads short, such as "40 bis bis" as "40 bis". Two are the final dispositions of a norm and of the text it approves, which the adapter does not tell apart, and 2 are one article shown both alone and in a range left without effect, "Artículos 56 a 64". The last is a heading of a chapter that the publisher titles as an article.
+- **`reference-to-nothing`.** On an earlier sample of 168 norms it made 12 candidates, and none held: each cites a provision of another norm, which the text names where or as the adapter does not read it.
+- **`reference-chain-depth`.** The measure found the longest chain at article 136 of BOE-A-1986-10638, 36 references deep. No sample of it was read.
 
 On the fixture, the adapter read the number of each of its 169 provisions correctly, and found the three wordings that only record a repeal or an annulment, and no others. Each of the 170 references it reads in the provisions' last wordings points where the text points, and a reading by hand found none that it misses. Where the publisher stops showing a block, as when it replaces the blocks of several repealed articles with one, it gives the day (`fecha_caducidad`), and the adapter reads that day as the one on which the provision expires.
 
-For a repealed article, that day is not always its last. The publisher often gives the day before the repeal took effect, or the day the repeal was published, though the article held until the repeal took effect: it stops showing article 604 of BOE-A-1882-6036 on 4 November 2009, when Ley 13/2009 was published, and that law emptied the article on 4 May 2010. So where a provision's last wording holds nothing but the notice of its repeal, and the end day is the day before that wording starts or the day it was published, the adapter ends the provision on the day the notice starts. In the first run of the whole collection, this was so of 615 and of 668 provisions. In 12 more the two days have neither relation: they disagree, and make a finding.
+For a repealed article, that day is not always its last. The publisher often gives the day before the repeal took effect, or the day the repeal was published, though the article held until the repeal took effect: it stops showing article 604 of BOE-A-1882-6036 on 4 November 2009, when Ley 13/2009 was published, and that law emptied the article on 4 May 2010. So where a provision's last wording holds nothing but the notice of its repeal, and the end day is the day before that wording starts or the day it was published, the adapter ends the provision on the day the notice starts. In a first trial of the whole collection, this was so of 615 and of 668 provisions. In 12 more the two days have neither relation: they disagree, and make a finding.
 
-The publisher gives the same day of publication where a norm changes a provision, or gives it another number, and does not end it. So where the last wording is still a text, published on the end day, that day is not read as its end. The provision ends when that wording starts if the wording or the publisher's note on it says that it is repealed, and otherwise has no end day: 44 provisions of the first run. A provision whose end day falls after it was published and before it took effect was never in force, and is left out: 36 provisions, in two norms. The summary of the parse counts each of these cases.
+The publisher gives the same day of publication where a norm changes a provision, or gives it another number, and does not end it. So where the last wording is still a text, published on the end day, that day is not read as its end. The provision ends when that wording starts if the wording or the publisher's note on it says that it is repealed, and otherwise has no end day: 44 provisions of that trial. A provision whose end day falls after it was published and before it took effect was never in force, and is left out: 36 provisions, in two norms. The summary of the parse counts each of these cases.
 
-Spain publishes `reference-to-repealed`, `impossible-dates` and `duplicate-numbering`, whose candidates held on the sample, and holds `reference-to-nothing` back, as [`Countries/ES/audit.toml`](Countries/ES/audit.toml) records: no sample read by hand has yet shown that its candidates hold, and none of the 12 it made on the sample does.
+So Spain publishes `reference-to-repealed`, and holds the other three back, each with its reason in [`Countries/ES/audit.toml`](Countries/ES/audit.toml).
 
 ## What a finding is, and is not
 
@@ -147,7 +160,7 @@ Spain only: the whole of the Spanish official gazette's collection of consolidat
 
 ## Where it stands
 
-This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with an example that the run of the invented collection writes. The run of Spain's whole collection waits for the evidence store, and so does the workflow that publishes each run as a release: `publish.toml` lists no country until then.
+This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with an example that the run of the invented collection writes. The workflow has run the whole of Spain's collection as a trial, with every proof checked, and a sample of its findings has been read against the texts they name. No run has been published yet: `publish.toml` lists no country.
 
 ## Build and check
 
