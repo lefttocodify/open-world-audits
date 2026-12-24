@@ -821,6 +821,26 @@ class RawCopies(unittest.TestCase):
         self.assertEqual(ends("20191231", "20200102"), ("2019-12-31", "2020-01-02"))
         self.assertEqual(ends("20191231", "20200101", "Otro."), ("2019-12-31", "2020-01-01"))
 
+    def test_a_provision_holds_until_its_repeal_takes_effect(self) -> None:
+        # Article 604 of BOE-A-1882-6036: the publisher stops showing it on the day Ley 13/2009 is
+        # published, six months before that law repeals it.
+        def expires(published: str, text: str = "(Sin contenido)") -> str | None:
+            norm = self.parse(
+                block(
+                    "a604",
+                    "Artículo 604",
+                    version("Artículo 604.", "Texto.", start="20000101"),
+                    version("Artículo 604.", text, start="20100504", published=published),
+                    expires="20091104",
+                )
+            )
+            return norm.articles[0].expires
+
+        self.assertEqual(expires("20091104"), "2010-05-04")
+        # Published on another day, or a text: the two days disagree.
+        self.assertEqual(expires("20091105"), "2009-11-04")
+        self.assertEqual(expires("20091104", "Otro."), "2009-11-04")
+
     def test_an_end_day_outside_the_calendar_is_not_read(self) -> None:
         # As in articles 309 and 1873 bis of the Civil Code, and 246 of BOE-A-1986-9865.
         norm = self.parse(
