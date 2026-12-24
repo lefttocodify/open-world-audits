@@ -27,9 +27,11 @@ The adapter takes the publisher's data as it is:
   day, with a remark. A version whose day in force is 99999999 is not in force and has no day
   yet: it is left out, with a remark, and so is a provision with no other version. Its heading
   still counts for the rule of ids, below. Where a provision's last version only records that it
-  is repealed, annulled or left without content, and comes into force on the day the provision
-  expires or on the day after, the two say one thing, the end of the provision: it expires on the
-  day that version starts. Further apart, the two days disagree, and are read as they are.
+  is repealed, annulled or left without content, the two say one thing, the end of the provision,
+  if that version comes into force on the day the provision expires or on the day after, or was
+  published on the day it expires: the publisher often stops showing a provision on the day its
+  repeal is published, though it holds until the repeal takes effect. The provision then expires
+  on the day that version starts. Otherwise the two days disagree, and are read as they are.
 - the parts of a norm: a block of the type encabezado whose title starts with ANEXO, NUEVO
   ANEXO, TEXTO REFUNDIDO, REGLAMENTO or ESTATUTO opens a part, such as the regulation a royal
   decree approves, and every provision after it belongs to that part. A part is named by those
@@ -786,12 +788,15 @@ def end_with_notice(block: Block) -> None:
     """End a block on the day its last wording starts, where that wording is the block's end.
 
     It is where it only records that the provision is gone, and starts on the day after the
-    publisher stops showing the block; one that starts on that very day ends it there already.
+    publisher stops showing the block, or later if it was published on the day the publisher
+    does; one that starts on that very day ends it there already.
     """
     if not block.wordings or block.expires is None:
         return
     last = block.wordings[-1]
-    if last.notice and last.start == day_after(block.expires):
+    if last.notice is None or last.start <= block.expires:
+        return
+    if last.start == day_after(block.expires) or last.published == block.expires:
         block.expires = last.start
 
 

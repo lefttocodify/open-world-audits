@@ -120,6 +120,8 @@ What could not be measured:
 
 On the fixture, the adapter read the number of each of its 169 provisions correctly, and found the three wordings that only record a repeal or an annulment, and no others. Each of the 170 references it reads in the provisions' last wordings points where the text points, and a reading by hand found none that it misses. Where the publisher stops showing a block, as when it replaces the blocks of several repealed articles with one, it gives the day (`fecha_caducidad`), and the adapter reads that day as the one on which the provision expires.
 
+For a repealed article, that day is not always its last. The publisher often gives the day before the repeal took effect, or the day the repeal was published, though the article held until the repeal took effect: it stops showing article 604 of BOE-A-1882-6036 on 4 November 2009, when Ley 13/2009 was published, and that law emptied the article on 4 May 2010. So where a provision's last wording holds nothing but the notice of its repeal, and the end day is the day before that wording starts or the day it was published, the adapter ends the provision on the day the notice starts. In the first run of the whole collection, this was so of 615 and of 668 provisions. In 12 more the two days have neither relation: they disagree, and make a finding.
+
 Spain publishes `reference-to-repealed`, `impossible-dates` and `duplicate-numbering`, whose candidates held on the sample, and holds `reference-to-nothing` back, as [`Countries/ES/audit.toml`](Countries/ES/audit.toml) records: no sample read by hand has yet shown that its candidates hold, and none of the 12 it made on the sample does.
 
 ## What a finding is, and is not
