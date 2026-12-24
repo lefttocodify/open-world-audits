@@ -433,6 +433,19 @@ class References(unittest.TestCase):
         self.assertEqual(self.refs("conforme a la Constitución"), (Target(CONSTITUTION),))
         self.assertEqual(self.refs("la constitución de los órganos colegiados"), ())
 
+    def test_long_suffixes_and_high_ordinals(self) -> None:
+        self.assertEqual(
+            self.refs("los artículos 112 undecies y 14 duodecies de la Ley 39/2015"),
+            (
+                Target(PROCEDURE, "articulo-112-undecies"),
+                Target(PROCEDURE, "articulo-14-duodecies"),
+            ),
+        )
+        self.assertEqual(
+            self.refs("la disposición adicional sexagésima primera de la Ley 39/2015"),
+            (Target(PROCEDURE, "disposicion-adicional-sexagesima-primera"),),
+        )
+
     def test_a_norm_named_before(self) -> None:
         self.assertEqual(self.refs("en su artículo 23"), (Target(),))
         self.assertEqual(self.refs("el citado artículo 23"), (Target(),))
@@ -732,6 +745,72 @@ class RawCopies(unittest.TestCase):
             norm.articles[1].versions[0].refs, (Target(OWN, "texto.disposicion-final-primera"),)
         )
 
+    def test_the_checks_compare_the_whole_of_a_number(self) -> None:
+        wholes = {
+            "Artículo 112 undecies. Plazos.": "articulo-112-undecies",
+            "Artículo 40.bis Plazos.": "articulo-40-bis",
+            "Artículo 104. Bis. Plazos.": "articulo-104-bis",
+            "Artículo 56 bis 1. Plazos.": "articulo-56-bis-1",
+            "Artículo 9 bis dos. Plazos.": "articulo-9-bis-dos",
+            "Artículo décimo bis. Uno. Plazos.": "articulo-10-bis-uno",
+            "Artículo 588 bis c. Plazos.": "articulo-588-bis-c",
+            "Artículo 28 A. Plazos.": "articulo-28-a",
+            "Artículo 354 a) Plazos.": "articulo-354-a",
+            "Artículo 64 quinto. Plazos.": "articulo-64-quinto",
+            "Artículo 47 décimo. Plazos.": "articulo-47-decimo",
+            "Artículo treinta uno. Plazos.": "articulo-31",
+            "Artículo 5. A efectos de plazos.": "articulo-5",
+            "Artículo 3 bis. 1. Plazos.": "articulo-3-bis",
+            "Disposición adicional sexagésima primera. Plazos.": (
+                "disposicion-adicional-sexagesima-primera"
+            ),
+            "Disposición adicional centésima décima primera. Plazos.": (
+                "disposicion-adicional-centesima-decima-primera"
+            ),
+            "Artículo XXVI-A. Plazos.": "articulo-xxvi-a",
+            "Artículo 7a. Plazos.": "articulo-7-a",
+            "Artículo 10/2. Plazos.": "articulo-10-2",
+            "Artículo 16-ter. Plazos.": "articulo-16-ter",
+            "Artículo 59 (bis). Plazos.": "articulo-59-bis",
+            "Artículo 197 sexiens. Plazos.": "articulo-197-sexiens",
+            "Artículo 343 duovicies. Plazos.": "articulo-343-duovicies",
+            "Artículo 58 novies. Plazos.": "articulo-58-novies",
+            "Disposición adicional bis. Plazos.": "disposicion-adicional-bis",
+            "Disposición final 2.ª Plazos.": "disposicion-final-2",
+        }
+        for heading, number in wholes.items():
+            with self.subTest(heading=heading):
+                self.assertEqual(es_boe.full_numbers(es_boe.fold(heading)), (number,))
+        for heading in ("Sección 1.ª", "Disposición transitoria. Plazos.", "CAPÍTULO IV"):
+            with self.subTest(heading=heading):
+                self.assertEqual(es_boe.full_numbers(es_boe.fold(heading)), ())
+        # The ids follow the mirror's rule, which reads less of a number.
+        norm = self.parse(
+            block("a28a", "Artículo 28 A", version("Artículo 28 A.", "Texto.")),
+            block("a29", "Artículo 29", version("Artículo 29.", "Texto.")),
+        )
+        self.assertEqual(
+            [(a.id, a.versions[0].numbers) for a in norm.articles],
+            [
+                ("boe-a-2015-3178/articulo-28", ("articulo-28-a",)),
+                ("boe-a-2015-3178/articulo-29", ("articulo-29",)),
+            ],
+        )
+
+    def test_a_caption_under_a_range_carries_no_number(self) -> None:
+        # As in BOE-A-2003-13813, whose block "Artículos 227 a 230" held a chapter's heading.
+        norm = self.parse(
+            block(
+                "a2-8",
+                "Artículos 227 a 230",
+                version(None, "CAPÍTULO IV"),
+                version("Artículos 227 a 230.", "(Derogados)", start="20160101"),
+            ),
+        )
+        numbers = [v.numbers for v in norm.articles[0].versions]
+        self.assertEqual(numbers[0], ())
+        self.assertEqual(len(numbers[1]), 4)
+
     def test_a_heading_that_writes_the_titles_number_short_carries_the_titles(self) -> None:
         norm = self.parse(
             block("da1", "Disposición adicional primera", version("Primera.", "Texto.")),
@@ -741,6 +820,9 @@ class RawCopies(unittest.TestCase):
             [a.versions[0].numbers for a in norm.articles],
             [("disposicion-adicional-primera",), ("disposicion-final-primera",)],
         )
+        # As in BOE-A-2001-8796, whose titles give no ordinal.
+        norm = self.parse(block("dd", "Disposición derogatoria", version("Única.", "Texto.")))
+        self.assertEqual(norm.articles[0].versions[0].numbers, ("disposicion-derogatoria-unica",))
         # The rule of ids counts the heading's number as written: the regulation's primera is
         # carried outside it too.
         norm = self.parse(

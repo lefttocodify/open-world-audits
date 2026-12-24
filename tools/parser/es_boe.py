@@ -81,6 +81,14 @@ It reads from the text of each version, as a reader would:
   under the title "Disposición final primera", carries the title's number. A number that a
   provision of a part carries, and that a provision outside the part also carries, counting
   each heading's numbers as written, is written after the part's name, as in anexo.articulo-1.
+  The rule of ids, below, reads no more than that. For the numbers the checks compare, and only
+  for them, the whole of a longer number is read, so that two provisions it tells apart do not
+  share one: "Artículo 112 undecies", "Artículo 40.bis", "Artículo 104. Bis", "Artículo 56 bis
+  1", "Artículo 588 bis c)", "Artículo 28 A", "Artículo 64 quinto", "Artículo treinta uno",
+  "Disposición adicional sexagésima primera", "Disposición adicional bis" and "Disposición final
+  2" each carry it all, as in articulo-588-bis-c. A heading that names no provision by a number
+  carries none: "Sección 1.ª", "Disposición transitoria", or a heading or caption such as
+  "CAPÍTULO IV" under a title that carries a range.
 - whether it only records that the provision is repealed, annulled or left without content:
   its text after the heading is only "(Derogado)", "(Anulado)", "(Suprimido)" or "(Sin
   contenido)", in any gender or number.
@@ -207,6 +215,15 @@ ORDINAL_UNITS = {
     "noven": 9,
 }
 ORDINAL_TENS = {"decim": 10, "vigesim": 20, "trigesim": 30, "cuadragesim": 40, "quincuagesim": 50}
+# The tens that the rule of ids does not read.
+HIGH_TENS = {
+    "sexagesim": 60,
+    "septuagesim": 70,
+    "octogesim": 80,
+    "nonagesim": 90,
+    "centesim": 100,
+}
+ALL_TENS = ORDINAL_TENS | HIGH_TENS
 ORDINAL_TEENS = {"undecim": 11, "duodecim": 12}
 UNITS = {
     "uno": 1,
@@ -298,13 +315,14 @@ def alternatives(words: Iterable[str]) -> str:
     return "|".join(re.escape(w) for w in sorted(words, key=lambda word: (-len(word), word)))
 
 
-def ordinal(ending: str) -> str:
+def ordinal(ending: str, tens_known: Iterable[str] = ORDINAL_TENS) -> str:
     """Return a regular expression that matches an ordinal in words with the ending given.
 
     The ending is o for the masculine, a for the feminine, or [oa] for either. An ordinal above
-    ten is one word or two, as in decimocuarto, décimo cuarto or decimoctava.
+    ten is one word or two, as in decimocuarto, décimo cuarto or decimoctava. tens_known are the
+    tens it reads: those the rule of ids reads, by default.
     """
-    tens, units = alternatives(ORDINAL_TENS), alternatives(ORDINAL_UNITS)
+    tens, units = alternatives(tens_known), alternatives(ORDINAL_UNITS)
     return (
         rf"(?:(?:{tens})(?:[oa] ?(?:{units})|octav){ending}"
         rf"|(?:{tens}|{alternatives(ORDINAL_TEENS)}){ending}|(?:{units}){ending}|unic{ending})\b"
@@ -312,6 +330,12 @@ def ordinal(ending: str) -> str:
 
 
 SUFFIX = r"(?:bis|ter|quater|quinquies|sexies|septies|octies|nonies|decies)\b"
+# Every suffix that references and the numbers the checks compare are read with.
+SUFFIXES = (
+    r"(?:bis|ter|quater|quinquies|quinques|sexies|sexties|septies|octies|nonies|novies|decies|undecies"
+    r"|duodecies|terdecies|quaterdecies|quindecies|quinquiesdecies|sexdecies|sexiesdecies|septdecies"
+    r"|septendecies|septiesdecies|octodecies|octiesdecies|novodecies|noniesdecies|vicies)\b"
+)
 CARDINAL = (
     rf"(?:(?:{alternatives(TENS)})(?: y (?:{alternatives(UNITS)}))?"
     rf"|{alternatives([*TEENS, *UNITS])})\b"
@@ -320,7 +344,7 @@ CARDINAL = (
 # the masculine and a disposition's in the feminine.
 ORDINAL = ordinal("[oa]")
 ORDINAL_VALUE = re.compile(
-    rf"(?:(?P<ten>{alternatives(ORDINAL_TENS)}|{alternatives(ORDINAL_TEENS)})[oa]?)?"
+    rf"(?:(?P<ten>{alternatives(ALL_TENS)}|{alternatives(ORDINAL_TEENS)})[oa]?)?"
     rf" ?(?:(?P<unit>{alternatives(ORDINAL_UNITS)})[oa])?"
 )
 # A number in Roman numerals: a whole word, its letters in the usual order.
@@ -331,7 +355,7 @@ ROMAN = (
 # A number that a word such as párrafo follows numbers a paragraph, as in "artículo 52, segundo
 # párrafo", and is not an article's.
 ARTICLE = (
-    rf"(?:\d+(?:-\d+)*|{CARDINAL}|{ordinal('o')})(?: ?{SUFFIX})?"
+    rf"(?:\d+(?:-\d+)*|{CARDINAL}|{ordinal('o', ALL_TENS)})(?: ?{SUFFIXES})?"
     r"(?! (?:parrafos?|apartados?|incisos?|puntos?|letras?)\b)"
 )
 HEADING_NUMBER = rf"(?:[0-9]+(?:[-.][0-9]+)*|{CARDINAL}|{ORDINAL}|{ROMAN})(?: ?{SUFFIX})?"
@@ -349,7 +373,7 @@ DETAIL = (
 # What sets the numbers of a list apart. Numbers that carry the ordinal indicator may be set apart
 # by a space alone, as in "artículos 3.º 4.º y 7.º", which folds to "3. 4. y 7.".
 JOINT = r"(?:,? y |,? e |,? o |,? u | a | al |, |(?<=\d\.) (?=\d+\.))"
-DISPOSITION = rf"{ordinal('a')}(?: {SUFFIX})?"
+DISPOSITION = rf"(?:centesima (?={ordinal('a')}))?{ordinal('a', ALL_TENS)}(?: {SUFFIXES})?"
 NAME_PATTERN = (
     rf"(?P<kind>{alternatives(KINDS)}) (?P<number>(?:[a-z]{{2,5}}/)?\d+/\d{{4}})\b"
     rf"(?:,? de (?P<day>\d{{1,2}}) de (?P<month>{alternatives(MONTHS)})\b)?"
@@ -488,6 +512,25 @@ HEADING_DISPOSITION = re.compile(
     rf"(?: (?P<number>{ORDINAL})(?: ?{SUFFIX})?)?"
 )
 HEADING_ORDINAL = re.compile(rf"^{ORDINAL}(?: ?{SUFFIX})?")
+# The same for the numbers the checks compare, each with all that is part of it.
+WIDE_ORDINAL = rf"(?:centesim[oa] (?={ordinal('[oa]')}))?{ordinal('[oa]', ALL_TENS)}"
+LETTER = r"(?:[ .-]?[a-z](?=\)|\.|$)|/[0-9]+)?"
+# What may stand between a number and its suffix, as in "16-bis", "104. Bis" and "59 (bis)", and
+# other suffixes, which a number and a full stop hold in place, as in "197 sexiens.".
+GAP = r"(?:\.? ?| ?-| [(\[])"
+ODD_SUFFIX = r" [a-z]{2,12}(?:ies|iens|arter|tum)(?=\.)"
+FULL_ARTICLE = re.compile(
+    rf"^(?:articulos?|arts?\.?) (?P<number>[0-9]+(?:[-.][0-9]+)*"
+    rf"|(?:{alternatives(TENS)})(?: y)? (?:{alternatives(UNITS)})\b"
+    rf"|{CARDINAL}|{WIDE_ORDINAL}|{ROMAN})"
+    rf"(?P<rest>(?:{GAP}{SUFFIXES}(?:[ .](?:[0-9]+(?:-[0-9]+)*|(?:{alternatives(UNITS)})\b)"
+    rf"|\. (?:{alternatives(UNITS)})(?=\.))?|{ODD_SUFFIX})?(?: {ordinal('o', ALL_TENS)})?{LETTER})"
+)
+FULL_DISPOSITION = re.compile(
+    r"^disposicion\b(?: (?:adicional|transitoria|final|derogatoria)\b)?"
+    rf"(?P<number>(?: (?:{WIDE_ORDINAL}|[0-9]+|{ROMAN}))?(?:{GAP}{SUFFIXES}(?: [0-9]+)?)?{LETTER})"
+)
+FULL_ORDINAL = re.compile(rf"^{WIDE_ORDINAL}(?: ?{SUFFIXES})?")
 HEADING_SECTION = re.compile(r"^seccion (?P<number>[0-9]+)\b")
 PART = re.compile(
     rf"^(?P<part>{alternatives(PARTS)})s?\b(?: (?P<numeral>[ivxlcd]+|[0-9]+|unico)\b)?"
@@ -536,21 +579,21 @@ def words_value(words: str) -> int | None:
     for table in (UNITS, TEENS):
         if words in table:
             return table[words]
-    tens, _, unit = words.partition(" y ")
+    tens, _, unit = words.replace(" y ", " ").partition(" ")
     if tens in TENS and (not unit or unit in UNITS):
         return TENS[tens] + UNITS.get(unit, 0)
-    if re.fullmatch(ORDINAL, words) is None or words in ("unico", "unica"):
+    if re.fullmatch(WIDE_ORDINAL, words) is None or words in ("unico", "unica"):
         return None
     match = ORDINAL_VALUE.fullmatch(words)
     if match is None:
         return None
-    ten = {**ORDINAL_TENS, **ORDINAL_TEENS}.get(match.group("ten") or "", 0)
+    ten = {**ALL_TENS, **ORDINAL_TEENS}.get(match.group("ten") or "", 0)
     return ten + ORDINAL_UNITS.get(match.group("unit") or "", 0)
 
 
 def article_number(text: str) -> str:
     """Return the number of an article from its folded number: articulo-5-bis for 5 bis."""
-    match = re.fullmatch(rf"(?P<base>.+?)(?: ?(?P<suffix>{SUFFIX}))?", text)
+    match = re.fullmatch(rf"(?P<base>.+?)(?: ?(?P<suffix>{SUFFIXES}))?", text)
     base, suffix = (match.group("base"), match.group("suffix")) if match else (text, None)
     value = words_value(base)
     number = "articulo-" + (str(value) if value is not None else slug(base))
@@ -625,6 +668,27 @@ def heading_numbers(heading: str) -> tuple[str, ...]:
         return (slug(match.group(0)),)
     if match := HEADING_SECTION.match(heading):
         return (f"seccion-{match.group('number')}",)
+    return ()
+
+
+def full_numbers(heading: str) -> tuple[str, ...]:
+    """Return the numbers a folded title or heading carries for the checks: each one whole.
+
+    They are those of heading_numbers, with what that leaves out of a longer number, and none for
+    a section, or for a disposition with neither ordinal nor suffix.
+    """
+    ranged = HEADING_ARTICLES.match(heading)
+    if ranged and ranged.group("last"):
+        return heading_articles(ranged)
+    if match := FULL_ARTICLE.match(heading):
+        number = article_number(match.group("number").replace(".", "-"))
+        rest = slug(match.group("rest"))
+        return (f"{number}-{rest}" if rest else number,)
+    match = FULL_DISPOSITION.match(heading)
+    if match and match.group("number"):
+        return (slug(match.group(0)),)
+    if match := FULL_ORDINAL.match(heading):
+        return (slug(match.group(0)),)
     return ()
 
 
@@ -790,8 +854,8 @@ def paragraphs_of(version: ET.Element) -> tuple[str | None, list[str]]:
 class Wording:
     """One version of a provision as the adapter reads it, before its references.
 
-    numbers are the numbers the checks compare. carried are the numbers the rule of ids counts,
-    the heading's as written, and differ only where the heading writes the title's number short.
+    numbers are the numbers the checks compare, each one whole, and carried the numbers the rule of
+    ids counts, the heading's as written.
     start is empty for a version that is not in force and has no day yet. interim says that the
     publisher's note gives the version a set time, after which the one it stands in for holds.
     ends says that the version is a text, and that its last words or the publisher's note on it say
@@ -832,20 +896,30 @@ class Block:
     remarks: list[str] = field(default_factory=list)
 
 
-def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording:
-    """Read one version of a provision.
+def compared_numbers(heading: str, title: str, *, ends: bool) -> tuple[str, ...]:
+    """Return the numbers a version carries for the checks, from its heading and block's title.
 
     A heading that is an ordinal alone and ends the title's one number, as "Primera." does under
-    the title "Disposición final primera", writes that number short: the version carries the
-    title's number for the checks, and the heading's for the rule of ids.
+    the title "Disposición final primera", writes that number short, and the version carries the
+    title's; under a title that is a disposition's with no ordinal, as "Disposición derogatoria", it
+    carries the title's words with its ordinal. Under a title that carries a range, a version whose
+    heading carries no number is a caption, and carries none, unless ends says that it records the
+    end of the range.
     """
+    titled, own = full_numbers(title), full_numbers(heading)
+    short = FULL_ORDINAL.match(heading)
+    if short and len(titled) == 1 and titled[0].endswith(f"-{slug(short.group(0))}"):
+        return titled
+    if short and not titled and (disposition := FULL_DISPOSITION.match(title)):
+        return (slug(f"{disposition.group(0)} {short.group(0)}"),)
+    return own or (titled if len(titled) == 1 or ends else ())
+
+
+def wording_of(version: ET.Element, own: str, title: str) -> Wording:
+    """Read one version of a provision, whose block has the folded title given."""
     heading, body = paragraphs_of(version)
     folded = fold(heading or "")
-    carried = (heading_numbers(folded) if heading is not None else ()) or title
-    short = HEADING_ORDINAL.match(folded) if heading is not None else None
-    written_short = (
-        short is not None and len(title) == 1 and title[0].endswith(f"-{slug(short.group(0))}")
-    )
+    notice = notice_of(body)
     start = day_of(version.get("fecha_vigencia")) or day_of(version.get("fecha_publicacion"))
     if start is None:
         raise ParseError("a version with no day")
@@ -857,9 +931,9 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
         ends=GONE.match(note) is not None or ENDING.search(fold(" ".join(body))) is not None,
         made_by=(version.get("id_norma") or own).strip(),
         heading=folded,
-        numbers=title if written_short else carried,
-        carried=carried,
-        notice=notice_of(body),
+        numbers=compared_numbers(folded, title, ends=notice is not None),
+        carried=heading_numbers(folded) or heading_numbers(title),
+        notice=notice,
         body=body,
     )
 
@@ -916,12 +990,12 @@ def block_of(element: ET.Element, own: str) -> Block:
 
     Its wordings are the versions with a day in force: none where the publisher gives no other.
     """
-    label = heading_numbers(fold(element.get("titulo") or ""))
-    wordings = [wording_of(v, own, label) for v in element.iterfind("version")]
+    title = fold(element.get("titulo") or "")
+    wordings = [wording_of(v, own, title) for v in element.iterfind("version")]
     block = Block(
         part="",
         anchor=element.get("id"),
-        label=label,
+        label=heading_numbers(title),
         carried=tuple(n for w in wordings for n in w.carried),
         wordings=[w for w in wordings if w.start],
         expires=day_of(element.get("fecha_caducidad")),
@@ -980,7 +1054,8 @@ def naming(blocks: Sequence[Block], place: Callable[[Block], str]) -> Callable[[
     """
     places: dict[str, set[str]] = {}
     for block in blocks:
-        for number in block.label + block.carried:
+        compared = (number for wording in block.wordings for number in wording.numbers)
+        for number in (*block.label, *block.carried, *compared):
             places.setdefault(number, set()).add(place(block))
 
     def named(block: Block, number: str) -> str:
