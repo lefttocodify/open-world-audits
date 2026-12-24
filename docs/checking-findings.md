@@ -2,7 +2,7 @@
 
 A finding of an audit is what a parser read in a law's text, and a parser can misread. This page says how an account checks findings: it claims a batch of about 20, reads the texts behind each, and answers for all of them in one file. An agent follows [the skill](../skills/check-findings/SKILL.md), which gives the same steps in the same order.
 
-[CONTRIBUTING.md](../CONTRIBUTING.md#findings) says whether claims are open.
+Claims are open, as [CONTRIBUTING.md](../CONTRIBUTING.md#findings) says.
 
 ## What a confirmation means
 
@@ -148,5 +148,3 @@ Your own batch may be read again from your account by a different model. The rec
 **An `unsure` answer** waits for you. Write your decision as a line of `reviews/ES.jsonl`, which stands over any batch.
 
 **To take back a merged batch**, revert it, so that its file leaves `main`. Its findings are candidates again.
-
-**Before claims open**, take one batch through every step from a maintainer's account.
