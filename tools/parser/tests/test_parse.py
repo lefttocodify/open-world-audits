@@ -106,6 +106,7 @@ class Collection(FixtureCase):
             summary = self.run_parser(self.root / "ZZ")
         norms = sorted(entry["norm"] for entry in self.entries)
         self.assertEqual(summary["remarks"], [f"{norm}: a remark" for norm in norms])
+        self.assertEqual(summary["remark_counts"], {"a remark": len(norms)})
 
     def test_files_of_norms_no_longer_read_are_removed(self) -> None:
         out = self.root / "ZZ"
@@ -123,7 +124,7 @@ class RemarkingTwice(zz_consolidated.Adapter):
     def parse(self, raw: bytes, entry: NormEntry) -> Norm:
         """Remark on the norm, then read it."""
         self.remarks.append(f"{entry['norm']}: a remark")
-        self.remarks.append(f"{entry['norm']}: another remark")
+        self.remarks.append(f"{entry['norm']}: another remark: a detail")
         return super().parse(raw, entry)
 
 
@@ -165,6 +166,7 @@ class Shares(FixtureCase):
         self.assertEqual(summary["parsed"], 5)
         self.assertEqual(len(summary["left_out"]), 2)
         self.assertEqual(len(summary["remarks"]), 12)
+        self.assertEqual(summary["remark_counts"], {"a remark": 6, "another remark": 6})
 
     def test_a_share_is_every_nth_norm_from_the_ith(self) -> None:
         norms = sorted(entry["norm"] for entry in self.entries)
