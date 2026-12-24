@@ -81,6 +81,52 @@ COLLECTION = [
     entry(STATE_2006, "Ley 4/2006, de 29 de marzo, de una materia.", "2006-03-29"),
     entry(REGION_2006, "Ley 4/2006, de 23 de junio, de otra materia.", "2006-06-23"),
 ]
+# Norms whose official titles name others, as the norm entries of the mirror give them.
+MINISTRIES, MINISTRY = "BOE-A-2020-1246", "BOE-A-2020-3512"
+SCHOOLS, SCHOOLS_DELAY = "BOE-A-2013-12886", "BOE-A-2016-11733"
+TELECOMS, TELECOMS_RULES = "BOE-A-2003-20253", "BOE-A-2008-9855"
+TRAFFIC, TRAFFIC_RULES = "BOE-A-1990-6396", "BOE-A-2003-23514"
+TITLED = [
+    entry(OWN, "Ley 1/2015, de 24 de marzo, de una materia."),
+    entry(
+        MINISTRIES,
+        "Real Decreto 139/2020, de 28 de enero, por el que se establece la estructura orgánica "
+        "básica de los departamentos ministeriales.",
+    ),
+    entry(
+        MINISTRY,
+        "Real Decreto 452/2020, de 10 de marzo, por el que se desarrolla la estructura orgánica "
+        "básica del Ministerio de Derechos Sociales y Agenda 2030, y se modifica el Real Decreto "
+        "139/2020, de 28 de enero, por el que se establece la estructura orgánica básica de los "
+        "departamentos ministeriales.",
+    ),
+    entry(SCHOOLS, "Ley Orgánica 8/2013, de 9 de diciembre, para la mejora de la calidad."),
+    entry(
+        SCHOOLS_DELAY,
+        "Real Decreto-ley 5/2016, de 9 de diciembre, de medidas urgentes para la ampliación del "
+        "calendario de implantación de la Ley Orgánica 8/2013, de 9 de diciembre, para la mejora "
+        "de la calidad educativa.",
+    ),
+    entry(TELECOMS, "Ley 32/2003, de 3 de noviembre, General de Telecomunicaciones."),
+    entry(
+        TELECOMS_RULES,
+        "Real Decreto 863/2008, de 23 de mayo, por el que se aprueba el Reglamento de desarrollo "
+        "de la Ley 32/2003, de 3 de noviembre, General de Telecomunicaciones, en lo relativo al "
+        "uso del dominio público radioeléctrico.",
+    ),
+    entry(
+        TRAFFIC,
+        "Real Decreto Legislativo 339/1990, de 2 de marzo, por el que se aprueba el texto "
+        "articulado de la Ley sobre Tráfico, Circulación de Vehículos a Motor y Seguridad Vial.",
+    ),
+    entry(
+        TRAFFIC_RULES,
+        "Real Decreto 1428/2003, de 21 de noviembre, por el que se aprueba el Reglamento General "
+        "de Circulación para la aplicación y desarrollo del texto articulado de la Ley sobre "
+        "tráfico, circulación de vehículos a motor y seguridad vial, aprobado por el Real Decreto "
+        "Legislativo 339/1990, de 2 de marzo.",
+    ),
+]
 
 
 def version(
@@ -541,24 +587,74 @@ class References(unittest.TestCase):
         # A norm's mention of its own name is not a reference.
         self.assertEqual(self.refs("Esta Ley 1/2015 entra en vigor mañana."), ())
 
-    def test_a_norm_named_in_the_title_of_another(self) -> None:
+    def titled(self, text: str) -> tuple[Target, ...]:
+        """Return the references of a text, read against the norms whose titles name others."""
+        return es_boe.Adapter(TITLED).references([text], self.citing)
+
+    def test_a_norm_named_in_the_official_title_of_another(self) -> None:
+        texts = {
+            # The repealing disposition of BOE-A-2024-3795.
+            "Queda derogado el Real Decreto 452/2020, de 10 de marzo, por el que se desarrolla la "
+            "estructura orgánica básica del Ministerio de Derechos Sociales y Agenda 2030, y se "
+            "modifica el Real Decreto 139/2020, de 28 de enero.": MINISTRY,
+            # Article 1 of BOE-A-2019-2782.
+            "Conforme al Real Decreto-ley 5/2016, de 9 de diciembre, de medidas urgentes para la "
+            "ampliación del calendario de implantación de la Ley Orgánica 8/2013.": SCHOOLS_DELAY,
+            # An additional disposition of BOE-A-2011-5936: the decree comes after the name.
+            "según el Reglamento de desarrollo de la Ley 32/2003, de 3 de noviembre, General de "
+            "Telecomunicaciones, en lo relativo al uso del dominio público radioeléctrico, "
+            "aprobado por el Real Decreto 863/2008, de 23 de mayo.": TELECOMS_RULES,
+            # Article 4 of BOE-A-2014-655, which words the title otherwise in two places.
+            "previstos en el Real decreto 1428/2003, de 21 de noviembre, por el que se aprueba el "
+            "Reglamento general de circulación para la aplicación y el desarrollo del texto "
+            "articulado de la Ley sobre tráfico, circulación de vehículos de motor y seguridad "
+            "vial, aprobado por el Real decreto legislativo 339/1990, de 2 de "
+            "marzo.": TRAFFIC_RULES,
+            # The title cut short, and the regulation's name.
+            "el Real Decreto 863/2008, que desarrolla la Ley 32/2003": TELECOMS_RULES,
+            "el Reglamento de la Ley 32/2003, aprobado por Real Decreto 863/2008": TELECOMS_RULES,
+        }
+        for text, norm in texts.items():
+            with self.subTest(text=text):
+                self.assertEqual(self.titled(text), (Target(norm),))
+
+    def test_a_norm_named_beside_one_whose_title_names_it(self) -> None:
+        texts = {
+            "el Real Decreto 452/2020 y el Real Decreto 139/2020": (MINISTRY, MINISTRIES),
+            "el Real Decreto 452/2020, por el que se desarrolla la estructura orgánica básica del "
+            "Ministerio de Derechos Sociales, y el Real Decreto 139/2020": (MINISTRY, MINISTRIES),
+            "la Ley 32/2003 y el Reglamento aprobado por el Real Decreto 863/2008": (
+                TELECOMS,
+                TELECOMS_RULES,
+            ),
+            # A title that names no other norm holds none.
+            "la Ley 32/2003, de modificación de la Ley Orgánica 8/2013": (TELECOMS, SCHOOLS),
+        }
+        for text, norms in texts.items():
+            with self.subTest(text=text):
+                self.assertEqual(self.titled(text), tuple(Target(norm) for norm in norms))
+        self.assertEqual(
+            self.titled("el artículo 5 de la Ley 32/2003 y el Real Decreto 863/2008"),
+            (Target(TELECOMS, "articulo-5"), Target(TELECOMS_RULES)),
+        )
+
+    def test_a_norm_named_in_the_title_of_one_outside_the_collection(self) -> None:
         # As in article 5 of BOE-A-2010-9186 and an additional disposition of BOE-A-2021-20730.
-        alarm = Target(ALARM)
         for text in (
-            "la Ley Orgánica 4/1981, de 1 de junio, de modificación de la Ley 39/2015",
-            "la Ley Orgánica 4/1981, por la que se desarrolla el artículo 5 de la Ley 39/2015",
-            "la Ley Orgánica 4/1981, de 1 de junio, por la que se modifica la Ley 39/2015",
+            "la Ley Orgánica 9/1999, de 1 de junio, de modificación de la Ley 39/2015",
+            "la Ley Orgánica 9/1999, por la que se desarrolla el artículo 5 de la Ley 39/2015",
+            "la Ley Orgánica 9/1999, de 1 de junio, por la que se modifica la Ley 39/2015",
         ):
             with self.subTest(text=text):
-                self.assertEqual(self.refs(f"Según {text}, de 1 de octubre."), (alarm,))
+                self.assertEqual(self.refs(f"Según {text}, de 1 de octubre."), (Target(),))
         # What follows the title, or may, is the text's.
         for text in (
-            "la Ley Orgánica 4/1981, de los estados de alarma, y la Ley 39/2015",
-            "la Ley Orgánica 4/1981, por la que se aprueba el Reglamento y la Ley 39/2015",
-            "la Ley Orgánica 4/1981, por la que se regula la alarma, la Ley 39/2015",
+            "la Ley Orgánica 9/1999, de los estados de alarma, y la Ley 39/2015",
+            "la Ley Orgánica 9/1999, por la que se aprueba el Reglamento y la Ley 39/2015",
+            "la Ley Orgánica 9/1999, por la que se regula la alarma, la Ley 39/2015",
         ):
             with self.subTest(text=text):
-                self.assertEqual(self.refs(f"Según {text}."), (alarm, Target(PROCEDURE)))
+                self.assertEqual(self.refs(f"Según {text}."), (Target(), Target(PROCEDURE)))
 
     def test_a_date_tells_two_norms_of_one_name_apart(self) -> None:
         self.assertEqual(self.refs("la Ley 4/2006"), (Target(),))

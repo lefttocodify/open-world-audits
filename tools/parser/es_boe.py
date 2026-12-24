@@ -121,7 +121,12 @@ It reads from the text of each version, as a reader would:
   the citing norm. A sentence ends at a semicolon, or at a full stop after anything but a
   number or an abbreviation such as "art.", or after the year of a norm's number. What stands in
   the title of a norm the text names is that title's, and not a reference: "el Real Decreto
-  5/1997, por el que se desarrolla la Ley 10/1992" cites the royal decree and not the law.
+  5/1997, por el que se desarrolla la Ley 10/1992" cites the royal decree and not the law, and so
+  does "el Reglamento de la Ley 10/1992, aprobado por el Real Decreto 5/1997". The norm entry of
+  the decree gives its official title: the law's number must stand in it, and most words the text
+  gives of the title must be the title's, in its order, so that a word written otherwise changes
+  nothing. In "el Real Decreto 5/1997 y la Ley 10/1992" the law is a reference. Only for a norm
+  outside the collection, which has no entry, is its title told by the words that open one.
 
 A norm that amends or repeals another names what it changes, as in "Se modifica el artículo 5 de
 la Ley 39/2015" or "Quedan derogados los artículos 9 y 11 de la Ley 10/2016": that is what the
@@ -170,6 +175,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 
 from normdata import (
     Article,
@@ -452,15 +458,27 @@ AMENDING = re.compile(
 # Article 149.1 of the Constitution lists the State's exclusive competences, and a norm that
 # states the one it rests on often cites it without naming the Constitution.
 COMPETENCE = re.compile(r"149\.1(?:\.\d|\b)")
-# The title of a norm the text names, up to the first article or norm the title itself names, as in
-# "Ley 4/1999, de 13 de enero, de modificación de la Ley 30/1992". Words after a comma may be the
-# title's or the text's, and are read as the text's.
+# The title of a norm outside the collection, up to the first article or norm the title itself
+# names, as in "Ley 4/1999, de 13 de enero, de modificación de la Ley 30/1992". Words after a comma
+# may be the title's or the text's, and are read as the text's.
 IN_TITLE = re.compile(
     rf"\b{NAME_PATTERN},? (?:por (?:el|la) que se"
     r"|de (?:modificacion|reforma|desarrollo)(?: parcial)? (?=de))[^,.;:]{0,160}$"
 )
 JOINED_BEFORE = re.compile(r" [yeo] (?:(?:el|la|los|las|del|de|al|a) )*$")
 MENTION = re.compile(rf"\b{NAME_PATTERN}")
+# The words that tell one title from another, longer than "de", "por" or "que", each by its first
+# letters: "por la que se modifica" and "de modificación de" open one title.
+TELLING = re.compile(r"\b(?=[a-z0-9/]{4})[a-z0-9/]{1,6}")
+# Words that open another item of a list, not the next words of a title: "..., y en el".
+LISTED_BEFORE = re.compile(r"(?:,| [yeo]) (?:[a-z]{1,3} )*$")
+# The share of the telling words a text gives of a title that must be the title's, in its order.
+TITLE_SHARE = 0.75
+# The first word of the name of a text that a norm approves.
+NAME_HEAD = re.compile(r"\b(?:textos?|reglamentos?|estatutos?|codigos?|normas?|plan(?:es)?)\b")
+# What stands between the name of a text and the norm that approves it: "Reglamento de desarrollo
+# de la Ley 32/2003, aprobado por el Real Decreto 863/2008".
+APPROVED_BY = re.compile(r",? (?:aprobad[oa]s? (?:por|mediante) (?:el |la )?|\()$")
 # A sentence ends at a semicolon, or at a full stop and a space after anything but a digit or an
 # abbreviation such as "art.", or after the year that ends a norm's number, as in "13/1998.".
 SENTENCE_END = re.compile(
@@ -756,10 +774,43 @@ def unquoted(paragraphs: Iterable[str]) -> Iterator[str]:
             yield piece
 
 
-def in_title(text: str, at: int) -> bool:
-    """Say whether what starts at a place in the text is in the title of a norm named before."""
-    before = text[max(at - 300, 0) : at]
+def follows(words: Sequence[str], title: Sequence[str]) -> bool:
+    """Say whether most of the telling words a text gives are a title's, in its order."""
+    blocks = SequenceMatcher(None, words, title, autojunk=False).get_matching_blocks()
+    return sum(block.size for block in blocks) >= TITLE_SHARE * len(words)
+
+
+def opens_title(before: str) -> bool:
+    """Say whether words end inside the title of a norm outside the collection, by its opening."""
     return IN_TITLE.search(before) is not None and JOINED_BEFORE.search(before) is None
+
+
+def names_after(words: str, title: str, number: str) -> bool:
+    """Say whether words after a norm's name give its title up to where it names a number."""
+    given, listed = TELLING.findall(words), LISTED_BEFORE.search(words) is not None
+    for match in MENTION.finditer(title):
+        if match.group("number") == number and given:
+            told = TELLING.findall(title[: match.start()])
+            if follows(given, told) and (not listed or given[-1:] == told[-1:]):
+                return True
+    return False
+
+
+def names_before(before: str, after: str, title: str, number: str) -> bool:
+    """Say whether the name of the text a norm approves names a number, as the norm's title does.
+
+    before and after are the words that stand around the number's name, up to the approval.
+    """
+    heads = list(NAME_HEAD.finditer(before))
+    if not heads or JOINED_BEFORE.search(before):
+        return False
+    given, rest = TELLING.findall(before[heads[-1].start() :]), TELLING.findall(after)
+    return any(
+        match.group("number") == number
+        and follows(given, TELLING.findall(title[: match.start()]))
+        and follows(rest, TELLING.findall(title[match.end() :]))
+        for match in MENTION.finditer(title)
+    )
 
 
 def names_pieces(words: str) -> bool:
@@ -1186,15 +1237,6 @@ class Citing:
         return Target(self.own, number)
 
 
-def is_reference(text: str, span: tuple[int, int], norm: str | None, citing: Citing) -> bool:
-    """Say whether words that name a norm or a provision send the reader to it.
-
-    They do not in the title of another norm, nor as the object of a change to the norm they name.
-    """
-    changed = norm in citing.changed and is_object(text, span, citing.repealing)
-    return not changed and not in_title(text, span[0])
-
-
 class Adapter:
     """The adapter of the BOE's consolidated legislation, with the names of its collection."""
 
@@ -1205,6 +1247,7 @@ class Adapter:
         """Index the norms of the collection by the names a text cites them by."""
         self.remarks: list[str] = []
         self.names: dict[tuple[str, str], list[Named]] = {}
+        self.titles: dict[str, str] = {}
         for entry in sorted(entries, key=lambda e: e["norm"]):
             title = fold(entry["title"])
             key: tuple[str, str] | None = None
@@ -1213,6 +1256,7 @@ class Adapter:
                 key = ("constitucion", "")
             elif match := TITLE.match(title):
                 key = (match.group("kind").replace("-", " "), match.group("number"))
+                self.titles[entry["norm"]] = title[match.end() :]
                 if match.group("day") and match.group("month"):
                     day, month = int(match.group("day")), MONTHS[match.group("month")]
             if key is None:
@@ -1239,6 +1283,44 @@ class Adapter:
         """Return the Constitution, if the collection holds it and nothing else of that name."""
         found = self.names.get(("constitucion", ""), [])
         return found[0].norm if len(found) == 1 else ""
+
+    def in_title(self, text: str, start: int, named: re.Match[str], dated: Dated) -> bool:
+        """Say whether a reference is in the title of another norm that the text names.
+
+        The reference starts at a place in the text, and named is the name of the norm it cites.
+        """
+        number = named.group("number")
+        for other in MENTION.finditer(text):
+            norm = self.resolve(other, dated)
+            title = self.titles.get(norm)
+            if other.end() <= start:
+                if title is None:
+                    if opens_title(text[other.start() : start]):
+                        return True
+                elif names_after(text[other.end() : named.start()], title, number):
+                    return True
+            elif title is not None and other.start() >= named.end():
+                approval = APPROVED_BY.search(text, named.end(), other.start())
+                if approval and names_before(
+                    text[:start], text[named.end() : approval.start()], title, number
+                ):
+                    return True
+        return False
+
+    def is_reference(
+        self, text: str, span: tuple[int, int], norm: str | None, citing: Citing
+    ) -> bool:
+        """Say whether words that name a norm or a provision send the reader to it.
+
+        They do not in the title of another norm, nor as the object of a change to the norm they
+        name.
+        """
+        if norm in citing.changed and is_object(text, span, citing.repealing):
+            return False
+        named = MENTION.search(text, span[0])
+        if norm is None or named is None or self.resolve(named, citing.dated) != norm:
+            return not opens_title(text[max(span[0] - 300, 0) : span[0]])
+        return not self.in_title(text, span[0], named, citing.dated)
 
     def cited(self, text: str, span: tuple[int, int], citing: Citing) -> tuple[str | None, int]:
         """Return the norm cited by a reference whose words span the text, and where it ends.
@@ -1314,7 +1396,7 @@ class Adapter:
             if norm is None and citing.repealing:
                 norm = ""
             covered.append((start, end))
-            if not is_reference(text, (start, end), norm, citing):
+            if not self.is_reference(text, (start, end), norm, citing):
                 continue
             for number, alternative in numbers:
                 if norm is None or norm == citing.own:
@@ -1325,8 +1407,8 @@ class Adapter:
         mentions = [(m, self.resolve(m, citing.dated)) for m in MENTION.finditer(text)]
         mentions += [(m, self.constitution()) for m in CONSTITUTION_MENTION.finditer(text)]
         for match, norm in mentions:
-            inside = any(a <= match.start() < b for a, b in covered)
-            if not inside and norm != citing.own and is_reference(text, match.span(), norm, citing):
+            inside = norm == citing.own or any(a <= match.start() < b for a, b in covered)
+            if not inside and self.is_reference(text, match.span(), norm, citing):
                 found.append((match.start(), Target(norm) if norm else Target()))
         return sorted(found, key=lambda item: item[0])
 
