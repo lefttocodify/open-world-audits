@@ -4,7 +4,9 @@
     python tools/reviews/batch.py check [--base <commit>] [--head <commit>]
 
 new writes reviews/<country>/<claim>.json with every finding the claim grants and no answers
-yet, and .lake/reviews/<claim>.md, which gives each finding's statement and the texts to read.
+yet, and .lake/reviews/<claim>.md, which gives each finding's statement and the texts to read:
+the title of each law, the wordings the finding names, the last wording of a repealed provision
+before its repeal, and what the publisher records of the repeal of a cited law.
 
 check reads the batch that the commits from base to head add, and refuses it unless:
 
@@ -249,17 +251,37 @@ def checked(base: str, head: str, author: Author) -> Json | None:
     return batch
 
 
+def quoted(wording: str) -> list[str]:
+    """Return a wording as the quoted paragraphs of a texts file."""
+    lines = filter(None, map(findings.matching_form, wording.split("\n")))
+    return [f"> {shown(line)}" for line in lines]
+
+
 def described(number: int, finding: Json) -> str:
-    """Return a finding as its reader needs it: its statement, its links and its texts."""
+    """Return a finding as its reader needs it: its statement, and each text with its law."""
     parts = [f"## {number}. {finding['id']}", finding["statement"]]
     for text in finding["texts"]:
+        law = findings.law(text)
         parts.append(f"{text['role'].capitalize()}: {text['norm']}, {text['official_url']}")
+        parts.append(f"Title: {shown(law.title)}")
+        if text["role"] == "cited" and law.repealed is not None:
+            parts.append(f"The publisher marks this law as repealed from {law.repealed}.")
+            if law.acts or law.notes:
+                records = [f"- {shown(record)}" for record in (*law.acts, *law.notes)]
+                parts.append("What it records of the repeal, and in its opening notes:")
+                parts.append("\n".join(records))
         wording = findings.wording(text)
         if wording is not None:
-            parts += [
-                f"> {shown(line)}"
-                for line in filter(None, map(findings.matching_form, wording.split("\n")))
-            ]
+            parts += [f"The wording from {text['version']}:", *quoted(wording)]
+        earlier = findings.before_repeal(text)
+        if earlier is not None and earlier.text is None:
+            parts.append("The publisher's copy holds no wording from before the repeal.")
+        elif earlier is not None:
+            parts.append(
+                f"Its last wording before the repeal, in force from {earlier.start} to the day "
+                f"before {earlier.end}:"
+            )
+            parts += quoted(earlier.text or "")
     return "\n\n".join(parts) + "\n"
 
 

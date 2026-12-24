@@ -15,11 +15,13 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import batch
+import es_boe
 import findings
 import github
 import second
 
 IDS = [f"ES:reference-to-repealed:{n:016x}" for n in range(20)]
+TEXT = {"role": "cited", "norm": "BOE-A-2", "official_url": "x", "version": "2020-01-02"}
 
 
 def reading(id_: str, answer: str = "confirmed") -> dict[str, Any]:
@@ -57,12 +59,19 @@ class Reading(unittest.TestCase):
             "model": "Claude Opus 5.6",
             "findings": [reading(id_) for id_ in IDS],
         }
-        release = {id_: {"id": id_, "statement": "It cites.", "texts": []} for id_ in IDS}
+        release = {id_: {"id": id_, "statement": "It cites.", "texts": [TEXT]} for id_ in IDS}
         for target, name, value in (
             (second, "batch_of", lambda _: (self.batch, self.head)),
             (batch, "merged", lambda _: self.merged),
             (findings, "CACHE", self.root),
             (findings, "of_release", lambda _: release),
+            (findings, "wording", lambda _: "(Anulado)"),
+            (findings, "law", lambda _: es_boe.Law("Ley citada.", None)),
+            (
+                findings,
+                "before_repeal",
+                lambda _: es_boe.Earlier("2004-01-01", "2020-01-02", "Un."),
+            ),
             (github, "gh", lambda *_: json.dumps({"id": self.account, "login": "owner"})),
         ):
             patch = mock.patch.object(target, name, value)
@@ -92,6 +101,12 @@ class Reading(unittest.TestCase):
         written = printed + self.texts.read_text("utf-8") + self.answers.read_text("utf-8")
         self.assertNotIn("SECRET", written)
         self.assertNotIn("confirmed", written)
+
+    def test_the_reader_gets_the_last_wording_before_the_repeal_and_the_title(self) -> None:
+        self.run_it("draw")
+        written = self.texts.read_text("utf-8")
+        for expected in ("Title: Ley citada.", "last wording before the repeal", "> Un."):
+            self.assertEqual(written.count(expected), second.FIRST_DRAWS)
 
     def test_an_accounts_first_batch_is_read_more(self) -> None:
         self.run_it("draw")

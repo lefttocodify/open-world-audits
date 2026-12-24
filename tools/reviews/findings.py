@@ -12,6 +12,7 @@ import tomllib
 import unicodedata
 from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 import github
 from github import Json
@@ -25,8 +26,17 @@ import evidence  # noqa: E402
 
 CACHE = ROOT / ".lake" / "reviews"
 FAULTS = "faults.jsonl"
-# How to read the text of a wording from a raw copy, for each country whose findings are offered.
-WORDINGS: dict[str, Callable[[bytes, str, str], str | None]] = {"ES": es_boe.wording_text}
+
+
+class Reader(NamedTuple):
+    """How to read a raw copy of a country whose findings are offered."""
+
+    wording: Callable[[bytes, str, str], str | None]
+    before_repeal: Callable[[bytes, str, str], es_boe.Earlier | None]
+    law: Callable[[bytes], es_boe.Law]
+
+
+READERS = {"ES": Reader(es_boe.wording_text, es_boe.before_repeal, es_boe.law_of)}
 
 
 def of_release(tag: str) -> dict[str, Json]:
@@ -74,8 +84,21 @@ def wording(text: Json) -> str | None:
     """Return the wording that a text of a finding names, or None if it names a whole norm."""
     if text["provision"] is None or text["version"] is None:
         return None
-    read = WORDINGS[text["jurisdiction"]]
+    read = READERS[text["jurisdiction"]].wording
     return read(raw_copy(text["raw_sha256"]), text["provision"], text["version"])
+
+
+def before_repeal(text: Json) -> es_boe.Earlier | None:
+    """Return the last wording before the repeal that a text of a finding records, if it does."""
+    if text["provision"] is None or text["version"] is None:
+        return None
+    read = READERS[text["jurisdiction"]].before_repeal
+    return read(raw_copy(text["raw_sha256"]), text["provision"], text["version"])
+
+
+def law(text: Json) -> es_boe.Law:
+    """Return the title and the repeal of the norm that a text of a finding names."""
+    return READERS[text["jurisdiction"]].law(raw_copy(text["raw_sha256"]))
 
 
 def matching_form(text: str) -> str:
