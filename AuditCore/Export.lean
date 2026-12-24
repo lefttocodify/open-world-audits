@@ -12,6 +12,10 @@ The three files an audit run publishes: `audit-summary.json`, `faults.jsonl` and
 its statement from `AuditCore.Statement`, the name of the theorem that restates it, and the
 review recorded against its id, if there is one.
 
+A finding that something cited is repealed also says whether it holds on the day of the run: see
+`Claim.timing`. The id depends on neither the day nor that value, so a review stays with its
+finding whatever the day of the run.
+
 A country may hold a check back, with a reason. The check still runs, and its findings are still
 proved, but `faults.jsonl` leaves them out: the summary counts them under the check's
 `held_back`, with the reason, and every other count in it is of `faults.jsonl`.
@@ -32,8 +36,8 @@ def modelVersion : String := "0.1.0"
 
 /-- What a run read and which code it ran, as contract 4's `run` gives it. -/
 structure Run where
-  /-- The day the run was made, as `YYYY-MM-DD`. -/
-  date : String
+  /-- The day the run was made. -/
+  date : Day
   /-- The commit of this repository that the run built and ran. -/
   auditCommit : String
   /-- The parser that read the raw copies. -/
@@ -79,6 +83,9 @@ structure Finding where
   id : String
   /-- The candidate it comes from. -/
   candidate : Candidate
+  /-- How the days on which it holds lie beside the day of the run; `none` for a check whose
+  findings do not say it. -/
+  onRunDate : Option Timing
   /-- Its statement. -/
   statement : String
   /-- The full name of the theorem that restates it. -/
@@ -113,14 +120,15 @@ id, which keeps the names apart, and short whatever the norm's id. -/
 def findingsNamespace (country : String) : String :=
   s!"Countries.{moduleName country}.Findings"
 
-/-- Every finding of a run over the collection `l` of `jurisdiction`, sorted by id, each with the
-review recorded against its id, if any. -/
-def findings (jurisdiction : String) (l : Lookup) (reviews : String → Option Review) :
+/-- Every finding of a run made on the day `d` over the collection `l` of `jurisdiction`, sorted by
+id, each with the review recorded against its id, if any. -/
+def findings (jurisdiction : String) (l : Lookup) (d : Day) (reviews : String → Option Review) :
     Array Finding :=
   let all := (Checks.faults l).foldl (fun acc (_, cs) => acc ++ cs) #[]
   let made := all.map fun c =>
     let id := findingId jurisdiction c
-    { id, candidate := c, statement := Statement.ofClaim l c.claim
+    { id, candidate := c, onRunDate := c.claim.timing l d
+      statement := Statement.ofClaim l d c.claim
       theoremName := findingsNamespace jurisdiction ++ "." ++ theoremShortName c id
       review := reviews id : Finding }
   made.qsort (·.id < ·.id)
@@ -153,13 +161,15 @@ def reviewJson (r : Review) : Json := .obj [
 /-- A finding, as one line of `faults.jsonl` writes it. -/
 def findingJson (jurisdiction : String) (f : Finding) : Json := .obj [
   ("id", .str f.id), ("jurisdiction", .str jurisdiction), ("check", .str f.candidate.check.id),
-  ("rests_on", .str f.candidate.restsOn.name), ("texts", .arr (f.candidate.texts.map textJson)),
+  ("rests_on", .str f.candidate.restsOn.name),
+  ("on_run_date", .opt (.str ∘ Timing.name) f.onRunDate),
+  ("texts", .arr (f.candidate.texts.map textJson)),
   ("statement", .str f.statement), ("theorem", .str f.theoremName), ("state", .str (state f)),
   ("review", .opt reviewJson f.review)]
 
 /-- The run, as both JSON documents write it. -/
 def runJson (r : Run) : Json := .obj [
-  ("date", .str r.date), ("audit_commit", .str r.auditCommit),
+  ("date", .str r.date.iso), ("audit_commit", .str r.auditCommit),
   ("model_version", .str modelVersion),
   ("parser", .obj [("name", .str r.parserName), ("version", .str r.parserVersion)]),
   ("texts", .obj [("repo", .str r.textsRepo), ("commit", .str r.textsCommit),
@@ -169,19 +179,31 @@ def runJson (r : Run) : Json := .obj [
 def byState (fs : Array Finding) : List (String × Json) :=
   ["candidate", "confirmed", "withdrawn"].map fun s => (s, .num (fs.filter (state · == s)).size)
 
+/-- The findings of a check counted by how they lie beside the day of the run, or `null` for a check
+whose findings do not say it. -/
+def byRunDate (f : Fault) (fs : Array Finding) : Json :=
+  match f with
+  | .referenceToRepealed => .obj ([.current, .past, .future].map fun (t : Timing) =>
+      (t.name, .num (fs.filter (·.onRunDate == some t)).size))
+  | _ => .null
+
 /-- `faults.jsonl`: one finding on each line. -/
 def faultsFile (jurisdiction : String) (fs : Array Finding) : String :=
   String.join (fs.toList.map fun f => (findingJson jurisdiction f).compact ++ "\n")
 
-/-- A check's entry in `by_check`: its findings in `faults.jsonl` counted by state, then
-`held_back`, `null` for a check the country publishes, or the reason and the run's findings of the
-check counted by state. -/
+/-- A check's entry in `by_check`: its findings in `faults.jsonl` counted by state and by the day
+of the run, then `held_back`, `null` for a check the country publishes, or the reason and the run's
+findings of the check counted the same way. -/
 def checkJson (held : HeldBack) (fs : Array Finding) (f : Fault) : Json :=
   let mine := fs.filter (·.candidate.check == f)
   let heldBack : Json := match held.lookup f with
     | none => .null
-    | some reason => .obj (("reason", .str reason) :: byState mine)
-  .obj (("check", .str f.id) :: byState (published held mine) ++ [("held_back", heldBack)])
+    | some reason => .obj (("reason", .str reason) :: counts mine)
+  .obj (("check", .str f.id) :: counts (published held mine) ++ [("held_back", heldBack)])
+where
+  /-- Findings counted both ways. -/
+  counts (fs : Array Finding) : List (String × Json) :=
+    byState fs ++ [("on_run_date", byRunDate f fs)]
 
 /-- `audit-summary.json`, for every finding of the run, of which `faults.jsonl` holds those
 `published` gives. -/
@@ -191,13 +213,13 @@ def summaryFile (jurisdiction : String) (run : Run) (about : About) (l : Lookup)
   let shown := published held fs
   let byCheck := Fault.all.map (checkJson held fs)
   (Json.obj [
-    ("schema", .str "audit-summary/1"), ("notice", .str notice),
+    ("schema", .str "audit-summary/2"), ("notice", .str notice),
     ("jurisdiction", .str jurisdiction),
     ("run", runJson run),
     ("collection", .obj [("description", .str about.description),
       ("authentic", .bool about.authentic), ("norms", .num about.norms),
       ("norms_parsed", .num l.norms.size), ("provisions_parsed", .num provisions)]),
-    ("findings", .obj [("file", .str "faults.jsonl"), ("schema", .str "finding/1"),
+    ("findings", .obj [("file", .str "faults.jsonl"), ("schema", .str "finding/2"),
       ("total", .num shown.size), ("by_state", .obj (byState shown)),
       ("by_check", .arr byCheck)]),
     ("measures", .obj [("file", .str "complexity.json"), ("schema", .str "complexity/1"),

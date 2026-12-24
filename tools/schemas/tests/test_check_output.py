@@ -56,6 +56,7 @@ def example_finding() -> Json:
             text("citing", "ZZ-A-2025-7", "wage-act/6", "2026-01-01"),
             text("cited", "ZZ-A-2025-7", "wage-act/5", "2026-07-01"),
         ],
+        "on_run_date": "current",
         "statement": "A statement.",
         "state": "candidate",
         "review": None,
@@ -85,6 +86,7 @@ class FindingId(unittest.TestCase):
         finding = example_finding()
         changed = copy.deepcopy(finding)
         changed.update(statement="Another.", state="confirmed", review={"note": "Read."})
+        changed.update(on_run_date="past")
         changed["texts"][0].update(raw_sha256="1" * 64, official_url="https://example.org/x")
         self.assertEqual(check_output.finding_id(finding), check_output.finding_id(changed))
 
@@ -123,6 +125,14 @@ class Examples(unittest.TestCase):
                 ("finding.schema.json", lines),
             ],
         )
+
+    def test_the_examples_show_each_value_on_the_day_of_the_run(self) -> None:
+        lines = (EXAMPLES / "faults.jsonl").read_text(encoding="utf-8").splitlines()
+        values = {finding["on_run_date"]: finding for finding in map(json.loads, lines)}
+        self.assertEqual(set(values), {None, *check_output.RUN_DATE_VALUES})
+        self.assertIn(" This is past: it held until ", values["past"]["statement"])
+        self.assertIn(" This is still to come: ", values["future"]["statement"])
+        self.assertNotIn(" This is ", values["current"]["statement"])
 
     def test_the_examples_are_made_up(self) -> None:
         summary = load(EXAMPLES / "audit-summary.json")
@@ -237,6 +247,7 @@ class Rules(unittest.TestCase):
             "candidate": 0,
             "confirmed": 0,
             "withdrawn": 0,
+            "on_run_date": None,
         }
 
         def hold_back(summary: Json) -> None:
@@ -253,7 +264,13 @@ class Rules(unittest.TestCase):
     def test_what_a_check_held_back_found_is_not_in_the_faults_file(self) -> None:
         findings = [f for f in self.findings() if f["check"] != "duplicate-numbering"]
         self.write_findings(findings)
-        held = {"reason": "Not yet shown to hold.", "candidate": 1, "confirmed": 0, "withdrawn": 0}
+        held = {
+            "reason": "Not yet shown to hold.",
+            "candidate": 1,
+            "confirmed": 0,
+            "withdrawn": 0,
+            "on_run_date": None,
+        }
 
         def hold_back(summary: Json) -> None:
             summary["findings"].update(check_output.tally(findings))
@@ -262,6 +279,43 @@ class Rules(unittest.TestCase):
 
         self.edit("audit-summary.json", hold_back)
         self.assertEqual(self.problems(), [])
+
+    def test_the_summary_counts_the_findings_by_the_day_of_the_run(self) -> None:
+        def move_one(summary: Json) -> None:
+            dated = summary["findings"]["by_check"][0]["on_run_date"]
+            dated.update(current=dated["current"] + 1, past=dated["past"] - 1)
+
+        self.edit("audit-summary.json", move_one)
+        self.assert_problem("findings.by_check does not match")
+
+    def test_a_check_held_back_counts_each_finding_by_the_day_of_the_run(self) -> None:
+        findings = self.findings()
+        repealed = [f for f in findings if f["check"] == "reference-to-repealed"]
+        entry = check_output.tally(findings)["by_check"][0]
+        rest = [f for f in findings if f not in repealed]
+        self.write_findings(rest)
+        held = {"reason": "Why."} | {key: entry[key] for key in entry if key != "check"}
+
+        def hold_back(summary: Json) -> None:
+            summary["findings"].update(check_output.tally(rest))
+            for item in summary["findings"]["by_check"]:
+                item["held_back"] = held if item["check"] == "reference-to-repealed" else None
+
+        self.edit("audit-summary.json", hold_back)
+        self.assertEqual(self.problems(), [])
+        held["on_run_date"]["future"] += 1
+        self.edit("audit-summary.json", hold_back)
+        self.assert_problem("does not count each finding by the day")
+
+    def test_only_a_reference_to_something_repealed_has_a_day_to_count_by(self) -> None:
+        held = {"reason": "Why.", "candidate": 0, "confirmed": 0, "withdrawn": 0}
+        held["on_run_date"] = {"current": 0, "past": 0, "future": 0}
+
+        def hold_back(summary: Json) -> None:
+            summary["findings"]["by_check"][1]["held_back"] = held
+
+        self.edit("audit-summary.json", hold_back)
+        self.assert_problem("reference-to-nothing held back has counts by the day")
 
     def test_the_files_describe_one_run(self) -> None:
         self.edit("complexity.json", lambda c: c["run"].update(date="2026-12-10"))
@@ -416,7 +470,13 @@ class Schemas(unittest.TestCase):
         finding = self.schemas[check_output.FAULTS]["properties"]
         self.assertEqual(tuple(finding["check"]["enum"]), check_output.FAULT_CHECKS)
         self.assertEqual(tuple(finding["state"]["enum"]), check_output.STATES)
+        self.assertEqual(
+            tuple(finding["on_run_date"]["enum"]), (*check_output.RUN_DATE_VALUES, None)
+        )
         summary = self.schemas[check_output.SUMMARY]
+        self.assertEqual(
+            tuple(summary["$defs"]["run_date_counts"]["required"]), check_output.RUN_DATE_VALUES
+        )
         counted = summary["properties"]["findings"]["properties"]["by_check"]["prefixItems"]
         self.assertEqual(
             tuple(item["properties"]["check"]["const"] for item in counted),

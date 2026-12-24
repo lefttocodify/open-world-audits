@@ -38,7 +38,9 @@ theorem reference_to_repealed_590faa6cb2d7920a :
     Facts.CitesRepealedNorm
       Norms.ZZ_A_2024_3.norm
       Norms.ZZ_A_2019_2.norm
-      ⟨20260101⟩ :=
+      ⟨20260101⟩
+      ⟨20261209⟩
+      .current :=
   ⟨0, by decide +kernel⟩
 
 /--
@@ -50,14 +52,17 @@ depends on axioms: [propext]
 
 /-- `ZZ:reference-to-repealed:927df00c217ff96c`: Provision leave-act-2024/1 of ZZ-A-2024-3, in
 its wording in force from 1 March 2024, cites ZZ-A-2019-2, which the publisher marks as
-repealed from 1 January 2026. -/
+repealed from 1 January 2026. This is past: it held until 30 June 2026, the last day that
+citing wording was in force. -/
 theorem reference_to_repealed_927df00c217ff96c :
     Facts.ProvisionCitesRepealedNorm
       Norms.ZZ_A_2024_3.norm
       Norms.ZZ_A_2019_2.norm
       "leave-act-2024/1"
       ⟨20240301⟩
-      ⟨20260101⟩ :=
+      ⟨20260101⟩
+      ⟨20261209⟩
+      .past :=
   ⟨0, 0, 0, by decide +kernel⟩
 
 /--
@@ -80,7 +85,9 @@ theorem reference_to_repealed_c06f47b25ef1cc57 :
       "1"
       "wages-act-2019/1"
       ⟨20190401⟩
-      ⟨20260101⟩ :=
+      ⟨20260101⟩
+      ⟨20261209⟩
+      .current :=
   ⟨1, 0, 0, 0, 0, by decide +kernel⟩
 
 /--

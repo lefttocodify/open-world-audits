@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Finding",
-  "description": "One line of faults.jsonl, contract finding/1: one structural finding of a corpus audit run. A finding is a structural observation about published text, never a statement that a law is invalid. schemas/README.md explains every field.",
+  "description": "One line of faults.jsonl, contract finding/2: one structural finding of a corpus audit run. A finding is a structural observation about published text, never a statement that a law is invalid. schemas/README.md explains every field.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -9,6 +9,7 @@
     "jurisdiction",
     "check",
     "rests_on",
+    "on_run_date",
     "texts",
     "statement",
     "theorem",
@@ -41,6 +42,15 @@
         "parsed-text"
       ]
     },
+    "on_run_date": {
+      "description": "How the days on which a finding of reference-to-repealed holds lie beside the day of the run, run.date in audit-summary.json. They are the days on which the citing wording and its norm are in force and the cited norm, or that provision, is repealed. current: the day of the run is one of them. past: the last of them is before it. future: the first of them is after it. Null for every other check. Lean decides it, and the finding's theorem states it.",
+      "enum": [
+        "current",
+        "past",
+        "future",
+        null
+      ]
+    },
     "texts": {
       "description": "The norms and provisions the finding involves, each with its role and where its text is held, in the order the check sets.",
       "type": "array",
@@ -50,7 +60,7 @@
       }
     },
     "statement": {
-      "description": "One plain sentence that says what the texts do, which a reader can check against them. It never says that a law is wrong or invalid, or what should be done about it.",
+      "description": "What the texts do, in one plain sentence that a reader can check against them; where on_run_date is past or future, a second sentence says until which day the finding held, or from which day it will hold. It never says that a law is wrong or invalid, or what should be done about it.",
       "type": "string",
       "minLength": 1,
       "pattern": "^[^\\n]+$"
@@ -103,6 +113,32 @@
         "properties": {
           "review": {
             "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "check"
+        ],
+        "properties": {
+          "check": {
+            "const": "reference-to-repealed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "on_run_date": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "on_run_date": {
+            "type": "null"
           }
         }
       }

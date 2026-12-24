@@ -13,7 +13,7 @@
     "texts": {
       "repo": "lefttocodify/open-world-audits",
       "commit": "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72",
-      "manifest_sha256": "d8de01c2b89bff7c5801a8eda1e5942bccb0b09409ac738037b8952eed060890"
+      "manifest_sha256": "d32a0537c6d911e51557ee0214fa03b5757f76b53e540ad799dfa9d062a5cc01"
     }
   },
   "norms": [
@@ -39,7 +39,7 @@
       "norm": "ZZ-A-2019-2",
       "provisions": 2,
       "references_made": 1,
-      "references_received": 3,
+      "references_received": 2,
       "reference_chain_depth": 1,
       "deepest_provision": "wages-act-2019/6",
       "provisions_in_loops": 0
@@ -47,10 +47,10 @@
     {
       "norm": "ZZ-A-2024-3",
       "provisions": 4,
-      "references_made": 2,
+      "references_made": 1,
       "references_received": 1,
       "reference_chain_depth": 1,
-      "deepest_provision": "leave-act-2024/1",
+      "deepest_provision": "leave-act-2024/2",
       "provisions_in_loops": 0
     },
     {

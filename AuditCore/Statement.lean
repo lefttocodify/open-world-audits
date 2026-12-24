@@ -3,10 +3,12 @@ import AuditCore.Candidate
 /-!
 # Statements
 
-The one plain sentence each finding carries, rendered mechanically from its claim: no person and
+The plain statement each finding carries, rendered mechanically from its claim: no person and
 no model writes it. It names the norms by their publisher's ids and the provisions by their ids,
 gives the days in full, and says what the texts do or what the publisher's data says about them,
-so that a reader with the official pages open can check it. It never says that a law is wrong,
+so that a reader with the official pages open can check it. Where the finding does not hold on
+the day of the run, a second sentence says that it is past, and until which day it held, or that it
+is still to come, and from which day it will hold. It never says that a law is wrong,
 invalid or in conflict, or what anyone should do.
 -/
 
@@ -49,8 +51,8 @@ def listing : List String → String
   | [x, y] => x ++ " and " ++ y
   | x :: rest => x ++ ", " ++ listing rest
 
-/-- The statement of a claim, reading the norms it names from the collection. -/
-def ofClaim (l : Lookup) : Claim → String
+/-- What a claim says the texts do, reading the norms it names from the collection. -/
+def sentence (l : Lookup) : Claim → String
   | .citesRepealedNorm a b since _ =>
     s!"The publisher records that {a} cites {b}, which it marks as {status b} from {long since}."
   | .provisionCitesRepealedNorm a b p start since .. =>
@@ -95,6 +97,29 @@ def ofClaim (l : Lookup) : Claim → String
 where
   /-- How the publisher marks the norm with id `b`. -/
   status (b : String) : String := ((l.find? b).map ended).getD "repealed"
+
+/-- Why the days of a claim ended with `stop`: the cited provision has a text again from it, or the
+citing wording or norm was in force no longer. -/
+def ending (l : Lookup) (stop : Day) : Claim → String
+  | .citesRepealedNorm a .. => s!", the last day {a} was in force"
+  | .citesRepealedProvision _ b _ _ _ q _ _ _ _ _ l' m =>
+    let gone := ((l.find? b).bind (·.articles[l']?)).bind (·.stretch m)
+    if gone.bind (·.stop) == some stop then
+      s!", and provision {q} was given a text again from {long stop}"
+    else ", the last day that citing wording was in force"
+  | _ => ", the last day that citing wording was in force"
+
+/-- What to add where a claim does not hold on the day `d`: that it is past, or still to come. -/
+def when (l : Lookup) (d : Day) (c : Claim) : String :=
+  match c.timing l d, c.days l with
+  | some .past, some ⟨_, some stop⟩ =>
+    s!" This is past: it held until {long stop.previous}{ending l stop c}."
+  | some .future, some ⟨start, _⟩ =>
+    s!" This is still to come: it will hold from {long start}."
+  | _, _ => ""
+
+/-- The statement of a claim in a run made on the day `d`. -/
+def ofClaim (l : Lookup) (d : Day) (c : Claim) : String := sentence l c ++ when l d c
 
 end Statement
 

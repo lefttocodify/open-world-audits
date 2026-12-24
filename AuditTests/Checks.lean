@@ -15,11 +15,14 @@ open AuditCore
 /-- The invented world, indexed. -/
 def lookup : Lookup := Lookup.of World.collection
 
-/-- Every claim each fault check makes holds where it says. -/
-def everyClaimHolds : Bool :=
-  (Checks.faults lookup).all fun (_, cs) => cs.all (·.claim.holds lookup)
+/-- Every claim each fault check makes holds where it says, on the day `d`, with the timing it
+gives for that day. -/
+def everyClaimHolds (d : Day) : Bool :=
+  (Checks.faults lookup).all fun (_, cs) =>
+    cs.all fun c => c.claim.holds lookup d (c.claim.timing lookup d)
 
-#guard everyClaimHolds
+#guard everyClaimHolds ⟨20261209⟩
+#guard everyClaimHolds ⟨20200101⟩
 
 #guard (Checks.referenceToRepealed lookup).map (·.claim) == #[
   .citesRepealedNorm "ZZ-T-1" "ZZ-T-2" ⟨20220101⟩ 0,

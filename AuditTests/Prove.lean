@@ -17,22 +17,30 @@ open AuditCore
 def found : Array Export.Finding := AuditTests.Export.found
 
 -- Every generated file of theorems keeps every line within the limit.
-#guard (Prove.files "ZZ" found).all fun (_, text) =>
+#guard (Prove.files "ZZ" AuditTests.Export.day found).all fun (_, text) =>
   (text.splitOn "\n").all (·.length ≤ Prove.lineMax)
 
 -- The files are named after the norms the findings start from: an amending norm among them.
-#guard (Prove.files "ZZ" found).map (·.1) == ["ZZ_T_1", "ZZ_T_3", "ZZ_T_4", "ZZ_T_5"]
+#guard (Prove.files "ZZ" AuditTests.Export.day found).map (·.1) ==
+  ["ZZ_T_1", "ZZ_T_3", "ZZ_T_4", "ZZ_T_5"]
 
 -- Each theorem is followed by what `#print axioms` says of it: a norm that ends before it starts
 -- rests on no axiom, and every other finding on `propext`.
 #guard found.all fun f =>
-  let text := Prove.theoremText "ZZ" f
+  let text := Prove.theoremText "ZZ" AuditTests.Export.day f
   let none := (text.splitOn "\ndoes not depend on any axioms\n").length == 2
   let one := (text.splitOn "\ndepends on axioms: [propext]\n").length == 2
   match f.candidate.claim with
   | .normEndsBeforeItStarts .. => none && !one
   | _ => one && !none
 #guard found.any fun f => f.candidate.claim matches .normEndsBeforeItStarts ..
+
+-- The theorem of a reference to something repealed ends with the day of the run and the value of
+-- `on_run_date`, and no other theorem names either.
+#guard found.all fun f =>
+  let text := Prove.theoremText "ZZ" AuditTests.Export.day f
+  ((text.splitOn "\n      ⟨20261209⟩\n      .current :=\n").length == 2) ==
+    (f.candidate.check == .referenceToRepealed)
 
 -- A string literal too long for its line is cut with string gaps, each piece after the indent.
 #guard Prove.literal 90 "abcdefghijklmnopqrstuvwxyz" == "\"abcdefgh\\\n" ++

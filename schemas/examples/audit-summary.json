@@ -1,5 +1,5 @@
 {
-  "schema": "audit-summary/1",
+  "schema": "audit-summary/2",
   "notice": "Not legal advice, no warranty, and not an official publication. These files describe the structure of published texts as a parser read them. A finding is a structural observation, never a statement that a law is invalid.",
   "jurisdiction": "ZZ",
   "run": {
@@ -13,7 +13,7 @@
     "texts": {
       "repo": "lefttocodify/open-world-audits",
       "commit": "ad3819a64b8ac222aef2c0daf60ed93d3b4cbf72",
-      "manifest_sha256": "d8de01c2b89bff7c5801a8eda1e5942bccb0b09409ac738037b8952eed060890"
+      "manifest_sha256": "d32a0537c6d911e51557ee0214fa03b5757f76b53e540ad799dfa9d062a5cc01"
     }
   },
   "collection": {
@@ -25,7 +25,7 @@
   },
   "findings": {
     "file": "faults.jsonl",
-    "schema": "finding/1",
+    "schema": "finding/2",
     "total": 12,
     "by_state": {
       "candidate": 10,
@@ -38,6 +38,11 @@
         "candidate": 5,
         "confirmed": 1,
         "withdrawn": 0,
+        "on_run_date": {
+          "current": 3,
+          "past": 2,
+          "future": 1
+        },
         "held_back": null
       },
       {
@@ -45,6 +50,7 @@
         "candidate": 2,
         "confirmed": 0,
         "withdrawn": 0,
+        "on_run_date": null,
         "held_back": null
       },
       {
@@ -52,6 +58,7 @@
         "candidate": 2,
         "confirmed": 1,
         "withdrawn": 0,
+        "on_run_date": null,
         "held_back": null
       },
       {
@@ -59,6 +66,7 @@
         "candidate": 1,
         "confirmed": 0,
         "withdrawn": 0,
+        "on_run_date": null,
         "held_back": null
       }
     ]

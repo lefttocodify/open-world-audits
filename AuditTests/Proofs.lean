@@ -15,25 +15,27 @@ namespace AuditTests.Proofs
 open AuditCore AuditCore.Facts AuditTests.World
 
 /-- The publisher's relations say `alpha` cites `beta`, repealed from 1 January 2022. -/
-theorem alpha_cites_repealed_beta : CitesRepealedNorm alpha beta ⟨20220101⟩ :=
+theorem alpha_cites_repealed_beta :
+    CitesRepealedNorm alpha beta ⟨20220101⟩ ⟨20261209⟩ .current :=
   ⟨0, by decide +kernel⟩
 
 /-- Provision `alpha/1` cites `beta` as a whole while `beta` is repealed. -/
 theorem alpha_1_cites_repealed_beta :
-    ProvisionCitesRepealedNorm alpha beta "alpha/1" ⟨20200101⟩ ⟨20220101⟩ :=
+    ProvisionCitesRepealedNorm alpha beta "alpha/1" ⟨20200101⟩ ⟨20220101⟩ ⟨20261209⟩ .current :=
   ⟨0, 0, 0, by decide +kernel⟩
 
 /-- Provision `alpha/2` cites number 5 of `beta`, which `beta/5` carries while `beta` is
-repealed. -/
+repealed: on the last day of 2021, that is still to come. -/
 theorem alpha_2_cites_provision_of_repealed_beta :
     CitesProvisionOfRepealedNorm alpha beta "alpha/2" ⟨20200101⟩ "5" "beta/5" ⟨20210101⟩
-      ⟨20220101⟩ :=
+      ⟨20220101⟩ ⟨20211231⟩ .future :=
   ⟨1, 0, 0, 0, 1, by decide +kernel⟩
 
 /-- Provision `alpha/2` cites number 5 of `beta`, whose wording from 1 January 2021 records its
 repeal. -/
 theorem alpha_2_cites_repealed_beta_5 :
-    CitesRepealedProvision alpha beta "alpha/2" ⟨20200101⟩ "5" "beta/5" ⟨20210101⟩ .repealed :=
+    CitesRepealedProvision alpha beta "alpha/2" ⟨20200101⟩ "5" "beta/5" ⟨20210101⟩ .repealed
+      ⟨20261209⟩ .current :=
   ⟨1, 0, 0, 0, 1, by decide +kernel⟩
 
 /-- Provision `alpha/3` cites number 9 of `beta`, which no provision of `beta` carries. -/

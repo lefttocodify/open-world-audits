@@ -23,6 +23,9 @@ How a span is read:
 - A stretch is the days one repeal of a provision lasts: from the wording that records it, past
   every wording that follows and records a repeal too, up to the wording that gives the
   provision a text again. It ignores the provision's norm and its expiry, as a raw span does.
+- The timing of a span on a day says whether the day is one of the span's, comes after them all,
+  or comes before them all. For a span that holds a day, exactly one of the three is so, which
+  the theorems `timing_current`, `timing_past` and `timing_future` prove.
 -/
 
 namespace AuditCore
@@ -65,6 +68,74 @@ def inter (a b : Span) : Span :=
 
 /-- Whether two spans share at least one day. -/
 def overlaps (a b : Span) : Bool := (inter a b).nonempty
+
+end Span
+
+/-- How the days on which something holds lie beside one day, such as the day of a run. -/
+inductive Timing where
+  /-- The day is one of them. -/
+  | current
+  /-- The last of them is before the day. -/
+  | past
+  /-- The first of them is after the day. -/
+  | future
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The timing's name in contract 4. -/
+def Timing.name : Timing → String
+  | .current => "current"
+  | .past => "past"
+  | .future => "future"
+
+namespace Span
+
+/-- How the days of the span lie beside the day `d`. -/
+def timing (s : Span) (d : Day) : Timing :=
+  if d.ymd < s.start.ymd then .future
+  else
+    match s.stop with
+    | none => .current
+    | some e => if d.ymd < e.ymd then .current else .past
+
+/-- The timing is `current` when `d` is one of the span's days. -/
+theorem timing_current (s : Span) (d : Day) : s.timing d = .current ↔ s.contains d = true := by
+  rcases s with ⟨a, _ | e⟩ <;> simp only [timing, contains] <;> split <;> simp <;>
+    first | omega | (split <;> simp <;> omega)
+
+/-- For a span that holds a day, the timing is `past` when every day of it is before `d`. -/
+theorem timing_past (s : Span) (d : Day) (some_day : s.nonempty = true) :
+    s.timing d = .past ↔ ∀ x, s.contains x = true → x.ymd < d.ymd := by
+  rcases s with ⟨a, _ | e⟩ <;> simp only [timing, contains, nonempty, decide_eq_true_eq] at *
+  · constructor
+    · intro t; split at t <;> simp at t
+    · intro all
+      have far := all ⟨a.ymd + d.ymd⟩
+      simp at far
+      omega
+  · constructor
+    · intro t x hx
+      simp at hx
+      repeat' split at t
+      all_goals first | omega | simp at t
+    · intro all
+      have last := all ⟨e.ymd - 1⟩
+      simp at last
+      rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+
+/-- For a span that holds a day, the timing is `future` when every day of it is after `d`. -/
+theorem timing_future (s : Span) (d : Day) (some_day : s.nonempty = true) :
+    s.timing d = .future ↔ ∀ x, s.contains x = true → d.ymd < x.ymd := by
+  rcases s with ⟨a, _ | e⟩ <;> simp only [timing, contains, nonempty, decide_eq_true_eq] at *
+  all_goals
+    constructor
+    · intro t x hx
+      simp at hx
+      repeat' split at t
+      all_goals first | omega | simp at t
+    · intro all
+      have first := all a
+      simp at first
+      rw [ite_eq_left (by omega)]
 
 end Span
 
