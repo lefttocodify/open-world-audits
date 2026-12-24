@@ -32,7 +32,7 @@ Every check is structural: it can be decided from the shape of the text.
 | Duplicate numbering | `duplicate-numbering` | Two provisions of one norm carry the same number in the same version |
 | Depth of reference chains | `reference-chain-depth` | How many references a reader must follow from a provision before reaching text that cites nothing further. It is a measure, not a fault |
 
-Nothing unreliable is published. A published finding says something specific about a real text, so a check that reads the text of provisions is published for a country only once a sample of its candidates, each read by hand against the texts it names, shows that they hold. A check held back still runs, and the run's `audit-summary.json` gives the reason and counts what it found, but `faults.jsonl` leaves its findings out. `Countries/<country>/audit.toml` lists the checks a country publishes and gives each other check its reason; [What Spain's data supports](#what-spains-data-supports) says how Spain's checks did, and what is left before any is published.
+Nothing unreliable is published. A published finding says something specific about a real text, so a check that reads the text of provisions is published for a country only once a sample of its candidates, each read by hand against the texts it names, shows that they hold. A check held back still runs, and the run's `audit-summary.json` gives the reason and counts what it found, but `faults.jsonl` leaves its findings out. `Countries/<country>/audit.toml` lists the checks a country publishes and gives each other check its reason; [What Spain's data supports](#what-spains-data-supports) says which Spain publishes, and why.
 
 Reading whole collections for meaning, such as two provisions that contradict each other, needs a model to read every text, and is not part of the audits at launch.
 
@@ -78,7 +78,7 @@ Reviews of findings are recorded in `reviews/<country>.jsonl`, one line per revi
 - Then `proof_shards` jobs share the country's proofs, each with `--step prove --shard i/n`.
 - Once every job has passed, the last job creates the release `<jurisdiction>-<date>-<run>`, such as `ES-2027-01-04-12`: the jurisdiction and the date of `audit-summary.json`, and the number of the workflow run. Its tag is on the commit the run audited, and its assets are the three files. It publishes only from `main`, nothing for a run that read no norm, and nothing for a run already published.
 
-While `publish.toml` lists no country, the first job finds nothing to run, the run ends there, and nothing is published. To switch it on for Spain, set `countries = ["ES"]` in `publish.toml`. Merging that change starts the first run that publishes.
+`publish.toml` lists Spain. While it lists no country, the first job finds nothing to run, the run ends there, and nothing is published.
 
 A **trial** runs one country through the same jobs without publishing it, whether or not `publish.toml` lists it, and from any branch: start the workflow by hand with the country as its `trial` input, as below. Its three files, and the summary of its parse, which gives each norm left out with its reason, are kept as the run's artifacts for 30 days, and the last job never runs.
 
@@ -114,6 +114,8 @@ The disk of each runner held 145 GB, most of what was in use being there before 
 | `duplicate-numbering` (`parsed-text`) | The provisions, which are the publisher's blocks, and the day each version comes into force | The number each heading carries, and the parts of the norm |
 | `reference-chain-depth`, a measure | Nothing | Every reference |
 
+Spain publishes `reference-to-repealed`, whose three cases passed a reading of the third trial's findings, [below](#the-third-trial), and holds the other three checks back.
+
 The [second trial](https://github.com/lefttocodify/open-world-audits/actions/runs/51637377982) of the whole collection made these findings, and samples of them were read against the texts they name. A finding holds if it is true and shows what the check looks for: a true statement about two dates that shows nothing wrong does not hold. A case passes only if at least 29 of 30 hold.
 
 - The first reading was of 30 findings of each case, drawn at random with the seed `2026-12-24-b`, by an AI model, Claude, in the session that also wrote the parser's rules. It leaves out `reference-to-nothing`.
@@ -128,7 +130,7 @@ The [second trial](https://github.com/lefttocodify/open-world-audits/actions/run
 | `duplicate-numbering` | 129 | 21 | Not read | No |
 | `reference-to-nothing` | 10,369 | Not read | Not read | No |
 
-- **`reference-to-repealed`.** The case of a wording that cites a norm did not pass. In the five findings that do not hold, one in the first reading and four in the second, the parser read as a reference a norm named in the title of another norm (3), the regulation that a decree approves, named before the decree (1), or the change itself, where a law amends another (1). The parser now takes the names of norms from their official titles, and those findings are tests or no longer arise. No sample has been read since, so it is not known yet whether the case passes.
+- **`reference-to-repealed`.** The case of a wording that cites a norm did not pass in this trial. In the five findings that do not hold, one in the first reading and four in the second, the parser read as a reference a norm named in the title of another norm (3), the regulation that a decree approves, named before the decree (1), or the change itself, where a law amends another (1). The parser now takes the names of norms from their official titles, and those findings are tests or no longer arise. The case passed in the third trial.
 - **Findings of a past day.** In 11 of the 48 findings of the second reading, the citing wording had since been replaced (5) or its whole norm repealed (6), and in one more the cited article had been restored. Each is true of a past day, and a reader could take it for a problem in the law as it stands. Each finding now says in `on_run_date` whether it holds on the day of the run.
 - **`impossible-dates`.** Of the 16 that do not hold, 13 name a norm that amends or repeals another published after it. The state gazette published many regional laws, most of them Basque, years after their own gazette did, and not in order. The other 3 name a norm repealed before it was due to come into force. The 14 that hold are slips in the publisher's dates, such as an end in 2003 for BOE-A-2020-5835, an order of 2020.
 - **`duplicate-numbering`.** Of the 9 that do not hold, 4 are numbers the adapter reads short, such as "40 bis bis" as "40 bis". Two are the final dispositions of a norm and of the text it approves, which the adapter does not tell apart, and 2 are one article shown both alone and in a range left without effect, "Artículos 56 a 64". The last is a heading of a chapter that the publisher titles as an article.
@@ -141,18 +143,30 @@ For a repealed article, that day is not always its last. The publisher often giv
 
 The publisher gives the same day of publication where a norm changes a provision, or gives it another number, and does not end it. So where the last wording is still a text, published on the end day, that day is not read as its end. The provision ends when that wording starts if the wording or the publisher's note on it says that it is repealed, and otherwise has no end day: 44 provisions of that trial. A provision whose end day falls after it was published and before it took effect was never in force, and is left out: 36 provisions, in two norms. The summary of the parse counts each of these cases.
 
-A [third trial](https://github.com/lefttocodify/open-world-audits/actions/runs/51649448608), dated 24 December 2026, ran with those changes, and read 12,507 norms. These are its findings of `reference-to-repealed`, by whether they hold on the day of the run:
+### The third trial
 
-| Case | Findings | Current | Past | Future |
-| --- | --- | --- | --- | --- |
-| One norm citing another, by the publisher's relations | 1,202 | 1,003 | 199 | 0 |
-| A wording citing a norm as a whole | 9,850 | 6,819 | 3,024 | 7 |
-| A wording citing a provision | 13,605 | 8,820 | 4,763 | 22 |
-| All | 24,657 | 16,642 | 7,986 | 29 |
+A [third trial](https://github.com/lefttocodify/open-world-audits/actions/runs/51649448608), dated 24 December 2026, ran with those changes, and read 12,507 norms. These are its findings of `reference-to-repealed`, by whether they hold on the day of the run, and how many hold of a sample of each case, 30 drawn at random with the seed `fable-review-3`. An AI model, Claude, read each against the texts it names, in a session that did not write the parser's rules. No person has checked that reading. The bar is the same, 29 of 30:
+
+| Case | Findings | Current | Past | Future | Hold, of 30 read | Passed |
+| --- | --- | --- | --- | --- | --- | --- |
+| One norm citing another, by the publisher's relations | 1,202 | 1,003 | 199 | 0 | 29, and 12 of 12 more | Yes |
+| A wording citing a norm as a whole | 9,850 | 6,819 | 3,024 | 7 | 30 | Yes |
+| A wording citing a provision | 13,605 | 8,820 | 4,763 | 22 | 29 | Yes |
+| All | 24,657 | 16,642 | 7,986 | 29 | 88 of 90 | |
+
+The 30 of the first case happened to be all current, so 12 of its past findings were read too.
 
 Of the citations of a provision that a notice records as repealed, 61 make two findings and none makes more, since the provision was repealed, restored and repealed again: in 55 the first is past and the second current, and in 6 both are past. In all, 227 findings are past because the cited provision was given a text again. The findings gather on few laws: 4,740 of the 24,657 cite one, Ley 30/1992 (BOE-A-1992-26318), on administrative procedure. A finding does not say that the reference does harm: some are in provisions whose purpose has passed, such as a budget law's for one year.
 
-No sample of the third trial has been read, so nothing is published. [`Countries/ES/audit.toml`](Countries/ES/audit.toml) names `reference-to-repealed` as the check to publish, so that a trial writes its findings, from which a sample is drawn, and holds the other three back, each with its reason. `publish.toml` lists no country, and Spain is added to it only once the case of a wording that cites a norm has passed.
+Where the citing norm itself repealed the provision it cites, there is no finding, even if the notice of another norm follows its own with no text between them. In the second trial's data this leaves out 18 citations. One is article 32 of BOE-A-2014-7064, which cites article 79 of BOE-A-2003-13616: BOE-A-2014-7064 itself repealed that article on 5 July 2014, and the notice of a later law, BOE-A-2014-10517, took the place of its own.
+
+These misreadings are known, and the files Spain publishes hold them:
+
+- **Another law's article taken for the norm's own.** A provision that amends another law often names that law once, and then only the articles it changes: article 27 of BOE-A-2013-10074 amends the income tax law, and its "Se añade un nuevo apartado 1 al artículo 68" is read as article 68 of BOE-A-2013-10074 itself. This is the finding that does not hold in the case of a wording that cites a provision. Of the 1,985 findings where a norm cites a provision of its own, 122, from 41 norms, rest only on words of this form, by a count made with patterns and read through once. Nearly all look misread, and a few others were seen that the count misses, so it is an estimate and not a bound.
+- **A slip in the publisher's data.** The publisher records that BOJA-b-2020-90100 cites BOE-A-2020-4209, which is Real Decreto-ley 12/2020, and its own words beside that id name Real Decreto-ley 11/2020. This is the finding that does not hold in the case of one norm citing another.
+- **A law named in another's title.** Where an official title names a law without its number, the parser can read that name as a reference: article 22 of BOE-A-2018-9463 to Ley 12/1989, and article 40 of BOE-A-1966-20178 to Ley 17/2009. Both laws are in force, so neither makes a finding, but both count among the references of `complexity.json`.
+
+[`Countries/ES/audit.toml`](Countries/ES/audit.toml) names `reference-to-repealed` as the check to publish, and holds the other three back, each with its reason. `publish.toml` lists Spain, so a run on `main` publishes.
 
 ## What a finding is, and is not
 
@@ -175,7 +189,7 @@ Spain only: the whole of the Spanish official gazette's collection of consolidat
 
 ## Where it stands
 
-This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with an example that the run of the invented collection writes. The workflow has run the whole of Spain's collection as a trial, with every proof checked, and samples of its findings have been read against the texts they name. One case of `reference-to-repealed`, a wording that cites a norm, did not pass; the parser has changed since, and a new sample is to be read. No run has been published: `publish.toml` lists no country.
+This repository holds the shared model and the five checks, with their tests over a small invented world; the export and the generated proofs; the parser, with the adapters of the invented publisher's format and of the BOE's consolidated legislation; and the run, which takes the invented collection and ten Spanish norms end to end in CI. It also holds the checks of its own style and commits, the text mirror pin, and contract 4, the three files a run publishes, with an example that the run of the invented collection writes. The workflow has run the whole of Spain's collection as a trial, with every proof checked, and samples of its findings have been read against the texts they name. The three cases of `reference-to-repealed` passed the last reading, and the other three checks are held back. `publish.toml` lists Spain, so the workflow publishes a run of it each week, and whenever the pin of the text mirror moves.
 
 ## Build and check
 

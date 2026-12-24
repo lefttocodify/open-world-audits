@@ -8,10 +8,9 @@
 evidence_address = "https://evidence.lefttocodify.com/sha256/"
 
 # The countries to run and publish, each with a Countries/<country>/audit.toml.
-# None until the evidence store serves the raw copies of the mirror commit that
-# texts-pin.toml names, and that commit holds the country's norm entries: then
-# list it here, as in ["ES"].
-countries = []
+# List one once the evidence store serves the raw copies of the mirror commit
+# that texts-pin.toml names, and a trial of its whole collection has passed.
+countries = ["ES"]
 
 # How many jobs share the parse and the build of one country's norms, each
 # taking from the evidence store only the raw copies of its share of the norms,
