@@ -27,4 +27,6 @@ What you contribute is licensed as this repository is: code under Apache-2.0, an
 
 ## Findings
 
-To confirm or dispute a finding, open an issue with the "Confirm or dispute a finding" form. Read the texts on the publisher's official pages first, and say which texts you read and what they do. Nothing here is legal advice, and a finding never says that a law is invalid.
+Any GitHub account will be able to claim a batch of about 20 findings, check each against the texts, and earn points for it. [`docs/checking-findings.md`](docs/checking-findings.md) is the guide, and [`skills/check-findings`](skills/check-findings/SKILL.md) is the same for an agent. **Claims are not open yet.** Until this page says that they are, do not open one.
+
+To confirm or dispute a single finding, open an issue with the "Confirm or dispute a finding" form. Read the texts on the publisher's official pages first, and say which texts you read and what they do. Nothing here is legal advice, and a finding never says that a law is invalid.
