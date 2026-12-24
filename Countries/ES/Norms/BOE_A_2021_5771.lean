@@ -81,13 +81,13 @@ def p5 : Article where
       numbers := ["articulo-5"]
       refs := [.outside, .outside]
       notice := none },
-    { start := ⟨20210929⟩
-      madeBy := "BOE-A-2021-15768"
+    { start := ⟨20210528⟩
+      madeBy := "BOE-A-2021-8877"
       numbers := ["articulo-5"]
       refs := [.outside, .outside]
       notice := none },
-    { start := ⟨20210528⟩
-      madeBy := "BOE-A-2021-8877"
+    { start := ⟨20210929⟩
+      madeBy := "BOE-A-2021-15768"
       numbers := ["articulo-5"]
       refs := [.outside, .outside]
       notice := none }]

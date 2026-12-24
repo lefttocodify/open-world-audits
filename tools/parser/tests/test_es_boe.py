@@ -84,13 +84,21 @@ COLLECTION = [
 
 
 def version(
-    heading: str | None, *paragraphs: str, start: str = "20150326", made_by: str = OWN
+    heading: str | None,
+    *paragraphs: str,
+    start: str = "20150326",
+    made_by: str = OWN,
+    published: str | None = None,
+    note: str = "",
 ) -> str:
-    """Return one version of a provision, as the API writes it."""
+    """Return one version of a provision, as the API writes it, published on start by default."""
     head = f'<p class="articulo">{heading}</p>' if heading is not None else ""
     body = "".join(f'<p class="parrafo">{p}</p>' for p in paragraphs)
-    days = f'fecha_publicacion="{start}" fecha_vigencia="{start}"'
-    return f'<version id_norma="{made_by}" {days}>{head}{body}</version>'
+    days = (
+        f'fecha_publicacion="{start if published is None else published}" fecha_vigencia="{start}"'
+    )
+    notes = f"<blockquote><p>{note}</p></blockquote>" if note else ""
+    return f'<version id_norma="{made_by}" {days}>{head}{body}{notes}</version>'
 
 
 def block(
@@ -176,14 +184,16 @@ class Fixture(unittest.TestCase):
             list(self.articles("BOE-A-2020-5081")), ["primero", "segundo", "tercero", "cuarto"]
         )
 
-    def test_versions_in_the_publishers_order(self) -> None:
+    def test_versions_in_the_order_they_were_published(self) -> None:
+        # The publisher lists the version of September before the one of May.
         fifth = self.articles("BOE-A-2021-5771")["articulo-5"]
         self.assertEqual(
-            [v.start for v in fifth.versions], ["2021-04-13", "2021-09-29", "2021-05-28"]
-        )
-        self.assertEqual(
-            [v.made_by for v in fifth.versions],
-            ["BOE-A-2021-5771", "BOE-A-2021-15768", "BOE-A-2021-8877"],
+            [(v.start, v.made_by) for v in fifth.versions],
+            [
+                ("2021-04-13", "BOE-A-2021-5771"),
+                ("2021-05-28", "BOE-A-2021-8877"),
+                ("2021-09-29", "BOE-A-2021-15768"),
+            ],
         )
         self.assertIsNone(fifth.expires)
 
@@ -703,6 +713,94 @@ class RawCopies(unittest.TestCase):
             ],
         )
         self.assertEqual(norm.articles[0].versions[0].notice, "repealed")
+
+    def ordered(self, *versions: str) -> list[tuple[str, tuple[Target, ...]]]:
+        """Return the day each version of a provision is read from, with what it cites."""
+        self.adapter.remarks.clear()
+        norm = self.parse(block("a1", "Artículo 1", *versions))
+        return [(v.start, v.refs) for v in norm.articles[0].versions]
+
+    def remarked(self) -> list[str]:
+        """Return the kinds of the remarks made."""
+        return [remark.split(": ")[1] for remark in self.adapter.remarks]
+
+    def test_a_wording_replaced_before_it_took_effect_is_left_out(self) -> None:
+        # As in BOE-A-2009-805: the second was published before the first was due.
+        first = version(None, "Uno.", start="20160101", published="20150326")
+        second = version(None, "El artículo 2.", start="20150701", published="20150630")
+        cites = (Target(OWN, "articulo-2"),)
+        self.assertEqual(self.ordered(first, second), [("2015-07-01", cites)])
+        self.assertEqual(self.remarked(), ["wording replaced before it took effect, left out"])
+        # Published on the very day the first was due.
+        second = version(None, "El artículo 2.", start="20150701", published="20160101")
+        self.assertEqual(self.ordered(first, second), [("2015-07-01", cites)])
+
+    def test_two_wordings_replaced_in_a_row(self) -> None:
+        self.assertEqual(
+            self.ordered(
+                version(None, "Uno.", start="20150401", published="20150326"),
+                version(None, "Dos.", start="20170101", published="20150601"),
+                version(None, "Tres.", start="20180101", published="20150701"),
+                version(None, "Cuatro.", start="20160101", published="20151230"),
+            ),
+            [("2015-04-01", ()), ("2016-01-01", ())],
+        )
+        self.assertEqual(self.remarked(), ["wording replaced before it took effect, left out"] * 2)
+
+    def test_a_retroactive_wording_is_read_from_its_publication(self) -> None:
+        self.assertEqual(
+            self.ordered(
+                version(None, "Uno.", start="20150401", published="20150326"),
+                version(None, "Dos.", start="20160501", published="20160430"),
+                version(None, "Tres.", start="20160101", published="20160615"),
+            ),
+            [("2015-04-01", ()), ("2016-05-01", ()), ("2016-06-15", ())],
+        )
+        self.assertEqual(
+            self.remarked(), ["retroactive wording, read from the day it was published"]
+        )
+
+    def test_an_interim_wording_comes_before_the_one_it_stands_in_for(self) -> None:
+        # As in rule 55 of BOE-A-1996-2627, whose third version holds for 2003 alone.
+        due = version(None, "Dos.", start="20040101", published="20020605")
+        note = "Se modifica, con vigencia exclusivamente para el ejercicio 2003, por X. Ref. Y"
+        first = version(None, "Uno.", start="20011031")
+        interim = version(None, "El artículo 2.", start="20021109", note=note)
+        cites = (Target(OWN, "articulo-2"),)
+        self.assertEqual(
+            self.ordered(first, due, interim),
+            [("2001-10-31", ()), ("2002-11-09", cites), ("2004-01-01", ())],
+        )
+        self.assertEqual(self.remarked(), ["interim wording, read before the one it stands in for"])
+        # The note on an earlier version, after the first norm named, says nothing of this one.
+        later = version(
+            None, "El artículo 2.", start="20021109", note=f"Se modifica por Z. Ref. Z {note}"
+        )
+        self.assertEqual(
+            self.ordered(first, due, later), [("2001-10-31", ()), ("2002-11-09", cites)]
+        )
+
+    def test_a_day_before_the_provision_was_published_stays(self) -> None:
+        # As in article 22 of BOE-A-2014-12328, whose 2016 wording is dated 2006.
+        self.assertEqual(
+            self.ordered(
+                version(None, "Uno.", start="20150401", published="20150326"),
+                version(None, "Dos.", start="20060501", published="20160430"),
+            ),
+            [("2015-04-01", ()), ("2006-05-01", ())],
+        )
+        self.assertEqual(self.remarked(), [])
+
+    def test_wordings_listed_out_of_order(self) -> None:
+        self.assertEqual(
+            self.ordered(
+                version(None, "Uno."),
+                version(None, "Tres.", start="20170101"),
+                version(None, "Dos.", start="20160101"),
+            ),
+            [("2015-03-26", ()), ("2016-01-01", ()), ("2017-01-01", ())],
+        )
+        self.assertEqual(self.remarked(), ["wordings read in another order"])
 
     def test_a_notice_of_repeal_is_the_end_of_its_provision(self) -> None:
         def ends(expires: str, start: str, text: str = "(Derogado)") -> tuple[str | None, str]:
