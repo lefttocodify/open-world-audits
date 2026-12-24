@@ -188,6 +188,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
+from typing import NamedTuple
 
 from normdata import (
     Article,
@@ -1565,18 +1566,79 @@ def wording_text(raw: bytes, provision: str, version: str) -> str | None:
     The provision has the id, and the wording the day, that parse gives them. The text is the
     wording's paragraphs but its heading, one per line, as parse reads the references in them.
     """
-    data = document(raw)
+    wordings = wordings_of(document(raw), provision)
+    return "\n".join("\n".join(w.body) for w in wordings if w.start == version) or None
+
+
+def wordings_of(data: ET.Element, provision: str) -> list[Wording]:
+    """Return the wordings of the provision that has the id given, in the order they held."""
     own = (data.findtext("metadatos/identificador") or "").strip()
     blocks = blocks_of(data, own)
     renumber(blocks)
     ids, _ = provision_ids(own.lower(), blocks)
-    found = [
-        "\n".join(wording.body)
-        for block, id_ in zip(blocks, ids, strict=True)
-        for wording in block.wordings
-        if id_ == provision and wording.start == version
-    ]
-    return "\n".join(found) or None
+    return [w for b, id_ in zip(blocks, ids, strict=True) if id_ == provision for w in b.wordings]
+
+
+class Earlier(NamedTuple):
+    """The last wording of a provision before its repeal: its days, from start until end, and text.
+
+    text is None where the raw copy holds no earlier wording; the days are then empty.
+    """
+
+    start: str
+    end: str
+    text: str | None
+
+
+def before_repeal(raw: bytes, provision: str, version: str) -> Earlier | None:
+    """Return the wording that held before the one from the day version, which records a repeal.
+
+    None says that the wording from that day records no repeal of the provision.
+    """
+    wordings = wordings_of(document(raw), provision)
+    at = next((n for n, w in enumerate(wordings) if w.start == version), None)
+    if at is None or not (wordings[at].notice or wordings[at].ends):
+        return None
+    while at and (wordings[at].notice or wordings[at].ends):
+        at -= 1
+    if wordings[at].notice or wordings[at].ends:
+        return Earlier("", "", None)
+    return Earlier(wordings[at].start, wordings[at + 1].start, "\n".join(wordings[at].body))
+
+
+class Law(NamedTuple):
+    """What the publisher records of a norm as a whole.
+
+    repealed is the day from which it marks the norm as repealed, or None. acts are its records of
+    the acts that repeal the norm or a part of it, and notes its opening notes on the norm, which
+    name the act too; both are empty where the norm is not marked as repealed.
+    """
+
+    title: str
+    repealed: str | None
+    acts: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
+
+
+def law_of(raw: bytes) -> Law:
+    """Return a norm's title and its repeal, as the publisher records them."""
+    data = document(raw)
+    title = " ".join((data.findtext("metadatos/titulo") or "").split())
+    repealed = day_of(data.findtext("metadatos/fecha_derogacion"))
+    if repealed is None:
+        return Law(title, None)
+    acts = []
+    for later in data.iterfind("analisis/referencias/posteriores/posterior"):
+        relation = later.find("relacion")
+        if relation is not None and RELATIONS.get(relation.get("codigo", "")) == "repeals":
+            what = f"{relation.text or ''} {later.findtext('texto') or ''}"
+            what = " ".join(what.split()).replace(" ,", ",")
+            acts.append(f"{(later.findtext('id_norma') or '').strip()}: {what}")
+    notes = (
+        " ".join("".join(p.itertext()).split())
+        for p in data.iterfind("texto/bloque[@tipo='nota_inicial']/version/p")
+    )
+    return Law(title, repealed, tuple(acts), tuple(filter(None, notes)))
 
 
 def anchor_id(norm_slug: str, block: Block) -> str:

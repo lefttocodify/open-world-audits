@@ -16,6 +16,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import batch
+import es_boe
 import findings
 import github
 import grant
@@ -27,6 +28,14 @@ IDS = [f"ES:reference-to-repealed:{n:016x}" for n in range(3)]
 PATH = "reviews/ES/7.json"
 WORDING = "El artículo 33 de la\n Ley 66/1997, de 30 de diciembre, se aplica."
 QUOTE = "artículo 33 de la Ley 66/1997"
+LAWS = {
+    "citing": es_boe.Law("Ley que cita\x1b.", None),
+    "cited": es_boe.Law("Ley citada.", "2020-01-02", ("BOE-A-2: SE DEROGA",), ("Una nota.",)),
+}
+EARLIER = {
+    "citing": None,
+    "cited": es_boe.Earlier("2004-01-01", "2020-01-02", "El último texto."),
+}
 
 
 def finding(**changed: Any) -> dict[str, Any]:  # noqa: ANN401
@@ -74,6 +83,8 @@ class Repository(unittest.TestCase):
             (batch, "breaks", lambda _: ""),
             (findings, "of_release", lambda _: self.release),
             (findings, "wording", lambda _: WORDING),
+            (findings, "law", lambda text: LAWS[text["role"]]),
+            (findings, "before_repeal", lambda text: EARLIER[text["role"]]),
             (github, "issue", lambda _: self.issue),
             (github, "listed", lambda _: self.comments),
         ):
@@ -245,7 +256,13 @@ class Output(Repository):
         self.assertNotIn("\x1b", printed.getvalue())
 
     def test_new_writes_every_finding_of_the_claim_with_no_answer(self) -> None:
-        texts = [{"role": "citing", "norm": "BOE-A-1", "official_url": "https://boe.example/1"}]
+        texts = [
+            {"role": role, "norm": norm, "official_url": "https://boe.example/", "version": day}
+            for role, norm, day in (
+                ("citing", "BOE-A-1", "2004-01-01"),
+                ("cited", "BOE-A-2", "2020-01-02"),
+            )
+        ]
         self.release = {
             id_: finding(statement="It cites.", texts=texts) | {"id": id_} for id_ in IDS
         }
@@ -258,7 +275,22 @@ class Output(Repository):
         written = json.loads((self.root / PATH).read_text(encoding="utf-8"))
         self.assertEqual([r["id"] for r in written["findings"]], IDS)
         self.assertEqual({r["answer"] for r in written["findings"]}, {None})
-        self.assertIn("El artículo 33 de la", (self.root / "cache/7.md").read_text("utf-8"))
+        texts_file = (self.root / "cache/7.md").read_text("utf-8")
+        for expected in (
+            "The wording from 2004-01-01:\n\n> El artículo 33 de la\n",
+            "Title: Ley que cita\\x1b.\n",
+            "Title: Ley citada.\n",
+            "marks this law as repealed from 2020-01-02.",
+            "- BOE-A-2: SE DEROGA\n- Una nota.\n",
+            "in force from 2004-01-01 to the day before 2020-01-02:\n\n> El último texto.",
+        ):
+            self.assertEqual(texts_file.count(expected), len(IDS), expected)
+
+    def test_a_repeal_with_no_earlier_wording_says_so(self) -> None:
+        text = {"role": "cited", "norm": "BOE-A-2", "official_url": "x", "version": "2020-01-02"}
+        with mock.patch.object(findings, "before_repeal", lambda _: es_boe.Earlier("", "", None)):
+            said = batch.described(1, finding(id=IDS[0], statement="It cites.", texts=[text]))
+        self.assertIn("holds no wording from before the repeal", said)
 
 
 if __name__ == "__main__":

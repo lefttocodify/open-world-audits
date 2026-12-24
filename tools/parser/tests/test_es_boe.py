@@ -1389,6 +1389,45 @@ class RawCopies(unittest.TestCase):
             es_boe.wording_text(raw, f"{OWN.lower()}/articulo-1", "2020-01-01"), "Ahora."
         )
 
+    def test_gives_the_last_wording_before_a_repeal(self) -> None:
+        days = ("20100101", "20150101", "20180101", "20200101")
+        bodies = ("Antes.", "Ahora.", "(Anulado)", "(Derogado)")
+        wordings = [version("Artículo 1.", b, start=d) for b, d in zip(bodies, days, strict=True)]
+        raw = raw_copy(block("a1", "Artículo 1", *wordings))
+        article = f"{OWN.lower()}/articulo-1"
+        last = es_boe.Earlier("2015-01-01", "2018-01-01", "Ahora.")
+        for day in ("2018-01-01", "2020-01-01"):
+            self.assertEqual(es_boe.before_repeal(raw, article, day), last)
+        for day in ("2015-01-01", "1800-01-01"):
+            self.assertIsNone(es_boe.before_repeal(raw, article, day))
+        gone = raw_copy(block("a1", "Artículo 1", wordings[2]))
+        self.assertEqual(
+            es_boe.before_repeal(gone, article, "2018-01-01"), es_boe.Earlier("", "", None)
+        )
+
+    def test_gives_the_title_of_a_law_and_what_the_publisher_records_of_its_repeal(self) -> None:
+        later = "".join(
+            f'<posterior><id_norma>{norm}</id_norma><relacion codigo="{code}">{what}</relacion>'
+            f"<texto>{text}</texto></posterior>"
+            for norm, code, what, text in (
+                ("BOE-A-2020-1", "210", "SE DEROGA", ", por Ley 1/2020"),
+                ("BOE-A-2019-1", "270", "SE MODIFICA", "el art. 1"),
+            )
+        )
+        note = "<bloque tipo='nota_inicial'><version><p>Norma derogada.</p></version></bloque>"
+        title = "Ley 1/2015, de prueba."
+        acts = ("BOE-A-2020-1: SE DEROGA, por Ley 1/2020",)
+        for repealed, law in (
+            ("", es_boe.Law(title, None)),
+            ("20200102", es_boe.Law(title, "2020-01-02", acts, ("Norma derogada.",))),
+        ):
+            data = "<titulo>Ley 1/2015,\n de prueba.</titulo>"
+            data += f"<fecha_derogacion>{repealed}</fecha_derogacion></metadatos>"
+            raw = raw_copy(note).decode().replace("</metadatos>", data)
+            raw = raw.replace("</anteriores>", f"</anteriores><posteriores>{later}</posteriores>")
+            with self.subTest(repealed=repealed):
+                self.assertEqual(es_boe.law_of(raw.encode()), law)
+
     def test_leaves_out_a_norm_as_the_gazette_first_published_it(self) -> None:
         page = f"<documento><metadatos><identificador>{OWN}</identificador></metadatos></documento>"
         with self.assertRaisesRegex(ParseError, "first published"):
