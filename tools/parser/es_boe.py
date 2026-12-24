@@ -138,6 +138,16 @@ repealing disposition. The words of the name of that text, which the decree's ti
 reference to nothing else, as the "sobre" of "Ley del Impuesto sobre Sociedades" might. Every other
 reference to that norm is kept, in the same sentence too.
 
+A provision that amends another norm often names it once, and then only the articles it changes: "Se
+introducen las siguientes modificaciones en la Ley 35/2006: Uno. Se suprime la letra d) del artículo
+33." Where the first paragraph of a version, or else its heading, names as the object of the change
+one norm that the publisher records as amended or repealed, and a sentence changes a provision that
+it ties to no norm, the provision is that norm's, and is left out as the change itself; where that
+norm is outside the collection, so is the provision. One followed by "de esta ley" is the citing
+norm's, and so is one that no sentence changes, or that an exception takes out. Where no such norm
+is named by its number, as in "Reforma del Código de Comercio", or more than one is, the provision
+is still read as the citing norm's.
+
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
 number, such as 39/2015 or TMA/245/2020, or "la Constitución"; it names the norm of the
@@ -500,6 +510,8 @@ CHANGES = re.compile(
     r"|se da (?:una )?nueva redaccion"
     r"|qued[a-z]{1,3} (?:expresamente |asimismo |tambien )?(?:derogad|modificad|suprimid)[oa]s?)\b"
 )
+# The words by which a heading says the same: "Modificaciones de la Ley 2/2001".
+HEADED = re.compile(r"\b(?:modificacion(?:es)?|reforma)\b")
 CHANGED = re.compile(
     r"[^.;:]{0,400}?\b(?:qued[a-z]{1,3} (?:expresamente |asimismo |tambien )?"
     r"(?:redactad|modificad|derogad|suprimid|sin (?:efecto|contenido)|como sigue|con la sig)"
@@ -842,6 +854,12 @@ def without_name(words: str, title: str) -> str:
     return words
 
 
+def ties_nothing(gap: str, title: str) -> bool:
+    """Say whether no word between a change and a reference ties the reference to something else."""
+    words = re.sub(r"\baprobad[oa]s? por\b", "", without_name(gap, title))
+    return JOINING.search(words) is None
+
+
 def is_object(text: str, span: tuple[int, int], repealing: bool, title: str) -> bool:
     """Say whether a reference at a span of the text is the object of a change its sentence makes.
 
@@ -853,8 +871,7 @@ def is_object(text: str, span: tuple[int, int], repealing: bool, title: str) -> 
     before = text[sentence:start]
     verbs = list(CHANGES.finditer(before))
     if verbs:
-        gap = without_name(before[verbs[-1].end() :], title)
-        return JOINING.search(re.sub(r"\baprobad[oa]s? por\b", "", gap)) is None
+        return ties_nothing(before[verbs[-1].end() :], title)
     opening = before[max((m.end() for m in BOUNDARY.finditer(before)), default=0) :]
     if not names_pieces(opening) and not names_pieces(without_name(opening, title)):
         return False
@@ -1222,6 +1239,9 @@ class Citing:
     """What the references of one version are read against.
 
     changed are the norms that the publisher records the citing norm as amending or repealing.
+    altered is the norm, if any, that the first paragraph or heading of a version says it changes,
+    "" when that norm is outside the collection: a provision that a sentence of the version
+    changes, naming no norm, is that norm's.
 
     amended is the norm a version that amends another names, "" when that norm is outside the
     collection, and None for a version that amends no norm. repealing says that the provision is
@@ -1235,6 +1255,7 @@ class Citing:
     amended: str | None = None
     repealing: bool = False
     changed: frozenset[str] = frozenset()
+    altered: str | None = None
 
     def carries(self, number: str) -> bool:
         """Say whether some provision of the citing norm carries a number."""
@@ -1385,6 +1406,42 @@ class Adapter:
                 return None if norm == citing.own else norm
         return None
 
+    def altered(self, wording: Wording, citing: Citing) -> str | None:
+        """Return the one norm that a version's first paragraph, or else its heading, changes.
+
+        It must be named as the object of the change, not in the title of another, and be a norm
+        that the publisher records the citing norm as changing, or one outside the collection,
+        which gives "". None when none fits, or several.
+        """
+        paragraph = " ".join(fold(p) for p in unquoted(wording.body[:1]))
+        for text, headed in ((paragraph, False), (wording.heading, True)):
+            found: dict[str, str] = {}
+            for match in MENTION.finditer(text):
+                norm = self.resolve(match, citing.dated)
+                title = self.titles.get(norm, "")
+                if norm == citing.own or (norm and norm not in citing.changed):
+                    continue
+                if headed:
+                    verbs = list(HEADED.finditer(text, 0, match.start()))
+                    gap = text[verbs[-1].end() : match.start()] if verbs else None
+                    named = gap is not None and ties_nothing(gap, title)
+                else:
+                    named = is_object(text, match.span(), False, title)
+                if named and not self.in_title(text, match.start(), match, citing.dated):
+                    found[norm or match.group("number")] = norm
+            if found:
+                return next(iter(found.values())) if len(found) == 1 else None
+        return None
+
+    def unnamed(self, text: str, span: tuple[int, int], citing: Citing) -> str | None:
+        """Return the norm of a provision that the text ties to none, as the version tells it."""
+        if citing.amended is not None or citing.altered is None:
+            return citing.amended
+        if EXCEPTION.search(text, max(span[0] - 30, 0), span[0]):
+            return None
+        title = self.titles.get(citing.altered, "")
+        return citing.altered if is_object(text, span, False, title) else None
+
     def piece_references(self, text: str, citing: Citing) -> list[tuple[int, Target]]:
         """Return the references one piece of folded text makes, each with where it starts."""
         found: list[tuple[int, Target]] = []
@@ -1407,9 +1464,9 @@ class Adapter:
             norm, end = self.cited(text, match.span(), citing)
             if norm is None and match.re is ARTICLES and COMPETENCE.match(match["numbers"]):
                 norm = self.constitution()
-            if norm is None:
-                norm = citing.amended
             start = match.start()
+            if norm is None:
+                norm = self.unnamed(text, (start, end), citing)
             if norm is None and not EXCEPTION.search(text, max(start - 30, 0), start):
                 sentence = bisect.bisect_right(ends, start)
                 if any(s == sentence and at < start for s, at in others):
@@ -1435,7 +1492,9 @@ class Adapter:
 
     def reading(self, wording: Wording, citing: Citing) -> Citing:
         """Return what one version's references are read against."""
-        return dataclasses.replace(citing, amended=self.amended(wording, citing))
+        return dataclasses.replace(
+            citing, amended=self.amended(wording, citing), altered=self.altered(wording, citing)
+        )
 
     def references(self, body: Sequence[str], citing: Citing) -> tuple[Target, ...]:
         """Return the references a version's text makes, in the order of the text."""
