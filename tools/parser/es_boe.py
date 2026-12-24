@@ -134,7 +134,9 @@ sentence does, not text the reader is sent to. Such a reference is left out wher
 records that the norm amends or repeals the one it cites, and the reference is itself the object
 of the change: only words that name pieces of a norm, or the texto refundido a decree approves,
 stand between it and the verb, or before it where the verb follows, or where it opens an item of a
-repealing disposition. Every other reference to that norm is kept, in the same sentence too.
+repealing disposition. The words of the name of that text, which the decree's title gives, tie the
+reference to nothing else, as the "sobre" of "Ley del Impuesto sobre Sociedades" might. Every other
+reference to that norm is kept, in the same sentence too.
 
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
@@ -822,21 +824,39 @@ def names_pieces(words: str) -> bool:
     return PIECES.fullmatch(MENTION.sub("", words)) is not None
 
 
-def is_object(text: str, span: tuple[int, int], repealing: bool) -> bool:
+def without_name(words: str, title: str) -> str:
+    """Return words that end before a norm's name, without the name of the text it approves.
+
+    In "el artículo 17 del texto refundido de la Ley del Impuesto sobre Sociedades, aprobado por el"
+    Real Decreto Legislativo 4/2004, "sobre" is a word of the name, as the decree's title shows.
+    """
+    if (approval := APPROVED_BY.search(words)) is None:
+        return words
+    known = set(title.replace(",", "").split())
+    for head in NAME_HEAD.finditer(words, 0, approval.start()):
+        name = words[head.start() : approval.start()]
+        if known.issuperset(m.group(0) for m in JOINING.finditer(name)) and follows(
+            TELLING.findall(name), TELLING.findall(title)
+        ):
+            return words[: head.start()]
+    return words
+
+
+def is_object(text: str, span: tuple[int, int], repealing: bool, title: str) -> bool:
     """Say whether a reference at a span of the text is the object of a change its sentence makes.
 
     repealing says that the text is a repealing disposition's, whose items may each name only
-    what is repealed. In doubt it is not.
+    what is repealed. title is that of the norm the reference cites. In doubt it is not.
     """
     start, end = span
     sentence = max((m.end() for m in SENTENCE_END.finditer(text, 0, start)), default=0)
     before = text[sentence:start]
     verbs = list(CHANGES.finditer(before))
     if verbs:
-        gap = before[verbs[-1].end() :]
+        gap = without_name(before[verbs[-1].end() :], title)
         return JOINING.search(re.sub(r"\baprobad[oa]s? por\b", "", gap)) is None
     opening = before[max((m.end() for m in BOUNDARY.finditer(before)), default=0) :]
-    if not names_pieces(opening):
+    if not names_pieces(opening) and not names_pieces(without_name(opening, title)):
         return False
     return repealing or CHANGED.match(text, end) is not None
 
@@ -1315,7 +1335,8 @@ class Adapter:
         They do not in the title of another norm, nor as the object of a change to the norm they
         name.
         """
-        if norm in citing.changed and is_object(text, span, citing.repealing):
+        title = self.titles.get(norm or "", "")
+        if norm in citing.changed and is_object(text, span, citing.repealing, title):
             return False
         named = MENTION.search(text, span[0])
         if norm is None or named is None or self.resolve(named, citing.dated) != norm:

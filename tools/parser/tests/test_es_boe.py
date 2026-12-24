@@ -762,6 +762,31 @@ class RawCopies(unittest.TestCase):
                 read = self.parse(first, relations=amends).articles[0].versions[0].refs
                 self.assertEqual(read, refs)
 
+    def test_words_of_the_name_of_a_law_join_nothing(self) -> None:
+        tax = "BOE-A-2004-4456"
+        title = (
+            "Real Decreto Legislativo 4/2004, de 5 de marzo, por el que se aprueba el texto "
+            "refundido de la Ley del Impuesto sobre Sociedades."
+        )
+        self.adapter = es_boe.Adapter([*COLLECTION, entry(tax, title)])
+        named = (
+            "del Texto Refundido de la Ley del Impuesto sobre Sociedades, aprobado por el Real "
+            "Decreto Legislativo 4/2004, de 5 de marzo"
+        )
+        texts: dict[str, tuple[Target, ...]] = {
+            # Article 67 of BOE-A-2013-13616, and the same change with the verb after it.
+            f"Se añade un párrafo al apartado 1 del artículo 17 {named}, que quedará así:": (),
+            f"El artículo 17 {named}, queda redactado como sigue:": (),
+            f"Se modifica el importe previsto en el artículo 17 {named}.": (Target(tax),),
+            "Se modifica la norma sobre sociedades aprobada por el Real Decreto Legislativo "
+            "4/2004.": (Target(tax),),
+        }
+        for text, refs in texts.items():
+            with self.subTest(text=text):
+                first = block("a1", "Artículo 1", version("Artículo 1.", text))
+                read = self.parse(first, relations=relation(tax, "270")).articles[0].versions[0]
+                self.assertEqual([t for t in read.refs if t.norm], list(refs))
+
     def test_the_items_of_a_repealing_disposition(self) -> None:
         def refs(title: str) -> tuple[Target, ...]:
             item = "c) Los artículos 5 y 6 de la Ley 39/2015, de 1 de octubre."
