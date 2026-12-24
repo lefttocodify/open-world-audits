@@ -1,8 +1,10 @@
 """Plan the scheduled audit, and publish the run of each country as a release.
 
-.github/workflows/publish.yml runs it in its first job and in its last:
+.github/workflows/publish.yml runs it in its first two jobs and in its last:
 
     python tools/audit/publish.py plan [--trial <country>]
+    python tools/audit/publish.py tag <country> --repo <owner/name> --commit <sha>
+        --date <date> --run <number>
     python tools/audit/publish.py release <country> <folder> --repo <owner/name> --run <number>
 
 plan reads publish.toml, which lists the countries to run and publish, gives the address of
@@ -15,20 +17,28 @@ while texts-pin.toml names no commit.
 plan --trial <country> plans a trial instead: a run of that one country, whether or not
 publish.toml lists it, whose files are kept and not published. An empty country is no trial. The
 output publish says whether the last job may make releases: it is true only for a run that is no
-trial and has a country to run.
+trial and has a country to run. The output date is the day the run is dated, set here once, so
+that the tag and the files agree where a run passes midnight.
+
+tag creates the tag of one country's release, <jurisdiction>-<date>-<run>, on the commit the run
+audits, before the audit starts. GitHub refuses the workflow's token a release that targets
+a commit whose workflows differ from those of main, as after a merge during the run, and a release
+on a tag that exists targets no commit. A tag alone is no release: one whose run failed says
+only which commit that run audited.
 
 release reads the three files of one country's run from a folder, and creates the release
-<jurisdiction>-<date>-<run> with the GitHub CLI, gh: its tag on the commit the run audited, a
-title and notes made from audit-summary.json, and the three files as its assets. <run> is the
-number of the workflow run, so two runs on one day make two releases, and a job that runs
-again finds its release made and makes no other. A run that read no norm publishes nothing:
-that is what happens while the evidence store does not hold the raw copies of the pinned
-mirror.
+<jurisdiction>-<date>-<run> with the GitHub CLI, gh: on the tag made at the start, which must
+be on the commit the run audited, with a title and notes made from audit-summary.json, and the
+three files as its assets. <run> is the number of the workflow run, so two runs on one day make
+two releases, and a job that runs again finds its release made and makes no other. A run that
+read no norm publishes nothing: that is what happens while the evidence store does not hold the
+raw copies of the pinned mirror.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -47,6 +57,7 @@ NO_COMMIT = "0" * 40
 FILES = ("audit-summary.json", "faults.jsonl", "complexity.json")
 COUNTRY = re.compile(r"[A-Z]{2}")
 ADDRESS = re.compile(r"https://\S+/")
+COMMIT = re.compile(r"[0-9a-f]{40}")
 RUN_NUMBER = re.compile(r"[1-9][0-9]*")
 JOB_LIMIT = 256  # the most jobs GitHub makes from one matrix
 
@@ -64,6 +75,16 @@ class Release(NamedTuple):
     country: str
     folder: Path
     repo: str
+    run: str
+
+
+class Tag(NamedTuple):
+    """One country's tag to make: the repository, the commit, the date and the run number."""
+
+    country: str
+    repo: str
+    commit: str
+    date: str
     run: str
 
 
@@ -142,7 +163,7 @@ def plan(root: Path = ROOT, trial: str = "") -> tuple[dict[str, str], list[str]]
     """Return the outputs of the first job, and the notices to show with them.
 
     The outputs are countries, parse_shards and proof_shards, each a JSON list for a matrix,
-    publish, true or false, evidence_address, texts_repo and texts_commit.
+    publish, true or false, evidence_address, texts_repo, texts_commit, and date, today in UTC.
     """
     countries, address, parse, proof = checked(read_toml(root / CONFIG), root, trial)
     pin = read_toml(root / PIN)
@@ -162,6 +183,7 @@ def plan(root: Path = ROOT, trial: str = "") -> tuple[dict[str, str], list[str]]
         "evidence_address": address,
         "texts_repo": pin["repo"],
         "texts_commit": pin["commit"],
+        "date": datetime.datetime.now(datetime.UTC).date().isoformat(),
     }
     return outputs, notices
 
@@ -178,9 +200,44 @@ def write_outputs(outputs: Mapping[str, str], path: str | None) -> None:
         print(lines, end="")
 
 
-def tag_of(summary: Json, run: str) -> str:
-    """Return the tag of a run's release: <jurisdiction>-<date>-<run>."""
-    return f"{summary['jurisdiction']}-{summary['run']['date']}-{run}"
+def tag_of(jurisdiction: str, date: str, run: str) -> str:
+    """Return the tag of a run's release: <jurisdiction>-<date>-<run>.
+
+    Raises:
+        SystemExit: where run is not the number of a workflow run.
+    """
+    if not RUN_NUMBER.fullmatch(run):
+        raise SystemExit(f"--run {run}: expected the number of the workflow run")
+    return f"{jurisdiction}-{date}-{run}"
+
+
+def stands_on(tag: str, commit: str, repo: str, runner: Runner) -> bool:
+    """Return whether a tag exists and is on a commit.
+
+    Raises:
+        SystemExit: where commit is not a full commit hash.
+    """
+    if not COMMIT.fullmatch(commit):
+        raise SystemExit(f"{commit}: expected the 40 characters of a commit")
+    test = f'if .sha == "{commit}" then .sha else error("the tag is on another commit") end'
+    return runner(["gh", "api", f"repos/{repo}/commits/tags/{tag}", "--jq", test]) == 0
+
+
+def make_tag(item: Tag, env: Mapping[str, str], runner: Runner, root: Path = ROOT) -> int:
+    """Tag the commit a run audits, unless an earlier attempt of the run did."""
+    config = read_toml(root / "Countries" / item.country / "audit.toml")
+    tag = tag_of(config["jurisdiction"], item.date, item.run)
+    if stands_on(tag, item.commit, item.repo, runner):
+        notice(f"{tag} is on {item.commit} already", env)
+        return 0
+    fields = ["-f", f"ref=refs/tags/{tag}", "-f", f"sha={item.commit}"]
+    if runner(["gh", "api", f"repos/{item.repo}/git/refs", "--silent", *fields]) != 0:
+        raise SystemExit(
+            f"failed to tag {item.commit} as {tag}: if main's workflows changed after that "
+            "commit, start a new run"
+        )
+    notice(f"tagged {item.commit} as {tag}", env)
+    return 0
 
 
 def title_of(summary: Json) -> str:
@@ -227,8 +284,6 @@ def release(item: Release, env: Mapping[str, str], runner: Runner, root: Path = 
     missing = [path.name for path in paths if not path.is_file()]
     if missing:
         raise SystemExit(f"{item.folder}: no {', '.join(missing)}")
-    if not RUN_NUMBER.fullmatch(item.run):
-        raise SystemExit(f"--run {item.run}: expected the number of the workflow run")
     summary: Json = json.loads(paths[0].read_text(encoding="utf-8"))
     config = read_toml(root / "Countries" / item.country / "audit.toml")
     if summary["jurisdiction"] != config["jurisdiction"]:
@@ -241,10 +296,15 @@ def release(item: Release, env: Mapping[str, str], runner: Runner, root: Path = 
             env,
         )
         return 0
-    tag = tag_of(summary, item.run)
+    tag = tag_of(summary["jurisdiction"], summary["run"]["date"], item.run)
     if runner(["gh", "release", "view", tag, "--repo", item.repo]) == 0:
         notice(f"{tag} is published already, so nothing more is published", env)
         return 0
+    commit = summary["run"]["audit_commit"]
+    if not stands_on(tag, commit, item.repo, runner):
+        raise SystemExit(f"no tag {tag} on {commit}, the commit the run audited")
+    # With no --target, GitHub takes the tag's commit, and does not refuse the token where
+    # main's workflows changed during the run.
     command = [
         "gh",
         "release",
@@ -253,8 +313,7 @@ def release(item: Release, env: Mapping[str, str], runner: Runner, root: Path = 
         *(str(path) for path in paths),
         "--repo",
         item.repo,
-        "--target",
-        summary["run"]["audit_commit"],
+        "--verify-tag",
         "--title",
         title_of(summary),
         "--notes",
@@ -272,6 +331,10 @@ def arguments() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     first = commands.add_parser("plan", help="write what to run, from the two configurations")
     first.add_argument("--trial", default="", metavar="country")
+    start = commands.add_parser("tag", help="tag the commit that the run of one country audits")
+    start.add_argument("country")
+    for option in ("--repo", "--commit", "--date", "--run"):
+        start.add_argument(option, required=True)
     one = commands.add_parser("release", help="publish the run of one country as a release")
     one.add_argument("country")
     one.add_argument("folder", type=Path)
@@ -286,9 +349,12 @@ def main(
     runner: Runner = call,
     root: Path = ROOT,
 ) -> int:
-    """Plan or publish, as the module docstring says."""
+    """Plan, tag or publish, as the module docstring says."""
     options = arguments().parse_args(argv)
     env = os.environ if env is None else env
+    if options.command == "tag":
+        tag = Tag(options.country, options.repo, options.commit, options.date, options.run)
+        return make_tag(tag, env, runner, root)
     if options.command == "release":
         item = Release(options.country, options.folder, options.repo, options.run)
         return release(item, env, runner, root)

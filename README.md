@@ -73,14 +73,19 @@ Reviews of findings are recorded in `reviews/<country>.jsonl`, one line per revi
 [`.github/workflows/publish.yml`](.github/workflows/publish.yml) runs the audit of each country that [`publish.toml`](publish.toml) lists, over the mirror commit that `texts-pin.toml` names, and publishes the three files of each run as a release of this repository. It runs each Monday, whenever `texts-pin.toml` or `publish.toml` changes on `main`, and by hand.
 
 - The first job reads `publish.toml` and `texts-pin.toml` with [`tools/audit/publish.py`](tools/audit/publish.py).
+- For a run that publishes, the next job tags the commit the run audits, `<jurisdiction>-<date>-<run>`, such as `ES-2027-01-04-12`: the jurisdiction, the day the run started, which `audit-summary.json` gives, and the number of the workflow run. It does so at the start because GitHub refuses the workflow a release that targets a commit whose workflows differ from those of `main`, as after a merge during the run. A release on a tag that exists targets no commit.
 - For each country, `parse_shards` jobs share the parse and the build of the norms, each with `--step parse --shard i/n`, then `--step build --shard i/n`: each checks out the manifest of the pinned mirror, takes the raw copies of its share of the norms from the evidence store at the address `publish.toml` gives, and keeps the Lean files of those norms, with what Lake built of them, for a day.
 - Then one job gathers the shares and joins them, builds the country's executable from the norms they built, checks the collection, and validates the three files.
 - Then `proof_shards` jobs share the country's proofs, each with `--step prove --shard i/n`.
-- Once every job has passed, the last job creates the release `<jurisdiction>-<date>-<run>`, such as `ES-2027-01-04-12`: the jurisdiction and the date of `audit-summary.json`, and the number of the workflow run. Its tag is on the commit the run audited, and its assets are the three files. It publishes only from `main`, nothing for a run that read no norm, and nothing for a run already published.
+- Once every job has passed, the last job checks that the tag is on the commit the run audited, and creates its release, with the three files as its assets. It publishes only from `main`, nothing for a run that read no norm, and nothing for a run already published.
 
 `publish.toml` lists Spain. While it lists no country, the first job finds nothing to run, the run ends there, and nothing is published.
 
-A **trial** runs one country through the same jobs without publishing it, whether or not `publish.toml` lists it, and from any branch: start the workflow by hand with the country as its `trial` input, as below. Its three files, and the summary of its parse, which gives each norm left out with its reason, are kept as the run's artifacts for 30 days, and the last job never runs.
+When only the release job failed, a maintainer runs it again, without the audit: `gh run rerun <run id> --failed`, or "Re-run failed jobs" on the run's page. The run keeps its number, its tag and its three files, so the release is the one it would have made. GitHub allows this for 30 days after the run started, and keeps the files as long. If the job fails again for the same reason, or the tag is gone, start a new run with `gh workflow run publish.yml --ref main`.
+
+A run that fails leaves its tag, which running its failed jobs again needs. The tag is not a release: the claim job reads releases, and [`schemas/README.md`](schemas/README.md#publishing) tells the website to do the same. A maintainer may delete the tag of a run that will not be run again.
+
+A **trial** runs one country through the same jobs without tagging or publishing it, whether or not `publish.toml` lists it, and from any branch: start the workflow by hand with the country as its `trial` input, as below. Its three files, and the summary of its parse, which gives each norm left out with its reason, are kept as the run's artifacts for 30 days, and the last job never runs.
 
 ```sh
 gh workflow run publish.yml --ref main -f trial=ES
