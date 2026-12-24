@@ -110,6 +110,14 @@ It reads from the text of each version, as a reader would:
   the title of a norm the text names is that title's, and not a reference: "el Real Decreto
   5/1997, por el que se desarrolla la Ley 10/1992" cites the royal decree and not the law.
 
+A norm that amends or repeals another names what it changes, as in "Se modifica el artículo 5 de
+la Ley 39/2015" or "Quedan derogados los artículos 9 y 11 de la Ley 10/2016": that is what the
+sentence does, not text the reader is sent to. Such a reference is left out where the publisher
+records that the norm amends or repeals the one it cites, and the reference is itself the object
+of the change: only words that name pieces of a norm, or the texto refundido a decree approves,
+stand between it and the verb, or before it where the verb follows, or where it opens an item of a
+repealing disposition. Every other reference to that norm is kept, in the same sentence too.
+
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
 number, such as 39/2015 or TMA/245/2020, or "la Constitución"; it names the norm of the
@@ -432,6 +440,42 @@ EXCEPTION = re.compile(r"(?:^| )(?:excepto|salvo|excepcion de)(?: (?:el|la|los|l
 CONSTITUTION_MENTION = re.compile(
     r"\bla constitucion\b(?! de (?:los|las|la|el|un|una|sus)\b| del\b)"
 )
+# The words by which a norm says that it changes another, before what it changes, and after it.
+CHANGES = re.compile(
+    r"(?<!no )\b(?:se (?:modific|sustituy|suprim|derog|anad|introduc|incorpor|elimin|adicion)"
+    r"[a-z]{1,5}"
+    r"|se da (?:una )?nueva redaccion"
+    r"|qued[a-z]{1,3} (?:expresamente |asimismo |tambien )?(?:derogad|modificad|suprimid)[oa]s?)\b"
+)
+CHANGED = re.compile(
+    r"[^.;:]{0,400}?\b(?:qued[a-z]{1,3} (?:expresamente |asimismo |tambien )?"
+    r"(?:redactad|modificad|derogad|suprimid|sin (?:efecto|contenido)|como sigue|con la sig)"
+    r"|se (?:modific|suprim|derog|sustituy)[a-z]{1,5}\b|pasan? a |tendran? la siguiente redaccion)"
+)
+# Words that join a reference to something else than the change: "se modifica el importe previsto
+# en el artículo 5" does not change article 5.
+JOINING = re.compile(
+    r"\b(?:previst|establecid|regulad|dispuest|recogid|contemplad|senalad|referid|citad)[oa]s?\b"
+    r"|\b(?:conforme|acuerdo|refieren?|referencias?|segun|arreglo|que|virtud|para|por|perjuicio"
+    r"|con|aplica[a-z]*|competencias?|no|es|son|sera|seran|sobre|entre|desde|hasta)\b"
+)
+# The name of a text that a norm approves, before the norm: "el texto refundido de la Ley de
+# Procedimiento Laboral, aprobado por el Real Decreto Legislativo 2/1995".
+APPROVED = re.compile(
+    r"\b(?:texto|reglamento|ley|estatuto|codigo|normas?|plan)\b(?P<name>[^.;:]{0,250}?)"
+    r",? aprobad[oa]s? por (?:el |la )?$"
+)
+# Words that only name pieces of a norm, with the mark of an item before them.
+PIECES = re.compile(
+    r"(?:(?:el|la|los|las|lo|un|una|al|a|del|de|en|y|o|e|asi|como"
+    r"|apartados?|parrafos?|letras?|numeros?|puntos?|incisos?|articulos?|disposicion(?:es)?"
+    r"|adicional(?:es)?|transitorias?|final(?:es)?|derogatorias?|titulos?|rubrica|texto|redaccion"
+    r"|contenido|anexos?|capitulos?|secciones|seccion|epigrafes?|subapartados?|ordinal(?:es)?"
+    r"|guion(?:es)?|encabezamiento|enunciado|ultim[oa]s?|nuev[oa]s?|actual(?:es)?|siguientes?"
+    rf"|modificacion(?:es)?|\d+(?:[.-]\d+)*|[ivxl]+|[a-z]|{CARDINAL}|{ORDINAL}|{SUFFIX})\b"
+    r"|[ ,.)(])*"
+)
+BOUNDARY = re.compile(r"[;:] ")
 TITLE = re.compile(rf"^{NAME_PATTERN}")
 
 # A title or heading numbers no paragraph, so its "160.1" is the article 160-1.
@@ -645,6 +689,34 @@ def in_title(text: str, at: int) -> bool:
     return IN_TITLE.search(before) is not None and JOINED_BEFORE.search(before) is None
 
 
+def names_pieces(words: str) -> bool:
+    """Say whether words name only pieces of norms, and norms whose text or name follows them."""
+    if approved := APPROVED.search(words):
+        if JOINING.search(approved.group("name")):
+            return False
+        words = words[: approved.start()]
+    return PIECES.fullmatch(MENTION.sub("", words)) is not None
+
+
+def is_object(text: str, span: tuple[int, int], repealing: bool) -> bool:
+    """Say whether a reference at a span of the text is the object of a change its sentence makes.
+
+    repealing says that the text is a repealing disposition's, whose items may each name only
+    what is repealed. In doubt it is not.
+    """
+    start, end = span
+    sentence = max((m.end() for m in SENTENCE_END.finditer(text, 0, start)), default=0)
+    before = text[sentence:start]
+    verbs = list(CHANGES.finditer(before))
+    if verbs:
+        gap = before[verbs[-1].end() :]
+        return JOINING.search(re.sub(r"\baprobad[oa]s? por\b", "", gap)) is None
+    opening = before[max((m.end() for m in BOUNDARY.finditer(before)), default=0) :]
+    if not names_pieces(opening):
+        return False
+    return repealing or CHANGED.match(text, end) is not None
+
+
 def document(raw: bytes) -> ET.Element:
     """Return the data of an answer of the API that holds a norm, or raise ParseError."""
     if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
@@ -671,6 +743,11 @@ def relations_of(data: ET.Element) -> tuple[Relation, ...]:
         if kind is not None and norm and Relation(kind, norm) not in found:
             found.append(Relation(kind, norm))
     return tuple(found)
+
+
+def changed_norms(data: ET.Element, own: str) -> frozenset[str]:
+    """Return the other norms that the publisher records a norm as amending or repealing."""
+    return frozenset(r.norm for r in relations_of(data) if r.kind != "cites") - {own}
 
 
 def part_name(title: str, pattern: re.Pattern[str] = PART) -> str | None:
@@ -942,6 +1019,8 @@ class Named:
 class Citing:
     """What the references of one version are read against.
 
+    changed are the norms that the publisher records the citing norm as amending or repealing.
+
     amended is the norm a version that amends another names, "" when that norm is outside the
     collection, and None for a version that amends no norm. repealing says that the provision is
     a repealing disposition, whose references name no norm only when the norm is another one.
@@ -953,6 +1032,7 @@ class Citing:
     dated: Dated
     amended: str | None = None
     repealing: bool = False
+    changed: frozenset[str] = frozenset()
 
     def carries(self, number: str) -> bool:
         """Say whether some provision of the citing norm carries a number."""
@@ -973,6 +1053,15 @@ class Citing:
         if self.part and named in self.carried.get(self.part, set()):
             return Target(self.own, named)
         return Target(self.own, number)
+
+
+def is_reference(text: str, span: tuple[int, int], norm: str | None, citing: Citing) -> bool:
+    """Say whether words that name a norm or a provision send the reader to it.
+
+    They do not in the title of another norm, nor as the object of a change to the norm they name.
+    """
+    changed = norm in citing.changed and is_object(text, span, citing.repealing)
+    return not changed and not in_title(text, span[0])
 
 
 class Adapter:
@@ -1082,9 +1171,6 @@ class Adapter:
         ]
         for match, numbers in listed:
             norm, end = self.cited(text, match.span(), citing)
-            if in_title(text, match.start()):
-                covered.append((match.start(), end))
-                continue
             if norm is None and match.re is ARTICLES and COMPETENCE.match(match["numbers"]):
                 norm = self.constitution()
             if norm is None:
@@ -1096,7 +1182,9 @@ class Adapter:
                     norm = ""
             if norm is None and citing.repealing:
                 norm = ""
-            covered.append((match.start(), end))
+            covered.append((start, end))
+            if not is_reference(text, (start, end), norm, citing):
+                continue
             for number, alternative in numbers:
                 if norm is None or norm == citing.own:
                     target = citing.own_target(number, alternative)
@@ -1107,7 +1195,7 @@ class Adapter:
         mentions += [(m, self.constitution()) for m in CONSTITUTION_MENTION.finditer(text)]
         for match, norm in mentions:
             inside = any(a <= match.start() < b for a, b in covered)
-            if not inside and norm != citing.own and not in_title(text, match.start()):
+            if not inside and norm != citing.own and is_reference(text, match.span(), norm, citing):
                 found.append((match.start(), Target(norm) if norm else Target()))
         return sorted(found, key=lambda item: item[0])
 
@@ -1133,6 +1221,7 @@ class Adapter:
         blocks = blocks_of(data, own)
         carried = renumber(blocks)
         dated = dated_names(data)
+        changed = changed_norms(data, own)
         articles: list[Article] = []
         ids, remarks = provision_ids(slug_, blocks)
         self.remarks.extend(f"{own}: {remark}" for remark in remarks)
@@ -1141,7 +1230,7 @@ class Adapter:
             if provision is None or not block.wordings:
                 continue
             repealing = any(n.startswith("disposicion-derogatoria") for n in block.label)
-            citing = Citing(own, block.text, carried, dated, repealing=repealing)
+            citing = Citing(own, block.text, carried, dated, None, repealing, changed)
             versions = tuple(
                 Version(
                     start=w.start,
