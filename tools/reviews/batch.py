@@ -1,6 +1,7 @@
 """Write and check a batch of readings: what one account answers for the findings it claimed.
 
     python tools/reviews/batch.py new <claim>
+    python tools/reviews/batch.py check <claim> [--base <commit>]
     python tools/reviews/batch.py check [--base <commit>] [--head <commit>]
 
 new writes reviews/<country>/<claim>.json with every finding the claim grants and no answers
@@ -8,7 +9,9 @@ yet, and .lake/reviews/<claim>.md, which gives each finding's statement and the 
 the title of each law, the wordings the finding names, the last wording of a repealed provision
 before its repeal, and what the publisher records of the repeal of a cited law.
 
-check reads the batch that the commits from base to head add, and refuses it unless:
+check <claim> reads the file as it stands, before it is committed, and applies every rule below
+but the first. check alone reads the batch that the commits from base to head add, and refuses it
+unless:
 
 - they add that one file and change nothing else;
 - the file follows contract finding-batch/1, is named by its claim, and names the account that
@@ -29,7 +32,6 @@ a maintainer runs main's copy before a merge.
 from __future__ import annotations
 
 import argparse
-import datetime
 import json
 import re
 import subprocess
@@ -38,6 +40,7 @@ import tempfile
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import findings
 import github
@@ -153,12 +156,17 @@ def parsed(text: str) -> Json:
         RefusedError: it does not.
     """
     try:
-        batch = check_output.parse(text)
+        batch: Any = check_output.parse(text)
     except ValueError as error:
         raise RefusedError(f"it is not valid JSON: {error}") from error
+    if isinstance(batch, dict) and batch.get("read_at", "") is None:
+        raise RefusedError(
+            "read_at is null: write when you finished reading, in UTC, such as 2027-01-04T17:30:00Z"
+        )
     if broken := breaks(text):
         raise RefusedError(f"it breaks contract finding-batch/1:\n{broken}")
-    return batch
+    found: Json = batch
+    return found
 
 
 def merged(base: str) -> list[Json]:
@@ -237,7 +245,34 @@ def checked(base: str, head: str, author: Author) -> Json | None:
         return None
     if int(git("cat-file", "-s", f"{head}:{path}")) > LARGEST:
         raise RefusedError(f"it is larger than {LARGEST} bytes")
-    batch = parsed(git("show", f"{head}:{path}"))
+    return passed(git("show", f"{head}:{path}"), path, base, author)
+
+
+def checked_file(claim: int, base: str, author: Author) -> Json:
+    """Return the batch of a claim as its file stands, committed or not, once it passes.
+
+    Raises:
+        RefusedError: it does not pass, or there is no such file.
+    """
+    found = sorted((ROOT / FOLDER).glob(f"*/{claim}.json"))
+    if len(found) != 1:
+        raise RefusedError(f"there is no one file reviews/<country>/{claim}.json; run new first")
+    if found[0].stat().st_size > LARGEST:
+        raise RefusedError(f"it is larger than {LARGEST} bytes")
+    try:
+        text = found[0].read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        raise RefusedError(f"it is not UTF-8: {error}") from error
+    return passed(text, found[0].relative_to(ROOT).as_posix(), base, author)
+
+
+def passed(text: str, path: str, base: str, author: Author) -> Json:
+    """Return the batch that a file at path holds, once it passes.
+
+    Raises:
+        RefusedError: it does not pass.
+    """
+    batch = parsed(text)
     problems = named_wrongly(batch, path, author)
     if not problems:
         number = batch["claim"]
@@ -301,7 +336,7 @@ def new(claim: int) -> None:
         "account": {"account_id": issue["user"]["id"], "login": issue["user"]["login"]},
         "agent": None,
         "model": None,
-        "read_at": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "read_at": None,
         "findings": [
             {"id": id_, "answer": None, "quote": None, "note": ""} for id_ in sorted(held.ids)
         ],
@@ -332,6 +367,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("new").add_argument("claim", type=int)
     check = commands.add_parser("check")
+    check.add_argument("claim", type=int, nargs="?")
     check.add_argument("--base", default="origin/main")
     check.add_argument("--head", default="HEAD")
     check.add_argument("--author-id", type=int)
@@ -341,7 +377,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if options.command == "new":
             new(options.claim)
             return 0
-        batch = checked(options.base, options.head, author_of(options))
+        author = author_of(options)
+        if options.claim is None:
+            batch = checked(options.base, options.head, author)
+        else:
+            batch = checked_file(options.claim, options.base, author)
     except (RefusedError, github.GitHubError, StoreError) as error:
         # Each line starts with a word of ours, so none is read as a workflow command.
         for line in str(error).splitlines():
