@@ -1371,6 +1371,24 @@ class RawCopies(unittest.TestCase):
             with self.subTest(raw=raw[:80]), self.assertRaises(ParseError):
                 self.adapter.parse(raw, self.entry)
 
+    def test_gives_the_text_of_each_wording_it_reads(self) -> None:
+        for own, norm in parse_fixture(fixture_entries()).items():
+            raw = (FIXTURE / "sources" / f"{own}.xml").read_bytes()
+            article = norm.articles[-1]
+            with self.subTest(norm=own):
+                self.assertTrue(es_boe.wording_text(raw, article.id, article.versions[-1].start))
+                self.assertIsNone(es_boe.wording_text(raw, article.id, "1800-01-01"))
+
+    def test_the_text_of_a_wording_is_of_that_version_alone(self) -> None:
+        old, new = (
+            version("Artículo 1.", "Antes."),
+            version("Artículo 1.", "Ahora.", start="20200101"),
+        )
+        raw = raw_copy(block("a1", "Artículo 1", old, new))
+        self.assertEqual(
+            es_boe.wording_text(raw, f"{OWN.lower()}/articulo-1", "2020-01-01"), "Ahora."
+        )
+
     def test_leaves_out_a_norm_as_the_gazette_first_published_it(self) -> None:
         page = f"<documento><metadatos><identificador>{OWN}</identificador></metadatos></documento>"
         with self.assertRaisesRegex(ParseError, "first published"):

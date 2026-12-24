@@ -1559,6 +1559,26 @@ class Adapter:
         )
 
 
+def wording_text(raw: bytes, provision: str, version: str) -> str | None:
+    """Return the text of a provision's wording from the day version, or None if it has none.
+
+    The provision has the id, and the wording the day, that parse gives them. The text is the
+    wording's paragraphs but its heading, one per line, as parse reads the references in them.
+    """
+    data = document(raw)
+    own = (data.findtext("metadatos/identificador") or "").strip()
+    blocks = blocks_of(data, own)
+    renumber(blocks)
+    ids, _ = provision_ids(own.lower(), blocks)
+    found = [
+        "\n".join(wording.body)
+        for block, id_ in zip(blocks, ids, strict=True)
+        for wording in block.wordings
+        if id_ == provision and wording.start == version
+    ]
+    return "\n".join(found) or None
+
+
 def anchor_id(norm_slug: str, block: Block) -> str:
     """Return the id a block's anchor gives its provision."""
     return f"{norm_slug}/{slug(fold(block.anchor or '')) or 'precepto'}"
