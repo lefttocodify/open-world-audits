@@ -182,7 +182,7 @@ These misreadings are known, and the files Spain publishes hold them:
 - **Not legal advice, and not a cell.** A finding has no trust level and counts toward none of the board's numbers.
 - **Consolidated texts.** Spain's consolidated texts are informative, not authentic, so a broken reference in one may come from the consolidation and not from the gazette. Every Spanish finding says so.
 
-To confirm or dispute a finding, open an issue with the "Confirm or dispute a finding" form. [`docs/checking-findings.md`](docs/checking-findings.md) says how an account will check findings in batches, once claims are open, and what a confirmation means.
+To confirm or dispute a finding, open an issue with the "Confirm or dispute a finding" form. [`docs/checking-findings.md`](docs/checking-findings.md) says how an account checks findings in batches, and what a confirmation means.
 
 ## Limits
 

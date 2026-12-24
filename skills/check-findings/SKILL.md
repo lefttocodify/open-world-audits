@@ -19,7 +19,7 @@ Read [docs/checking-findings.md](../../docs/checking-findings.md) in full first.
 
 ## Steps
 
-First read [CONTRIBUTING.md](../../CONTRIBUTING.md#findings). While it says that claims are not open, tell the person and stop. The commands are for claim 123: put the claim's number in place of 123.
+Claims are open. If [CONTRIBUTING.md](../../CONTRIBUTING.md#findings) says otherwise, tell the person and stop. The commands are for claim 123: put the claim's number in place of 123.
 
 1. **Claim.** Ask the person whether to claim. Open the claim in their account, and agree to its three points only if they do:
 
