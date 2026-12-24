@@ -252,12 +252,15 @@ class Job(unittest.TestCase):
             self.assertEqual(held and held.claim, 7)
             self.assertIsNone(claimjob.pull_of(self.pull("another"), {7: "reader"}))
 
-    def run_job(self, *, on: bool) -> tuple[list[tuple[Any, ...]], str]:
+    def run_job(self, *, on: bool, done: bool = False) -> tuple[list[tuple[Any, ...]], str]:
+        """Run the job on claim 7, which waits, or whose batch is on main."""
+        held = grant.marker(grant.Grant(TAG, (id_of("A", 0),), "2026-12-28T11:00:00Z"))
+        said = [{"user": {"id": grant.JOB_ACCOUNT}, "body": grant.OPENING + held}] if done else []
         issue = {
             "number": 7,
             "title": "Claim: ES findings",
             "state": "open",
-            "labels": [{"name": "claim"}],
+            "labels": [{"name": "claim"}, *([{"name": grant.GRANTED}] if done else [])],
             "user": {"id": 5, "login": "reader"},
             "created_at": "2026-12-28T11:00:00Z",
             "updated_at": "2026-12-28T11:00:00Z",
@@ -266,6 +269,8 @@ class Job(unittest.TestCase):
         def listed(path: str) -> list[dict[str, Any]]:
             if path == "releases":
                 return [{"tag_name": TAG, "draft": False}]
+            if path == "issues/7/comments":
+                return said
             return [issue] if path.startswith("issues?state=open") else []
 
         offered = {
@@ -280,8 +285,13 @@ class Job(unittest.TestCase):
             config = f'[oldest]\nES = "{TAG}"\n[limits]\n'
             (root / "claims.toml").write_text(config, encoding="utf-8")
             (root / "reviews" / "ES").mkdir(parents=True)
-            merged = {"claim": 2, "account": {"account_id": 6}, "findings": [{"id": id_of("A", 0)}]}
-            (root / "reviews/ES/2.json").write_text(json.dumps(merged), encoding="utf-8")
+            number, who = (7, 5) if done else (2, 6)
+            merged = {
+                "claim": number,
+                "account": {"account_id": who},
+                "findings": [{"id": id_of("A", 0)}],
+            }
+            (root / f"reviews/ES/{number}.json").write_text(json.dumps(merged), encoding="utf-8")
             (root / "reviews/ES.jsonl").write_text(
                 json.dumps({"id": id_of("A", 1)}) + "\n", encoding="utf-8"
             )
@@ -302,6 +312,11 @@ class Job(unittest.TestCase):
         held = grant.grant_of([{"user": {"id": grant.JOB_ACCOUNT}, "body": sent[0][2]["body"]}])
         self.assertEqual(held and len(held.ids), 18)
         self.assertEqual(sent[1][2], {"labels": [grant.CLAIM, grant.GRANTED]})
+
+    def test_the_job_closes_a_claim_once_its_batch_is_on_main(self) -> None:
+        sent, _ = self.run_job(on=True, done=True)
+        self.assertEqual([path for _, path, _ in sent], ["issues/7/comments", "issues/7"])
+        self.assertEqual(sent[1][2], {"state": "closed", "state_reason": "completed"})
 
     def test_the_job_writes_nothing_until_it_is_switched_on(self) -> None:
         sent, printed = self.run_job(on=False)

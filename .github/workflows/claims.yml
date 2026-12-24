@@ -4,13 +4,17 @@
 #
 # Runs go one at a time and are never cancelled. GitHub keeps only the newest of
 # the runs that wait, but each run decides every claim that waits, so none is
-# lost; the daily run is the one that lets claims lapse. Until the repository
-# variable OWL_CLAIMS is "on", the job says what it would do and writes nothing.
+# lost; the daily run is the one that lets claims lapse, and the run on each
+# batch that reaches main closes its claim. Until the repository variable
+# OWL_CLAIMS is "on", the job says what it would do and writes nothing.
 name: Claims
 
 on:
   issues:
     types: [opened, edited, reopened, closed]
+  push:
+    branches: [main]
+    paths: ["reviews/*/*.json"]
   schedule:
     - cron: "43 4 * * *"
   workflow_dispatch:
