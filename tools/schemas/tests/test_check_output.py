@@ -184,7 +184,7 @@ class Rules(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
-        for path in EXAMPLES.iterdir():
+        for path in filter(Path.is_file, EXAMPLES.iterdir()):
             shutil.copy(path, self.folder / path.name)
 
     def findings(self) -> list[Json]:
@@ -349,7 +349,7 @@ class Reading(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
-        for path in EXAMPLES.iterdir():
+        for path in filter(Path.is_file, EXAMPLES.iterdir()):
             shutil.copy(path, self.folder / path.name)
         self.lines = (self.folder / "faults.jsonl").read_text(encoding="utf-8").splitlines()
 

@@ -118,3 +118,7 @@ repos:
     hooks:
       - id: check-github-issue-config
       - id: check-github-issue-forms
+      - id: check-jsonschema
+        name: Batches of readings
+        files: ^(schemas/examples/)?reviews/.*\.json$
+        args: [--schemafile, schemas/finding-batch.schema.json]

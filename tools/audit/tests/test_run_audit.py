@@ -45,6 +45,49 @@ class Inputs(unittest.TestCase):
         path.write_text(json.dumps(review) + "\n\n", encoding="utf-8")
         self.assertEqual(run_audit.reviews_of(path), [review])
 
+    def batch(self, claim: int, *answers: tuple[str, str]) -> None:
+        folder = self.root / "ZZ"
+        folder.mkdir(exist_ok=True)
+        data = {
+            "account": {"account_id": 5, "login": "reader"},
+            "model": "a-model",
+            "read_at": "2026-12-25T10:00:00Z",
+            "findings": [
+                {"id": id_, "answer": answer, "quote": "the words", "note": f"note {claim}"}
+                for id_, answer in answers
+            ],
+        }
+        (folder / f"{claim}.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def test_a_batch_gives_a_review_for_each_answer_but_unsure(self) -> None:
+        self.batch(7, ("ZZ:b", "withdrawn"), ("ZZ:c", "unsure"), ("ZZ:a", "confirmed"))
+        found = run_audit.reviews_of(self.root / "ZZ.jsonl")
+        self.assertEqual(
+            [(r["id"], r["state"]) for r in found], [("ZZ:a", "confirmed"), ("ZZ:b", "withdrawn")]
+        )
+        self.assertEqual(
+            found[0]["review"],
+            {
+                "account": "reader",
+                "model": "a-model",
+                "at": "2026-12-25T10:00:00Z",
+                "note": "note 7",
+            },
+        )
+
+    def test_a_maintainers_review_stands_over_a_batchs(self) -> None:
+        self.batch(7, ("ZZ:a", "confirmed"))
+        path = self.root / "ZZ.jsonl"
+        own = {"id": "ZZ:a", "state": "withdrawn"}
+        path.write_text(json.dumps(own) + "\n", encoding="utf-8")
+        self.assertEqual(run_audit.reviews_of(path), [own])
+
+    def test_two_batches_with_one_finding_stop_the_run(self) -> None:
+        self.batch(7, ("ZZ:a", "confirmed"))
+        self.batch(8, ("ZZ:a", "confirmed"))
+        with self.assertRaises(SystemExit):
+            run_audit.reviews_of(self.root / "ZZ.jsonl")
+
     def test_the_inputs_carry_what_the_executable_reads(self) -> None:
         config = run_audit.config_of("ZZ", ROOT)
         self.assertEqual(config["jurisdiction"], "ZZ")

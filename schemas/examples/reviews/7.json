@@ -1,0 +1,27 @@
+{
+  "schema": "finding-batch/1",
+  "claim": 7,
+  "jurisdiction": "ZZ",
+  "release": "ZZ-2026-12-07-1",
+  "account": {
+    "account_id": 1,
+    "login": "zz-example-reader"
+  },
+  "agent": null,
+  "model": null,
+  "read_at": "2026-12-08T15:20:00Z",
+  "findings": [
+    {
+      "id": "ZZ:reference-to-repealed:c06f47b25ef1cc57",
+      "answer": "unsure",
+      "quote": null,
+      "note": "Section 2 may name section 1 of the Wages Act 2019 only to say what applied before it."
+    },
+    {
+      "id": "ZZ:reference-to-repealed:d7a5d9e02d35a753",
+      "answer": "confirmed",
+      "quote": "a record of each payment under section 5 for three years",
+      "note": "Read both sections on the publisher's page: section 6 cites section 5, on the payment of wages, and the wording of section 5 from 1 July 2026 records its repeal."
+    }
+  ]
+}
