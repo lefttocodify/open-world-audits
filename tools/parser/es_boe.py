@@ -99,7 +99,9 @@ It reads from the text of each version, as a reader would:
   los requisitos regulados en el artículo 5": it is read as text outside the collection,
   unless an exception, as in "excepto el artículo 8", takes it out of what the sentence says of
   the citing norm. A sentence ends at a semicolon, or at a full stop after anything but a
-  number or an abbreviation such as "art.", or after the year of a norm's number.
+  number or an abbreviation such as "art.", or after the year of a norm's number. What stands in
+  the title of a norm the text names is that title's, and not a reference: "el Real Decreto
+  5/1997, por el que se desarrolla la Ley 10/1992" cites the royal decree and not the law.
 
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
@@ -399,6 +401,14 @@ AMENDING = re.compile(
 # Article 149.1 of the Constitution lists the State's exclusive competences, and a norm that
 # states the one it rests on often cites it without naming the Constitution.
 COMPETENCE = re.compile(r"149\.1(?:\.\d|\b)")
+# The title of a norm the text names, up to the first article or norm the title itself names, as in
+# "Ley 4/1999, de 13 de enero, de modificación de la Ley 30/1992". Words after a comma may be the
+# title's or the text's, and are read as the text's.
+IN_TITLE = re.compile(
+    rf"\b{NAME_PATTERN},? (?:por (?:el|la) que se"
+    r"|de (?:modificacion|reforma|desarrollo)(?: parcial)? (?=de))[^,.;:]{0,160}$"
+)
+JOINED_BEFORE = re.compile(r" [yeo] (?:(?:el|la|los|las|del|de|al|a) )*$")
 MENTION = re.compile(rf"\b{NAME_PATTERN}")
 # A sentence ends at a semicolon, or at a full stop and a space after anything but a digit or an
 # abbreviation such as "art.", or after the year that ends a norm's number, as in "13/1998.".
@@ -617,6 +627,12 @@ def unquoted(paragraphs: Iterable[str]) -> Iterator[str]:
                 piece += char
         if piece.strip():
             yield piece
+
+
+def in_title(text: str, at: int) -> bool:
+    """Say whether what starts at a place in the text is in the title of a norm named before."""
+    before = text[max(at - 300, 0) : at]
+    return IN_TITLE.search(before) is not None and JOINED_BEFORE.search(before) is None
 
 
 def document(raw: bytes) -> ET.Element:
@@ -1048,6 +1064,9 @@ class Adapter:
         ]
         for match, numbers in listed:
             norm, end = self.cited(text, match.span(), citing)
+            if in_title(text, match.start()):
+                covered.append((match.start(), end))
+                continue
             if norm is None and match.re is ARTICLES and COMPETENCE.match(match["numbers"]):
                 norm = self.constitution()
             if norm is None:
@@ -1070,7 +1089,7 @@ class Adapter:
         mentions += [(m, self.constitution()) for m in CONSTITUTION_MENTION.finditer(text)]
         for match, norm in mentions:
             inside = any(a <= match.start() < b for a, b in covered)
-            if not inside and norm != citing.own:
+            if not inside and norm != citing.own and not in_title(text, match.start()):
                 found.append((match.start(), Target(norm) if norm else Target()))
         return sorted(found, key=lambda item: item[0])
 
