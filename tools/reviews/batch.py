@@ -159,11 +159,15 @@ def parsed(text: str) -> Json:
     return batch
 
 
+def merged(base: str) -> list[Json]:
+    """Return the batches on base."""
+    paths = git("ls-tree", "-r", "--name-only", base, "--", FOLDER).splitlines()
+    return [json.loads(git("show", f"{base}:{path}")) for path in paths if PATH.fullmatch(path)]
+
+
 def read_already(base: str) -> set[str]:
     """Return the ids of the findings that the batches on base answer."""
-    paths = git("ls-tree", "-r", "--name-only", base, "--", FOLDER).splitlines()
-    batches = [json.loads(git("show", f"{base}:{p}")) for p in paths if PATH.fullmatch(p)]
-    return {reading["id"] for batch in batches for reading in batch["findings"]}
+    return {reading["id"] for batch in merged(base) for reading in batch["findings"]}
 
 
 def named_wrongly(batch: Json, path: str, author: Author) -> list[str]:
