@@ -528,6 +528,25 @@ class References(unittest.TestCase):
         # A norm's mention of its own name is not a reference.
         self.assertEqual(self.refs("Esta Ley 1/2015 entra en vigor mañana."), ())
 
+    def test_a_norm_named_in_the_title_of_another(self) -> None:
+        # As in article 5 of BOE-A-2010-9186 and an additional disposition of BOE-A-2021-20730.
+        alarm = Target(ALARM)
+        for text in (
+            "la Ley Orgánica 4/1981, de 1 de junio, de modificación de la Ley 39/2015",
+            "la Ley Orgánica 4/1981, por la que se desarrolla el artículo 5 de la Ley 39/2015",
+            "la Ley Orgánica 4/1981, de 1 de junio, por la que se modifica la Ley 39/2015",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.refs(f"Según {text}, de 1 de octubre."), (alarm,))
+        # What follows the title, or may, is the text's.
+        for text in (
+            "la Ley Orgánica 4/1981, de los estados de alarma, y la Ley 39/2015",
+            "la Ley Orgánica 4/1981, por la que se aprueba el Reglamento y la Ley 39/2015",
+            "la Ley Orgánica 4/1981, por la que se regula la alarma, la Ley 39/2015",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(self.refs(f"Según {text}."), (alarm, Target(PROCEDURE)))
+
     def test_a_date_tells_two_norms_of_one_name_apart(self) -> None:
         self.assertEqual(self.refs("la Ley 4/2006"), (Target(),))
         self.assertEqual(self.refs("la Ley 4/2006, de 23 de junio"), (Target(REGION_2006),))
