@@ -70,7 +70,9 @@ Reviews of findings are recorded in `reviews/<country>.jsonl`, one line per revi
 
 ## Publishing a run
 
-[`.github/workflows/publish.yml`](.github/workflows/publish.yml) runs the audit of each country that [`publish.toml`](publish.toml) lists, over the mirror commit that `texts-pin.toml` names, and publishes the three files of each run as a release of this repository. It runs each Monday, whenever `texts-pin.toml` or `publish.toml` changes on `main`, and by hand.
+[`.github/workflows/publish.yml`](.github/workflows/publish.yml) runs the audit of each country that [`publish.toml`](publish.toml) lists, over the mirror commit that `texts-pin.toml` names, and publishes the three files of each run as a release of this repository. It runs each Monday, whenever `texts-pin.toml` or `publish.toml` changes on `main`, and by hand. It also runs each day at 01:37 UTC, for the countries with new reviews.
+
+The daily run keeps a country only where `reviews/<country>/` or `reviews/<country>.jsonl` on `main` differs from the commit its newest release was made from; a country with no release runs where it has any review. It compares with the newest release and not the newest tag, since a run that failed or has not ended leaves a tag too. Where no country is kept, the run ends after the first job, says so in a notice, and makes no tag and no release. Where it cannot compare, it fails. A change to the parser or the checks alone waits for the weekly run.
 
 - The first job reads `publish.toml` and `texts-pin.toml` with [`tools/audit/publish.py`](tools/audit/publish.py).
 - For a run that publishes, the next job tags the commit the run audits, `<jurisdiction>-<date>-<run>`, such as `ES-2027-01-04-12`: the jurisdiction, the day the run started, which `audit-summary.json` gives, and the number of the workflow run. It does so at the start because GitHub refuses the workflow a release that targets a commit whose workflows differ from those of `main`, as after a merge during the run. A release on a tag that exists targets no commit.

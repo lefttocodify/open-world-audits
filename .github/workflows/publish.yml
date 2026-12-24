@@ -4,6 +4,11 @@
 # on main, and by hand. While publish.toml lists no country, only the first job
 # runs, and nothing is published.
 #
+# It also runs each day for the countries whose reviews changed since their
+# newest release, so that the findings contributors checked are published the
+# next day. Where none changed, only the first job runs. The hour leaves the
+# run time to end before the ledger of open-world-laws is written at 04:17.
+#
 # A run by hand that names a country is a trial: it runs that country alone,
 # whether or not publish.toml lists it and from any branch, keeps the three
 # files and what the parse left out as artifacts, and never makes a release.
@@ -18,6 +23,7 @@ name: Publish
 on:
   schedule:
     - cron: "23 5 * * 1"
+    - cron: "37 1 * * *" # the daily run, which the plan job tells by this text
   push:
     branches: [main]
     paths:
@@ -65,7 +71,11 @@ jobs:
         id: plan
         env:
           TRIAL: ${{ inputs.trial }}
-        run: uv run --python 3.12 --no-project python tools/audit/publish.py plan --trial "$TRIAL"
+          DAILY: ${{ github.event.schedule == '37 1 * * *' }}
+          GH_TOKEN: ${{ github.token }} # to read the releases
+        run: >-
+          uv run --python 3.12 --no-project python tools/audit/publish.py plan
+          --trial "$TRIAL" --daily "$DAILY" --repo "$GITHUB_REPOSITORY"
 
   # Only from main, and never for a trial. The tag is no release, and stays if
   # the run fails, so that its failed jobs can run again.
