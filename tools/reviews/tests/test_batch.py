@@ -169,6 +169,39 @@ class Files(Repository):
         self.refused("not valid JSON")
 
 
+class BeforeTheCommit(Repository):
+    def write(self, changed: dict[str, Any]) -> None:
+        (self.root / PATH).write_text(json.dumps(changed), encoding="utf-8")
+
+    def test_the_file_is_checked_as_it_stands(self) -> None:
+        with self.assertRaisesRegex(batch.RefusedError, "run new first"):
+            batch.checked_file(7, "main", READER)
+        self.write(answers())
+        self.assertEqual(batch.checked_file(7, "main", READER), answers())
+        changed = answers()
+        changed["findings"][1]["quote"] = "artículo 34 de la Ley 66/1997"
+        self.write(changed)
+        with self.assertRaisesRegex(batch.RefusedError, "the quote is not in the wording"):
+            batch.checked_file(7, "main", READER)
+        with self.assertRaisesRegex(batch.RefusedError, "its account is not the one"):
+            batch.checked_file(7, "main", OWNER)
+
+    def test_the_command_line_takes_the_claim(self) -> None:
+        self.write(answers())
+        arguments = ["check", "7", "--base", "main", "--author-id", "5", "--author", "reader"]
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            self.assertEqual(batch.main(arguments), 0)
+        self.assertEqual(printed.getvalue(), "3 answers pass\n")
+
+    def test_a_reading_with_no_end_is_refused_in_a_plain_sentence(self) -> None:
+        self.write(answers() | {"read_at": None})
+        with self.assertRaisesRegex(batch.RefusedError, "^read_at is null: write when you"):
+            batch.checked_file(7, "main", READER)
+        self.commit({})
+        self.refused("read_at is null")
+
+
 class Answers(Repository):
     def added(self, changed: dict[str, Any]) -> None:
         self.git("checkout", "-q", "-B", "work", "main")
@@ -275,6 +308,7 @@ class Output(Repository):
         written = json.loads((self.root / PATH).read_text(encoding="utf-8"))
         self.assertEqual([r["id"] for r in written["findings"]], IDS)
         self.assertEqual({r["answer"] for r in written["findings"]}, {None})
+        self.assertIsNone(written["read_at"])
         texts_file = (self.root / "cache/7.md").read_text("utf-8")
         for expected in (
             "The wording from 2004-01-01:\n\n> El artículo 33 de la\n",
