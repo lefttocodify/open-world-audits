@@ -78,9 +78,13 @@ Reviews of findings are recorded in `reviews/<country>.jsonl`, one line per revi
 - Then `proof_shards` jobs share the country's proofs, each with `--step prove --shard i/n`.
 - Once every job has passed, the last job creates the release `<jurisdiction>-<date>-<run>`, such as `ES-2027-01-04-12`: the jurisdiction and the date of `audit-summary.json`, and the number of the workflow run. Its tag is on the commit the run audited, and its assets are the three files. It publishes only from `main`, nothing for a run that read no norm, and nothing for a run already published.
 
-Until the evidence store exists, the workflow is harmless: `publish.toml` lists no country, so the first job finds nothing to run and the run ends there. A country listed before the store serves its raw copies reads no norm, so its run publishes nothing either.
+While `publish.toml` lists no country, the first job finds nothing to run, the run ends there, and nothing is published. To switch it on for Spain, set `countries = ["ES"]` in `publish.toml`. Merging that change starts the first run that publishes.
 
-To switch it on for Spain, once the mirror commit that `texts-pin.toml` names holds Spain's norm entries and the evidence store serves their raw copies, set `countries = ["ES"]` in `publish.toml`, and change `evidence_address` if the store has another address. Merging that change starts the first run.
+A **trial** runs one country through the same jobs without publishing it, whether or not `publish.toml` lists it, and from any branch: start the workflow by hand with the country as its `trial` input, as below. Its three files, and the summary of its parse, which gives each norm left out with its reason, are kept as the run's artifacts for 30 days, and the last job never runs.
+
+```sh
+gh workflow run publish.yml --ref main -f trial=ES
+```
 
 ## What a run of Spain's whole collection needs
 

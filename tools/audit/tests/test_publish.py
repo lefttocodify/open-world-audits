@@ -65,6 +65,7 @@ class Plan(unittest.TestCase):
         self.configure()
         outputs, notices = publish.plan(self.root)
         self.assertEqual(outputs["countries"], "[]")
+        self.assertEqual(outputs["publish"], "false")
         self.assertIn("lists no country", notices[0])
 
     def test_each_country_listed_runs_with_its_shares_of_the_parse_and_the_proofs(self) -> None:
@@ -76,6 +77,7 @@ class Plan(unittest.TestCase):
             outputs,
             {
                 "countries": '["ES","ZZ"]',
+                "publish": "true",
                 "parse_shards": '["1/2","2/2"]',
                 "proof_shards": '["1/3","2/3","3/3"]',
                 "evidence_address": ADDRESS,
@@ -89,7 +91,34 @@ class Plan(unittest.TestCase):
         self.unpin()
         outputs, notices = publish.plan(self.root)
         self.assertEqual(outputs["countries"], "[]")
+        self.assertEqual(outputs["publish"], "false")
         self.assertIn("names no mirror commit", notices[0])
+
+    def test_a_trial_runs_its_country_alone_and_publishes_nothing(self) -> None:
+        for listed in ([], ["ES"], ["ZZ"], ["ES", "ZZ"]):
+            with self.subTest(listed=listed):
+                self.configure(countries=listed)
+                outputs, notices = publish.plan(self.root, "ES")
+                self.assertEqual(outputs["countries"], '["ES"]')
+                self.assertEqual(outputs["publish"], "false")
+                self.assertIn("nothing is published", notices[0])
+
+    def test_a_trial_needs_a_country_that_can_run(self) -> None:
+        self.configure(countries=["ES"])
+        for trial in ("FR", "es", "ES ", "../ES", "ES\nZZ"):
+            with self.subTest(trial=trial), self.assertRaises(publish.ConfigError):
+                publish.plan(self.root, trial)
+
+    def test_the_command_line_takes_an_empty_trial_for_none(self) -> None:
+        self.configure(countries=["ZZ"])
+        for argv, expected in (
+            (["plan", "--trial", ""], ['countries=["ZZ"]', "publish=true"]),
+            (["plan", "--trial", "ES"], ['countries=["ES"]', "publish=false"]),
+        ):
+            with self.subTest(argv=argv):
+                _, printed = quietly(publish.main, argv, {}, publish.call, self.root)
+                lines = printed.splitlines()
+                self.assertEqual([line for line in lines if line in expected], expected)
 
     def test_a_configuration_that_cannot_be_used_is_refused(self) -> None:
         cases: dict[str, dict[str, object]] = {
@@ -131,10 +160,16 @@ class Plan(unittest.TestCase):
         self.assertEqual(printed, "")
         lines = path.read_text(encoding="utf-8").splitlines()
         self.assertEqual(
-            lines[:4],
-            ["earlier=1", 'countries=["ES"]', 'parse_shards=["1/1"]', 'proof_shards=["1/2","2/2"]'],
+            lines[:5],
+            [
+                "earlier=1",
+                'countries=["ES"]',
+                "publish=true",
+                'parse_shards=["1/1"]',
+                'proof_shards=["1/2","2/2"]',
+            ],
         )
-        self.assertEqual(lines[4], f"evidence_address={ADDRESS}")
+        self.assertEqual(lines[5], f"evidence_address={ADDRESS}")
 
     def test_the_outputs_are_printed_where_no_file_is_named(self) -> None:
         self.configure()

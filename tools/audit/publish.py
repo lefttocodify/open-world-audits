@@ -2,7 +2,7 @@
 
 .github/workflows/publish.yml runs it in its first job and in its last:
 
-    python tools/audit/publish.py plan
+    python tools/audit/publish.py plan [--trial <country>]
     python tools/audit/publish.py release <country> <folder> --repo <owner/name> --run <number>
 
 plan reads publish.toml, which lists the countries to run and publish, gives the address of
@@ -11,6 +11,11 @@ norms, and how many its proofs; and texts-pin.toml, which names the mirror commi
 writes what the later jobs need as the outputs of its job, to the file that GITHUB_OUTPUT
 names, or prints them where that is not set. No country runs while publish.toml lists none, or
 while texts-pin.toml names no commit.
+
+plan --trial <country> plans a trial instead: a run of that one country, whether or not
+publish.toml lists it, whose files are kept and not published. An empty country is no trial. The
+output publish says whether the last job may make releases: it is true only for a run that is no
+trial and has a country to run.
 
 release reads the three files of one country's run from a folder, and creates the release
 <jurisdiction>-<date>-<run> with the GitHub CLI, gh: its tag on the commit the run audited, a
@@ -99,8 +104,10 @@ def shards_of(config: Json, key: str, countries: Sequence[str]) -> int:
     return shards
 
 
-def checked(config: Json, root: Path) -> tuple[list[str], str, int, int]:
+def checked(config: Json, root: Path, trial: str = "") -> tuple[list[str], str, int, int]:
     """Return the countries, the evidence address, the parse shards and the proof shards.
+
+    The countries are those publish.toml lists, or the one of a trial, checked the same way.
 
     Raises:
         ConfigError: where publish.toml leaves out a key or gives one it should not, lists a
@@ -108,7 +115,7 @@ def checked(config: Json, root: Path) -> tuple[list[str], str, int, int]:
     """
     if set(config) != KEYS:
         raise ConfigError(f"expected exactly the keys {', '.join(sorted(KEYS))}")
-    countries = config["countries"]
+    countries = [trial] if trial else config["countries"]
     if not isinstance(countries, list) or not all(isinstance(c, str) for c in countries):
         raise ConfigError('countries: expected a list of country codes, such as ["ES"]')
     for country in countries:
@@ -131,15 +138,17 @@ def shares(count: int) -> str:
     return json.dumps([f"{i}/{count}" for i in range(1, count + 1)], separators=(",", ":"))
 
 
-def plan(root: Path = ROOT) -> tuple[dict[str, str], list[str]]:
+def plan(root: Path = ROOT, trial: str = "") -> tuple[dict[str, str], list[str]]:
     """Return the outputs of the first job, and the notices to show with them.
 
     The outputs are countries, parse_shards and proof_shards, each a JSON list for a matrix,
-    evidence_address, texts_repo and texts_commit.
+    publish, true or false, evidence_address, texts_repo and texts_commit.
     """
-    countries, address, parse, proof = checked(read_toml(root / CONFIG), root)
+    countries, address, parse, proof = checked(read_toml(root / CONFIG), root, trial)
     pin = read_toml(root / PIN)
     notices = []
+    if trial:
+        notices.append(f"a trial of {trial}: its files are kept, and nothing is published")
     if not countries:
         notices.append(f"{CONFIG} lists no country, so nothing runs and nothing is published")
     elif pin["commit"] == NO_COMMIT:
@@ -147,6 +156,7 @@ def plan(root: Path = ROOT) -> tuple[dict[str, str], list[str]]:
         countries = []
     outputs = {
         "countries": json.dumps(countries, separators=(",", ":")),
+        "publish": "true" if countries and not trial else "false",
         "parse_shards": shares(parse),
         "proof_shards": shares(proof),
         "evidence_address": address,
@@ -260,7 +270,8 @@ def arguments() -> argparse.ArgumentParser:
     """Return the parser of the command line, as the module docstring describes it."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("plan", help="write what to run, from publish.toml and texts-pin.toml")
+    first = commands.add_parser("plan", help="write what to run, from the two configurations")
+    first.add_argument("--trial", default="", metavar="country")
     one = commands.add_parser("release", help="publish the run of one country as a release")
     one.add_argument("country")
     one.add_argument("folder", type=Path)
@@ -282,7 +293,7 @@ def main(
         item = Release(options.country, options.folder, options.repo, options.run)
         return release(item, env, runner, root)
     try:
-        outputs, notices = plan(root)
+        outputs, notices = plan(root, options.trial)
     except ConfigError as error:
         raise SystemExit(f"{CONFIG}: {error}") from None
     for text in notices:
