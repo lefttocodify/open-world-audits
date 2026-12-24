@@ -856,9 +856,41 @@ class RawCopies(unittest.TestCase):
             return norm.articles[0].expires
 
         self.assertEqual(expires("20091104"), "2010-05-04")
-        # Published on another day, or a text: the two days disagree.
+        # Published on another day: the two days disagree.
         self.assertEqual(expires("20091105"), "2009-11-04")
-        self.assertEqual(expires("20091104", "Otro."), "2009-11-04")
+
+    def test_the_day_a_last_text_was_published_is_not_its_end(self) -> None:
+        # As in article 46 bis of BOE-A-1986-2788, and a repealed section of BOE-A-1995-25444.
+        def expires(text: str, note: str = "", published: str = "20100623") -> str | None:
+            self.adapter.remarks.clear()
+            last = version("Artículo 1.", text, start="20101223", published=published, note=note)
+            first = version("Artículo 1.", "Texto.", start="20000101")
+            norm = self.parse(block("a1", "Artículo 1", first, last, expires="20100623"))
+            return norm.articles[0].expires
+
+        remark = "end day on which the last text was published, not read"
+        self.assertIsNone(expires("Otro texto."))
+        self.assertEqual(self.remarked(), [remark])
+        self.assertIsNone(expires("Otro texto.", "Se deroga el apartado 2 por la Ley 1/2010."))
+        # The text, or the publisher's note, says that the provision ends then.
+        self.assertEqual(expires("Sección 1.ª (Suprimida)"), "2010-12-23")
+        self.assertEqual(expires("Otro texto.", "Se deroga por la Ley 1/2010."), "2010-12-23")
+        self.assertEqual(self.remarked(), [])
+        # Published on another day: the two days disagree.
+        self.assertEqual(expires("Otro texto.", published="20100622"), "2010-06-23")
+
+    def test_a_provision_dropped_before_it_took_effect_is_left_out(self) -> None:
+        # As in article 80 of BOE-A-2009-805, dropped on the eve of its first day.
+        kept = block("a1", "Artículo 1", version("Artículo 1.", "Texto."))
+        due = version("Artículo 80.", "Texto.", start="20091216", published="20081216")
+        norm = self.parse(kept, block("a80", "Artículo 80", due, expires="20091215"))
+        self.assertEqual([a.id for a in norm.articles], ["boe-a-2015-3178/articulo-1"])
+        self.assertEqual(self.remarked(), ["provision dropped before it took effect, left out"])
+        # As in BOE-A-2011-7330: an end day before the provision was published is a finding.
+        self.adapter.remarks.clear()
+        norm = self.parse(kept, block("a80", "Artículo 80", due, expires="20071110"))
+        self.assertEqual(norm.articles[1].expires, "2007-11-10")
+        self.assertEqual(self.remarked(), [])
 
     def test_an_end_day_outside_the_calendar_is_not_read(self) -> None:
         # As in articles 309 and 1873 bis of the Civil Code, and 246 of BOE-A-1986-9865.

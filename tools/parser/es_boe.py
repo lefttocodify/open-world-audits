@@ -31,7 +31,14 @@ The adapter takes the publisher's data as it is:
   if that version comes into force on the day the provision expires or on the day after, or was
   published on the day it expires: the publisher often stops showing a provision on the day its
   repeal is published, though it holds until the repeal takes effect. The provision then expires
-  on the day that version starts. Otherwise the two days disagree, and are read as they are.
+  on the day that version starts. The same day of publication is given, too, where a norm changes a
+  provision and does not end it: a day that is the one on which a last version that is still a
+  text was published is no end of that text. The provision then expires on the day that version
+  starts only if its text ends with "(Suprimido)" or the like, or the publisher's note on it says
+  that the norm repeals the provision; otherwise it has no end day, with a remark. A provision
+  whose end day falls after it was published and before it was ever in force was dropped before it
+  took effect: it is left out, with a remark. Otherwise the two days disagree, and are read as
+  they are.
 - the parts of a norm: a block of the type encabezado whose title starts with ANEXO, NUEVO
   ANEXO, TEXTO REFUNDIDO, REGLAMENTO or ESTATUTO opens a part, such as the regulation a royal
   decree approves, and every provision after it belongs to that part. A part is named by those
@@ -170,6 +177,7 @@ RELATIONS: dict[str, RelationKind] = {
 NOTICE = re.compile(
     r"\((?P<word>derogad|anulad|suprimid)[oa]s?\)\.?|\((?P<empty>sin contenido)\)\.?"
 )
+ENDING = re.compile(rf"(?:{NOTICE.pattern})$")
 NOTICES: dict[str, Notice] = {
     "derogad": "repealed",
     "anulad": "annulled",
@@ -270,6 +278,8 @@ NO_DAY_YET = "99999999"
 # The start of the note on a version that holds for a set time, before the first norm it names: the
 # notes on the versions before it follow.
 INTERIM = re.compile(r"(?:(?!\bref\. ).)*\bcon vigencia exclusiva(?:mente)?\b")
+# The start of the note on a version by which a norm repeals the whole provision.
+GONE = re.compile(r"se (?:deroga|suprime) por\b")
 PARTS = ("nuevo anexo", "anexo", "texto refundido", "reglamento", "estatuto")
 # The widest range of articles read as citing each article in it.
 RANGE_MAX = 50
@@ -707,11 +717,14 @@ class Wording:
     the heading's as written, and differ only where the heading writes the title's number short.
     start is empty for a version that is not in force and has no day yet. interim says that the
     publisher's note gives the version a set time, after which the one it stands in for holds.
+    ends says that the version is a text, and that its last words or the publisher's note on it say
+    that the provision is gone.
     """
 
     start: str
     published: str
     interim: bool
+    ends: bool
     made_by: str
     heading: str
     numbers: tuple[str, ...]
@@ -764,6 +777,7 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
         start="" if start == day_of(NO_DAY_YET) else start,
         published=day_of(version.get("fecha_publicacion")) or start,
         interim=INTERIM.match(note) is not None,
+        ends=GONE.match(note) is not None or ENDING.search(fold(" ".join(body))) is not None,
         made_by=(version.get("id_norma") or own).strip(),
         heading=folded,
         numbers=title if written_short else carried,
@@ -800,20 +814,24 @@ def in_order(wordings: Sequence[Wording]) -> tuple[list[Wording], list[str]]:
     return held, remarks
 
 
-def end_with_notice(block: Block) -> None:
-    """End a block on the day its last wording starts, where that wording is the block's end.
+def settle_end(block: Block) -> None:
+    """Settle the end of a block whose last wording starts after the day the publisher gives.
 
-    It is where it only records that the provision is gone, and starts on the day after the
-    publisher stops showing the block, or later if it was published on the day the publisher
-    does; one that starts on that very day ends it there already.
+    The module docstring gives the rule. A block dropped before it took effect keeps no wording.
     """
-    if not block.wordings or block.expires is None:
+    if not block.wordings or block.expires is None or block.wordings[-1].start <= block.expires:
         return
-    last = block.wordings[-1]
-    if last.notice is None or last.start <= block.expires:
-        return
-    if last.start == day_after(block.expires) or last.published == block.expires:
-        block.expires = last.start
+    first, last = block.wordings[0], block.wordings[-1]
+    if last.notice:
+        if last.start == day_after(block.expires) or last.published == block.expires:
+            block.expires = last.start
+    elif last.published == block.expires:
+        block.expires = last.start if last.ends else None
+        if block.expires is None:
+            block.remarks.append("end day on which the last text was published, not read")
+    elif first.published < block.expires < first.start:
+        block.wordings = []
+        block.remarks.append("provision dropped before it took effect, left out")
 
 
 def block_of(element: ET.Element, own: str) -> Block:
@@ -838,7 +856,7 @@ def block_of(element: ET.Element, own: str) -> Block:
         block.remarks.append("wording with no day in force yet, left out")
     block.wordings, remarks = in_order(block.wordings)
     block.remarks += remarks
-    end_with_notice(block)
+    settle_end(block)
     return block
 
 
