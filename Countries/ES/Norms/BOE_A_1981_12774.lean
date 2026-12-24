@@ -454,7 +454,7 @@ def p37 : Article where
   versions := [
     { start := ⟨19810606⟩
       madeBy := "BOE-A-1981-12774"
-      numbers := ["disposicion-derogatoria"]
+      numbers := []
       refs := [
         .outside,
         .outside,
@@ -493,7 +493,7 @@ def p38 : Article where
   versions := [
     { start := ⟨19810606⟩
       madeBy := "BOE-A-1981-12774"
-      numbers := ["disposicion-final"]
+      numbers := []
       refs := []
       notice := none }]
 

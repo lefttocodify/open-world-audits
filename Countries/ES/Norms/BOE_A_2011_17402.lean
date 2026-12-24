@@ -130,7 +130,7 @@ def p10 : Article where
   versions := [
     { start := ⟨20061124⟩
       madeBy := "BOE-A-2011-17402"
-      numbers := ["disposicion-final"]
+      numbers := []
       refs := []
       notice := none }]
 
