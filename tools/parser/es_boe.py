@@ -17,9 +17,10 @@ The adapter takes the publisher's data as it is:
   DEJA SIN EFECTO (230) and SUPRIME (235) as repeals; each kind of relation to a norm once, in
   the publisher's order. Every other relation is left out.
 - the provisions: each block of the type precepto, in the publisher's order, with the block's id
-  as its anchor on the norm's page, and the versions of each in the order the publisher lists
-  them, each with the day it came into force (fecha_vigencia) and the norm that made it
-  (id_norma). A block may give the day from which the publisher stops showing it
+  as its anchor on the norm's page, and the versions of each in the order they were published
+  (fecha_publicacion), each with the day it came into force (fecha_vigencia) and the norm that
+  made it (id_norma). The rule for the order, below, says what is read where a version published
+  later comes into force earlier. A block may give the day from which the publisher stops showing it
   (fecha_caducidad): the provision expires on that day, as when the publisher replaces the
   blocks of articles 58 to 73 with one block "Artículos 58 a 73. (Derogados)". A few give digits
   that are no day of the calendar there, such as 00000015: the provision is read with no such
@@ -38,6 +39,24 @@ The adapter takes the publisher's data as it is:
   "TEXTO" before the texto refundido a royal decree approves does: the decree's "Disposición
   final" and the text's are not one provision numbered twice. The rule of ids, below, does not
   read those headings, so they change no id.
+
+The publisher lists the versions of a block in an order that is mostly, and not always, that of
+their publication, and a norm can amend a wording that is not in force yet. So the adapter orders
+them by the day they were published, then by the day they came into force, then as listed, and
+where a version comes into force before the one ahead of it:
+
+- if it was published on or before the day the one ahead was due to come into force, it replaced
+  that one before it took effect: the one ahead was never in force and is left out, and the
+  version is compared with the next one ahead, as several can be replaced in a row. But a version
+  whose note says that it holds "con vigencia exclusivamente" for a time is an interim one, which
+  the one ahead follows: both are read, the interim one first.
+- if it was published later, it is retroactive: the one ahead did apply, and the version is read
+  from the day it was published, as no reader could know it before.
+- if it comes into force before the provision's first version was even published, no reading makes
+  sense of its day: it is read as it is, and makes a finding.
+
+A remark counts each provision read in another order than the publisher's, and each version left
+out or read from another day.
 
 It reads from the text of each version, as a reader would:
 
@@ -244,6 +263,9 @@ KINDS = (
 )
 # The day in force the publisher gives a version that has none yet.
 NO_DAY_YET = "99999999"
+# The start of the note on a version that holds for a set time, before the first norm it names: the
+# notes on the versions before it follow.
+INTERIM = re.compile(r"(?:(?!\bref\. ).)*\bcon vigencia exclusiva(?:mente)?\b")
 PARTS = ("nuevo anexo", "anexo", "texto refundido", "reglamento", "estatuto")
 # The widest range of articles read as citing each article in it.
 RANGE_MAX = 50
@@ -665,10 +687,13 @@ class Wording:
 
     numbers are the numbers the checks compare. carried are the numbers the rule of ids counts,
     the heading's as written, and differ only where the heading writes the title's number short.
-    start is empty for a version that is not in force and has no day yet.
+    start is empty for a version that is not in force and has no day yet. interim says that the
+    publisher's note gives the version a set time, after which the one it stands in for holds.
     """
 
     start: str
+    published: str
+    interim: bool
     made_by: str
     heading: str
     numbers: tuple[str, ...]
@@ -716,8 +741,11 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
     start = day_of(version.get("fecha_vigencia")) or day_of(version.get("fecha_publicacion"))
     if start is None:
         raise ParseError("a version with no day")
+    note = fold(" ".join("".join(quote.itertext()) for quote in version.iterfind("blockquote")))
     return Wording(
         start="" if start == day_of(NO_DAY_YET) else start,
+        published=day_of(version.get("fecha_publicacion")) or start,
+        interim=INTERIM.match(note) is not None,
         made_by=(version.get("id_norma") or own).strip(),
         heading=folded,
         numbers=title if written_short else carried,
@@ -725,6 +753,33 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
         notice=notice_of(body),
         body=body,
     )
+
+
+def in_order(wordings: Sequence[Wording]) -> tuple[list[Wording], list[str]]:
+    """Return the wordings of a provision in the order they held, and the remarks on them.
+
+    The module docstring gives the rule.
+    """
+    published = sorted(wordings, key=lambda w: (w.published, w.start))
+    remarks = [] if published == list(wordings) else ["wordings read in another order"]
+    held: list[Wording] = []
+    for wording in published:
+        after: list[Wording] = []
+        while held and wording.start < held[-1].start:
+            ahead = held[-1]
+            if wording.start < published[0].published:
+                break
+            if wording.published > ahead.start:
+                remarks.append("retroactive wording, read from the day it was published")
+                wording.start = wording.published
+            elif wording.interim:
+                remarks.append("interim wording, read before the one it stands in for")
+                after.insert(0, held.pop())
+            else:
+                remarks.append("wording replaced before it took effect, left out")
+                held.pop()
+        held += [wording, *after]
+    return held, remarks
 
 
 def end_with_notice(block: Block) -> None:
@@ -760,6 +815,8 @@ def block_of(element: ET.Element, own: str) -> Block:
         block.remarks.append("end day that is no day of the calendar, not read")
     if len(block.wordings) < len(wordings):
         block.remarks.append("wording with no day in force yet, left out")
+    block.wordings, remarks = in_order(block.wordings)
+    block.remarks += remarks
     end_with_notice(block)
     return block
 
