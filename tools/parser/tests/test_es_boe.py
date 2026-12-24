@@ -619,6 +619,52 @@ class RawCopies(unittest.TestCase):
         )
         self.assertEqual(norm.articles[0].versions[0].refs, (Target(PROCEDURE, "articulo-3"),))
 
+    def test_what_a_norm_amends_or_repeals_is_no_reference(self) -> None:
+        law = "la Ley 39/2015, de 1 de octubre"
+        fifth, own = Target(PROCEDURE, "articulo-5"), Target(OWN, "articulo-5")
+        changes = [
+            f"Se modifica el apartado 2 del artículo 5 de {law}, que queda redactado así:",
+            f"Uno. El apartado 2 del artículo 5 de {law}, queda redactado como sigue:",
+            f"Se añade un apartado 3 al artículo 5 de {law}, con el siguiente contenido:",
+            f"Quedan derogados los artículos 5 y 6 de {law}.",
+            f"El texto refundido de la Ley de una materia, aprobado por {law}, se modifica así:",
+        ]
+        kept = {
+            f"Conforme al artículo 5 de {law}.": (fifth,),
+            f"Se modifica el importe previsto en el artículo 5 de {law}.": (fifth,),
+            f"No se modifica el artículo 5 de {law}.": (fifth,),
+            f"Lo dispuesto en el artículo 5 de {law}, queda derogado.": (fifth,),
+            # Another reference of the same provision still counts.
+            f"Se modifica el artículo 6 de {law}. Según el artículo 5 de {law}.": (fifth,),
+            "Se modifica el artículo 5 de esta ley.": (own,),
+        }
+        amends = relation(PROCEDURE, "270")
+        for text in changes:
+            with self.subTest(text=text):
+                first = block("a1", "Artículo 1", version("Artículo 1.", text))
+                self.assertEqual(
+                    self.parse(first, relations=amends).articles[0].versions[0].refs, ()
+                )
+                # The publisher records no amendment.
+                self.assertTrue(self.parse(first).articles[0].versions[0].refs)
+        for text, refs in kept.items():
+            with self.subTest(text=text):
+                first = block("a1", "Artículo 1", version("Artículo 1.", text))
+                read = self.parse(first, relations=amends).articles[0].versions[0].refs
+                self.assertEqual(read, refs)
+
+    def test_the_items_of_a_repealing_disposition(self) -> None:
+        def refs(title: str) -> tuple[Target, ...]:
+            item = "c) Los artículos 5 y 6 de la Ley 39/2015, de 1 de octubre."
+            norm = self.parse(
+                block("d", title, version(f"{title}.", "Quedan derogados:", item)),
+                relations=relation(PROCEDURE, "210"),
+            )
+            return norm.articles[0].versions[0].refs
+
+        self.assertEqual(refs("Disposición derogatoria única"), ())
+        self.assertEqual(len(refs("Disposición adicional única")), 2)
+
     def test_a_repealing_disposition_cites_other_norms(self) -> None:
         norm = self.parse(
             block("a3", "Artículo 3", version("Artículo 3.", "Texto.")),
