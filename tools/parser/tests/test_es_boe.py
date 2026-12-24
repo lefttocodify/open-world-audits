@@ -745,6 +745,11 @@ class RawCopies(unittest.TestCase):
             with self.subTest(raw=raw[:80]), self.assertRaises(ParseError):
                 self.adapter.parse(raw, self.entry)
 
+    def test_leaves_out_a_norm_as_the_gazette_first_published_it(self) -> None:
+        page = f"<documento><metadatos><identificador>{OWN}</identificador></metadatos></documento>"
+        with self.assertRaisesRegex(ParseError, "first published"):
+            self.adapter.parse(page.encode(), self.entry)
+
 
 if __name__ == "__main__":
     unittest.main()

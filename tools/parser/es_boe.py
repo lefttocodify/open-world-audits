@@ -6,7 +6,9 @@ it in XML, byte for byte: the document at
 https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/<norm>, where <norm> is the
 norm's id, such as BOE-A-2015-10565. It holds the norm's metadata, the publisher's analysis of
 its relations to other norms, and its text as blocks, each with every version the publisher
-keeps of it.
+keeps of it. The mirror also records a few norms that the publisher's collection does not hold,
+each by its page in the gazette that first published it. That page gives no versions, so such a
+norm is left out.
 
 The adapter takes the publisher's data as it is:
 
@@ -581,6 +583,8 @@ def document(raw: bytes) -> ET.Element:
         root = ET.fromstring(raw)  # noqa: S314
     except ET.ParseError as error:
         raise ParseError(f"not XML: {error}") from error
+    if root.tag == "documento":
+        raise ParseError("the norm as the gazette first published it, not a consolidated text")
     data = root.find("data")
     if root.tag != "response" or root.findtext("status/code") != "200" or data is None:
         raise ParseError("not an answer of the API that holds a norm")
