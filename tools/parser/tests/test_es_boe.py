@@ -787,6 +787,110 @@ class RawCopies(unittest.TestCase):
                 read = self.parse(first, relations=relation(tax, "270")).articles[0].versions[0]
                 self.assertEqual([t for t in read.refs if t.norm], list(refs))
 
+    def test_an_article_changed_in_a_list_is_the_norms_that_the_provision_amends(self) -> None:
+        tax, contracts, local = "BOE-A-2006-20764", "BOE-A-2007-18874", "BOE-A-2004-4214"
+        titles = {
+            tax: "Ley 35/2006, de 28 de noviembre, del Impuesto sobre la Renta de las Personas "
+            "Físicas y de modificación parcial de las leyes de los Impuestos sobre Sociedades.",
+            contracts: "Ley 30/2007, de 30 de octubre, de Contratos del Sector Público.",
+            local: "Real Decreto Legislativo 2/2004, de 5 de marzo, por el que se aprueba el "
+            "texto refundido de la Ley Reguladora de las Haciendas Locales.",
+        }
+        self.adapter = es_boe.Adapter([*COLLECTION, *(entry(n, t) for n, t in titles.items())])
+        income = (
+            "Se introducen las siguientes modificaciones en la Ley 35/2006, de 28 de noviembre, "
+            "del Impuesto sobre la Renta de las Personas Físicas y de modificación parcial de las "
+            "Leyes de los Impuestos sobre Sociedades, sobre la Renta de no Residentes y sobre el "
+            "Patrimonio:"
+        )
+        haciendas = (
+            "Artículo 42. Reforma del texto refundido de la Ley Reguladora de las Haciendas "
+            "Locales, aprobado por el Real Decreto Legislativo 2/2004, de 5 de marzo."
+        )
+        added = "Cuatro. Se añade un nuevo apartado 1 al artículo 68, que queda redactado así:"
+        quoted = "«1. Deducción prevista en el artículo 67 de esta Ley.»"
+        own = Target(OWN, "articulo-68")
+        plain = "Artículo 27. Incentivos fiscales."
+        cases: list[tuple[str, str, tuple[str, ...], tuple[Target, ...]]] = [
+            # Those that must go. Article 27 of BOE-A-2013-10074.
+            ("a list", plain, (income, "Uno. Se suprime la letra d) del artículo 33.", added), ()),
+            ("quoted text", plain, (income, added, quoted), ()),
+            # Article 42 of BOE-A-2011-4117, whose heading alone names the norm.
+            ("a heading", haciendas, ("Se modifica la letra i) del artículo 20.4 así:",), ()),
+            (
+                "a verb after the name",
+                plain,
+                (
+                    "La Ley 30/2007, de 30 de octubre, queda modificada en los siguientes "
+                    "términos:",
+                    added,
+                ),
+                (),
+            ),
+            # Additional disposition 17 of BOE-A-2002-22807 names the norm after "a".
+            (
+                "the norm after the article",
+                plain,
+                ("Se añade una disposición adicional primera a la Ley 30/2007, de 30 de octubre.",),
+                (),
+            ),
+            # Those that must stay. Final disposition 16 of BOE-A-2011-4117.
+            (
+                "de esta ley",
+                "Disposición final decimosexta. Modificación de la Ley 30/2007, de Contratos.",
+                (
+                    "De acuerdo con lo previsto en el artículo 68 de esta Ley, se modifica la Ley "
+                    "30/2007, de 30 de octubre, de Contratos del Sector Público:",
+                ),
+                (own,),
+            ),
+            # Article 68 is the citing norm's where the sentence does not change it.
+            ("no change", plain, (income, "Según el artículo 68, se aplicará en 2013."), (own,)),
+            ("no object", plain, (income, "Se modifica lo previsto en el artículo 68."), (own,)),
+            ("an exception", plain, (income, "Se suprime todo, salvo el artículo 68."), (own,)),
+            # No norm is named by its number, as in final disposition 2 of BOE-A-2003-13813.
+            (
+                "a code",
+                "Disposición final segunda. Reforma del Código de Comercio.",
+                ("El Código de Comercio queda modificado en los términos siguientes:", added),
+                (own,),
+            ),
+            # Two norms are.
+            (
+                "two norms",
+                plain,
+                (
+                    "Se introducen estas modificaciones en la Ley 35/2006 y en la Ley 30/2007:",
+                    added,
+                ),
+                (own,),
+            ),
+        ]
+        amends = "".join(relation(norm, "270") for norm in titles)
+        for name, heading, body, refs in cases:
+            with self.subTest(name):
+                first = block("a27", "Artículo 27", version(heading, *body))
+                read = self.parse(first, relations=amends).articles[0].versions[0].refs
+                self.assertEqual(tuple(t for t in read if t.number), refs)
+
+    def test_an_article_changed_in_a_norm_outside_the_collection(self) -> None:
+        # Additional disposition 7 of BOE-A-1995-24262.
+        def refs(paragraph: str) -> tuple[Target, ...]:
+            item = "1. Se da nueva redacción al número 1 del artículo 8:"
+            norm = self.parse(block("a1", "Artículo 1", version("Artículo 1.", paragraph, item)))
+            return norm.articles[0].versions[0].refs
+
+        law = "la Ley 9/1992, de 30 de abril, de Mediación en Seguros Privados"
+        self.assertEqual(
+            refs(f"Se introducen en {law}, las siguientes modificaciones:"), (Target(), Target())
+        )
+        self.assertEqual(refs(f"Conforme a {law}:"), (Target(), Target(OWN, "articulo-8")))
+        # The publisher records no change to a norm of the collection, so the article is kept.
+        self.assertEqual(
+            refs("Se introducen en la Ley 39/2015, de 1 de octubre, estas modificaciones:"),
+            (Target(PROCEDURE), Target(OWN, "articulo-8")),
+        )
+
     def test_the_items_of_a_repealing_disposition(self) -> None:
         def refs(title: str) -> tuple[Target, ...]:
             item = "c) Los artículos 5 y 6 de la Ley 39/2015, de 1 de octubre."
