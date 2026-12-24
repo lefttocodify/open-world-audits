@@ -23,6 +23,17 @@ def found : Array Export.Finding := AuditTests.Export.found
 -- The files are named after the norms the findings start from: an amending norm among them.
 #guard (Prove.files "ZZ" found).map (·.1) == ["ZZ_T_1", "ZZ_T_3", "ZZ_T_4", "ZZ_T_5"]
 
+-- Each theorem is followed by what `#print axioms` says of it: a norm that ends before it starts
+-- rests on no axiom, and every other finding on `propext`.
+#guard found.all fun f =>
+  let text := Prove.theoremText "ZZ" f
+  let none := (text.splitOn "\ndoes not depend on any axioms\n").length == 2
+  let one := (text.splitOn "\ndepends on axioms: [propext]\n").length == 2
+  match f.candidate.claim with
+  | .normEndsBeforeItStarts .. => none && !one
+  | _ => one && !none
+#guard found.any fun f => f.candidate.claim matches .normEndsBeforeItStarts ..
+
 -- A string literal too long for its line is cut with string gaps, each piece after the indent.
 #guard Prove.literal 90 "abcdefghijklmnopqrstuvwxyz" == "\"abcdefgh\\\n" ++
   String.ofList (List.replicate 90 ' ') ++ "ijklmnop\\\n" ++
@@ -37,5 +48,31 @@ def found : Array Export.Finding := AuditTests.Export.found
   \x20ijk" == "abcdefgh ijk"
 -- A word longer than a line of a doc comment is cut.
 #guard Prove.wrap "" 4 "ab abcdefghij c" == ["ab", "abcd", "efgh", "ij c"]
+
+/-- A norm as a parser writes it, in plain data, that ends before it comes into force. -/
+def plain : Norm where
+  jurisdiction := "ZZ"
+  id := "ZZ-T-9"
+  slug := "zz-t-9"
+  status := .repealed
+  published := some ⟨20170101⟩
+  inForceFrom := some ⟨20170201⟩
+  ended := some ⟨20170115⟩
+  relations := []
+  articles := []
+  source :=
+    { rawSha256 := "", url := "https://laws.zz.example/9", language := "en", authentic := false }
+
+/-- `plain` ends before it starts, proved as a run proves it. -/
+theorem plain_ends_before_it_starts :
+    Facts.NormEndsBeforeItStarts plain ⟨20170201⟩ ⟨20170115⟩ :=
+  by decide +kernel
+
+/--
+info: 'AuditTests.Prove.plain_ends_before_it_starts'
+does not depend on any axioms
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms plain_ends_before_it_starts
 
 end AuditTests.Prove

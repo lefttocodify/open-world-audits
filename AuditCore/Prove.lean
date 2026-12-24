@@ -12,8 +12,9 @@ build apart from one another, and a country's findings can be checked across as 
 has files. Every theorem of a country is in the namespace `Countries.<country>.Findings`, named
 by its finding's check and the digits of its id.
 
-After each theorem, `#guard_msgs` pins that it rests on Lean's axiom `propext` alone: a proof
-that used `sorry`, `native_decide` or any other axiom fails the build.
+After each theorem, `#guard_msgs` pins the axioms it rests on: Lean's `propext` alone, or none for
+a norm that ends before it starts, whose proof compares two days and no string. A proof that used
+`sorry`, `native_decide` or any other axiom fails the build.
 
 The files follow the Lean style of `docs/style.md`: no line is longer than 100 characters, for
 norm ids of up to 56 characters, the most the parsers write.
@@ -131,6 +132,12 @@ def wrap (pad : String) (width : Nat) (text : String) : List String := Id.run do
       line := word
   return (lines.push line).toList.map (pad ++ ·)
 
+/-- What `#print axioms` says of the theorem of a claim, after its name. The norms a parser writes
+are plain data, which rests on no axiom, so the axioms are those of the claim's proposition. -/
+def axioms : Claim → String
+  | .normEndsBeforeItStarts .. => "does not depend on any axioms"
+  | _ => "depends on axioms: [propext]"
+
 /-- The theorem of one finding, and the check of its axioms. -/
 def theoremText (country : String) (f : Finding) : String :=
   let short := Export.theoremShortName f.candidate f.id
@@ -148,7 +155,7 @@ def theoremText (country : String) (f : Finding) : String :=
     "",
     "/--",
     s!"info: '{full}'",
-    "depends on axioms: [propext]",
+    axioms f.candidate.claim,
     "-/",
     "#guard_msgs (whitespace := lax) in",
     s!"#print axioms {short}"]
