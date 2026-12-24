@@ -21,7 +21,11 @@ The adapter takes the publisher's data as it is:
   them, each with the day it came into force (fecha_vigencia) and the norm that made it
   (id_norma). A block may give the day from which the publisher stops showing it
   (fecha_caducidad): the provision expires on that day, as when the publisher replaces the
-  blocks of articles 58 to 73 with one block "Artículos 58 a 73. (Derogados)".
+  blocks of articles 58 to 73 with one block "Artículos 58 a 73. (Derogados)". A few give digits
+  that are no day of the calendar there, such as 00000015: the provision is read with no such
+  day, with a remark. A version whose day in force is 99999999 is not in force and has no day
+  yet: it is left out, with a remark, and so is a provision with no other version. Its heading
+  still counts for the rule of ids, below.
 - the parts of a norm: a block of the type encabezado whose title starts with ANEXO, NUEVO
   ANEXO, TEXTO REFUNDIDO, REGLAMENTO or ESTATUTO opens a part, such as the regulation a royal
   decree approves, and every provision after it belongs to that part. A part is named by those
@@ -108,7 +112,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from normdata import (
     Article,
@@ -120,6 +124,7 @@ from normdata import (
     RelationKind,
     Target,
     Version,
+    is_day,
 )
 
 NAME = "es-boe-consolidada"
@@ -229,6 +234,8 @@ KINDS = (
     "decreto",
     "orden",
 )
+# The day in force the publisher gives a version that has none yet.
+NO_DAY_YET = "99999999"
 PARTS = ("nuevo anexo", "anexo", "texto refundido", "reglamento", "estatuto")
 # The widest range of articles read as citing each article in it.
 RANGE_MAX = 50
@@ -645,6 +652,7 @@ class Wording:
 
     numbers are the numbers the checks compare. carried are the numbers the rule of ids counts,
     the heading's as written, and differ only where the heading writes the title's number short.
+    start is empty for a version that is not in force and has no day yet.
     """
 
     start: str
@@ -660,17 +668,22 @@ class Wording:
 class Block:
     """One provision as the adapter reads it: its part, anchor, title numbers and wordings.
 
-    expires is the day from which the publisher stops showing the block, its fecha_caducidad,
-    or None when the publisher gives none. part is the part the rule of ids reads, and text the
-    part the checks read, which is the same but after a heading titled TEXTO or ANEJO.
+    carried are the numbers the headings of all its versions carry, as the rule of ids counts
+    them, those of a version left out included. expires is the day from which the publisher stops
+    showing the block, its fecha_caducidad, or None when the publisher gives none. part is the
+    part the rule of ids reads, and text the part the checks read, which is the same but after a
+    heading titled TEXTO or ANEJO. remarks say how the block is read in another way than the
+    publisher gives it.
     """
 
     part: str
     anchor: str | None
     label: tuple[str, ...]
+    carried: tuple[str, ...]
     wordings: list[Wording]
     expires: str | None = None
     text: str = ""
+    remarks: list[str] = field(default_factory=list)
 
 
 def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording:
@@ -691,7 +704,7 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
     if start is None:
         raise ParseError("a version with no day")
     return Wording(
-        start=start,
+        start="" if start == day_of(NO_DAY_YET) else start,
         made_by=(version.get("id_norma") or own).strip(),
         heading=folded,
         numbers=title if written_short else carried,
@@ -699,6 +712,29 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
         notice=notice_of(body),
         body=body,
     )
+
+
+def block_of(element: ET.Element, own: str) -> Block:
+    """Read one provision, outside any part.
+
+    Its wordings are the versions with a day in force: none where the publisher gives no other.
+    """
+    label = heading_numbers(fold(element.get("titulo") or ""))
+    wordings = [wording_of(v, own, label) for v in element.iterfind("version")]
+    block = Block(
+        part="",
+        anchor=element.get("id"),
+        label=label,
+        carried=tuple(n for w in wordings for n in w.carried),
+        wordings=[w for w in wordings if w.start],
+        expires=day_of(element.get("fecha_caducidad")),
+    )
+    if block.expires is not None and not is_day(block.expires):
+        block.expires = None
+        block.remarks.append("end day that is no day of the calendar, not read")
+    if len(block.wordings) < len(wordings):
+        block.remarks.append("wording with no day in force yet, left out")
+    return block
 
 
 def blocks_of(data: ET.Element, own: str) -> list[Block]:
@@ -713,10 +749,9 @@ def blocks_of(data: ET.Element, own: str) -> list[Block]:
             else:
                 text = part_name(title, TEXT) or text
         elif kind == "precepto" and block.find("version") is not None:
-            label = heading_numbers(fold(title))
-            wordings = [wording_of(v, own, label) for v in block.iterfind("version")]
-            expires = day_of(block.get("fecha_caducidad"))
-            blocks.append(Block(part, block.get("id"), label, wordings, expires, text))
+            read = block_of(block, own)
+            read.part, read.text = part, text
+            blocks.append(read)
     return blocks
 
 
@@ -745,7 +780,7 @@ def naming(blocks: Sequence[Block], place: Callable[[Block], str]) -> Callable[[
     """
     places: dict[str, set[str]] = {}
     for block in blocks:
-        for number in block.label + tuple(n for w in block.wordings for n in w.carried):
+        for number in block.label + block.carried:
             places.setdefault(number, set()).add(place(block))
 
     def named(block: Block, number: str) -> str:
@@ -976,7 +1011,8 @@ class Adapter:
         ids, remarks = provision_ids(slug_, blocks)
         self.remarks.extend(f"{own}: {remark}" for remark in remarks)
         for block, provision in zip(blocks, ids, strict=True):
-            if provision is None:
+            self.remarks.extend(f"{own}: {remark}: {block.anchor}" for remark in block.remarks)
+            if provision is None or not block.wordings:
                 continue
             repealing = any(n.startswith("disposicion-derogatoria") for n in block.label)
             citing = Citing(own, block.text, carried, dated, repealing=repealing)
@@ -1049,5 +1085,5 @@ def provision_ids(norm_slug: str, blocks: Sequence[Block]) -> tuple[list[str | N
     remarks = []
     for provision in sorted(p for p, count in shared.items() if count > 1):
         same = (str(b.anchor) for b, i in zip(blocks, ids, strict=True) if i == provision)
-        remarks.append(f"blocks {', '.join(same)} would all be {provision}; none is read")
+        remarks.append(f"blocks that share an id, none read: {', '.join(same)}, as {provision}")
     return [provision if shared[provision] == 1 else None for provision in ids], remarks

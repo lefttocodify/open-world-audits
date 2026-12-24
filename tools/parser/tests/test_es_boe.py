@@ -696,6 +696,39 @@ class RawCopies(unittest.TestCase):
         )
         self.assertEqual(norm.articles[0].versions[0].notice, "repealed")
 
+    def test_an_end_day_outside_the_calendar_is_not_read(self) -> None:
+        # As in articles 309 and 1873 bis of the Civil Code, and 246 of BOE-A-1986-9865.
+        norm = self.parse(
+            block("a1", "Artículo 1", version("Artículo 1.", "Texto."), expires="00000015"),
+            block("a2", "Artículo 2", version("Artículo 2.", "Texto."), expires="00001230"),
+        )
+        self.assertEqual([a.expires for a in normdata.check(norm).articles], [None, None])
+        kind = "end day that is no day of the calendar, not read"
+        self.assertEqual(self.adapter.remarks, [f"{OWN}: {kind}: a1", f"{OWN}: {kind}: a2"])
+
+    def test_a_version_with_no_day_in_force_yet_is_left_out(self) -> None:
+        # As in BOE-A-1964-7544. The heading left out still counts for the rule of ids.
+        norm = self.parse(
+            block(
+                "a1",
+                "Artículo 1",
+                version("Artículo 1.", "Texto."),
+                version("Artículo 1.", "Otro.", start="99999999"),
+            ),
+            block("a2", "Artículo 2", version("Artículo 2.", "Texto.", start="99999999")),
+            block("an", "ANEXO", kind="encabezado"),
+            block("a2-2", "Artículo 2", version("Artículo 2.", "Texto.")),
+        )
+        self.assertEqual(
+            [(a.id, [v.start for v in a.versions]) for a in norm.articles],
+            [
+                ("boe-a-2015-3178/articulo-1", ["2015-03-26"]),
+                ("boe-a-2015-3178/anexo.articulo-2", ["2015-03-26"]),
+            ],
+        )
+        kind = "wording with no day in force yet, left out"
+        self.assertEqual(self.adapter.remarks, [f"{OWN}: {kind}: a1", f"{OWN}: {kind}: a2"])
+
     def test_blocks_that_would_share_an_id_are_named_by_their_anchors(self) -> None:
         seventh = block("a7", "Artículo 7", version("Artículo 7.", "Texto."))
         again = block("a7-2", "Artículo 7", version("Artículo 7.", "Texto."))
@@ -713,7 +746,7 @@ class RawCopies(unittest.TestCase):
             block("a8", "Artículo 8", version("Artículo 8.", "Texto.")),
         )
         self.assertEqual([a.id for a in norm.articles], ["boe-a-2015-3178/articulo-8"])
-        remark = f"{OWN}: blocks a7, a7 would all be boe-a-2015-3178/a7; none is read"
+        remark = f"{OWN}: blocks that share an id, none read: a7, a7, as boe-a-2015-3178/a7"
         self.assertEqual(self.adapter.remarks, [remark])
 
     def test_parts_are_named_by_their_kind_and_numeral(self) -> None:

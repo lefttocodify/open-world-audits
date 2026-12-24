@@ -27,6 +27,7 @@ import argparse
 import hashlib
 import json
 import sys
+from collections import Counter
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple, Protocol
@@ -50,7 +51,9 @@ Json = dict[str, Any]
 class Adapter(Protocol):
     """What every adapter offers: its name, its version, and a parse of one raw copy.
 
-    Its remarks say, one line each, what it left out of the norms it read.
+    Its remarks say, one line each, what it left out of the norms it read, or read in another way
+    than the publisher gives it: the norm's id, the kind of remark, and any details, set apart by
+    a colon and a space.
     """
 
     name: str
@@ -150,14 +153,19 @@ def write_collection(folder: Path, country: str, read: Sequence[str]) -> None:
 
 
 def summary_of(parser: Json, norms: int, results: Sequence[Result]) -> Json:
-    """Return the summary of a parse of a whole collection of norms, from each norm's result."""
+    """Return the summary of a parse of a whole collection of norms, from each norm's result.
+
+    It counts the remarks of each kind, then gives each remark.
+    """
     ordered = sorted(results, key=lambda r: r.norm)
+    remarks = [remark for r in ordered for remark in r.remarks]
     return {
         "parser": parser,
         "norms": norms,
         "parsed": sum(r.left_out is None for r in ordered),
         "left_out": [r.left_out for r in ordered if r.left_out is not None],
-        "remarks": [remark for r in ordered for remark in r.remarks],
+        "remark_counts": dict(sorted(Counter(r.split(": ")[1] for r in remarks).items())),
+        "remarks": remarks,
     }
 
 
