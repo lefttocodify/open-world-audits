@@ -11,3 +11,18 @@
 - name: dependencies
   color: "0366d6"
   description: Updates a pinned dependency
+- name: claim
+  color: "1d76db"
+  description: A claim on findings to check
+- name: "claim: granted"
+  color: "0e8a16"
+  description: The claim workflow granted the claim
+- name: "claim: refused"
+  color: "b60205"
+  description: The claim workflow refused the claim, and said why
+- name: "claim: expired"
+  color: "bfdadc"
+  description: The claim lapsed after 7 days without activity, or 21 days in all
+- name: "claim: released"
+  color: "c5def5"
+  description: The claimant closed the claim, and its findings are open again

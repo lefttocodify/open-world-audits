@@ -1,0 +1,23 @@
+name: Claim findings to check
+description: Reserve about 20 findings of an audit while you read the texts behind them.
+title: "Claim: ES findings"
+labels: [claim]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        A workflow answers in a comment with the findings you hold, or says why it refuses. You do
+        not choose them. A claim lapses after 7 days without activity, and after 21 days in all,
+        but not while your pull request for the batch is ready with no check failed. Leave the
+        title as it is.
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Before you claim
+      options:
+        - label: I will read the texts behind every finding, and answer from what they say.
+          required: true
+        - label: I will sign off my commit, and read the pull request myself before I mark it ready.
+          required: true
+        - label: If I cannot finish, I will close this issue and say why.
+          required: true

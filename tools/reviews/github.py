@@ -19,18 +19,35 @@ class GitHubError(RuntimeError):
     """A call to GitHub that failed."""
 
 
-def gh(*arguments: str) -> str:
+def gh(*arguments: str, stdin: str | None = None) -> str:
     """Run gh and return what it prints.
 
     Raises:
         GitHubError: it failed.
     """
     result = subprocess.run(
-        ["gh", *arguments], capture_output=True, text=True, encoding="utf-8", check=False
+        ["gh", *arguments],
+        input=stdin,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
     )
     if result.returncode != 0:
         raise GitHubError(f"gh {arguments[0]} failed: {result.stderr.strip()}")
     return result.stdout
+
+
+def send(method: str, path: str, body: Json) -> None:
+    """Write to a resource of the repository, with the body as JSON on standard input."""
+    where = f"repos/{REPOSITORY}/{path}"
+    gh("api", "--method", method, where, "--input", "-", stdin=json.dumps(body))
+
+
+def read(path: str) -> Json:
+    """Return one resource of the repository, such as commits/<commit>."""
+    found: Json = json.loads(gh("api", f"repos/{REPOSITORY}/{path}"))
+    return found
 
 
 def listed(path: str) -> list[Json]:
@@ -41,5 +58,4 @@ def listed(path: str) -> list[Json]:
 
 def issue(number: int) -> Json:
     """Return an issue of the repository."""
-    found: Json = json.loads(gh("api", f"repos/{REPOSITORY}/issues/{number}"))
-    return found
+    return read(f"issues/{number}")

@@ -1,0 +1,14 @@
+# What tools/reviews/claimjob.py grants: which countries' findings, and to
+# whom fewer. A maintainer changes it with a pull request.
+
+# The oldest release of each country that claims are granted from. The findings
+# of ES-2026-12-24-9 were made before the parser read what a provision amends
+# as the amended law's, so claims start with the release of run 11, which came
+# after that fix. Releases are compared by the number of the run that ends the tag.
+[oldest]
+ES = "ES-2026-12-24-11"
+
+# The most claims an account may hold, by its numeric id, where that is fewer
+# than the rule in tools/reviews/claims.py: 1 after a batch that failed its
+# second reading, and 0 after another.
+[limits]
