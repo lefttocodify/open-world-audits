@@ -1,0 +1,141 @@
+{
+  "schema": "finding-batch/1",
+  "claim": 20,
+  "jurisdiction": "ES",
+  "release": "ES-2026-12-24-12",
+  "account": {
+    "account_id": 117197308,
+    "login": "KarlaS99"
+  },
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "read_at": "2026-12-24T22:56:18Z",
+  "findings": [
+    {
+      "id": "ES:reference-to-repealed:05efd624fa3df011",
+      "answer": "confirmed",
+      "quote": "deberá entablarse y tramitarse en la forma establecida en los artículos 113 y siguientes",
+      "note": "No other law is named, so 113 is this Regulation's own article, which set out how the recurso gubernativo is brought. It now reads (Anulado)."
+    },
+    {
+      "id": "ES:reference-to-repealed:10a2148d95531d0f",
+      "answer": "confirmed",
+      "quote": "de acuerdo con lo dispuesto en la Ley 19/1988, de 12 de julio, de Auditoría de Cuentas",
+      "note": "Indication 9 names Ley 19/1988 on auditing by number, date and title. The publisher marks that law as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:1c9fb97ddf9468e3",
+      "answer": "confirmed",
+      "quote": "La limitación de efectos de las inscripciones de herencia establecida en el artículo veintiocho",
+      "note": "Article 28 is this law's own: it limited the effect of inheritance entries for two years, as the text describes. It now reads (Suprimido)."
+    },
+    {
+      "id": "ES:reference-to-repealed:2d4deade18da50fc",
+      "answer": "confirmed",
+      "quote": "se hará de acuerdo con lo dispuesto en la Ley 30/1992, de 26 de noviembre, de Régimen Jurídico de las Administraciones Públicas",
+      "note": "The last paragraph names Ley 30/1992 in full for how time limits are counted. The publisher marks that law as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:337767327ed504e2",
+      "answer": "confirmed",
+      "quote": "se evaluará la concesión a tenor del artículo treinta y nueve",
+      "note": "Rule 1 names no other law, so article 39 is this law's own, which set how rural land was valued. It now reads (Derogado)."
+    },
+    {
+      "id": "ES:reference-to-repealed:361a2fe6267c2da0",
+      "answer": "confirmed",
+      "quote": "con sujeción, en lo posible, a lo dispuesto en los artículos 113 y siguientes",
+      "note": "The second paragraph names no other law: 113 is this Regulation's own article on the recurso gubernativo, whose procedure it borrows. It now reads (Anulado)."
+    },
+    {
+      "id": "ES:reference-to-repealed:556fe958e261c8f7",
+      "answer": "confirmed",
+      "quote": "en virtud de lo previsto en la Ley 2/1981, de 25 de marzo, de regulación del mercado hipotecario",
+      "note": "Paragraph 2 a) names Ley 2/1981 on the mortgage market in full, for the valuation. The publisher marks that law as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:5797f1ac4418a36b",
+      "answer": "confirmed",
+      "quote": "con preferencia a los demás acreedores del comitente, salvo lo dispuesto en el artículo 375",
+      "note": "Point 2 names no other law: 375 is this Code's own article, on the carrier's right over the goods carried. It now reads (Derogado)."
+    },
+    {
+      "id": "ES:reference-to-repealed:5adaf78525d35ab8",
+      "answer": "confirmed",
+      "quote": "de conformidad con lo previsto en los artículos 58 y 59 de la Ley 30/1992, de 26 de noviembre",
+      "note": "The second paragraph ties article 58 to Ley 30/1992 by name, and that article is on notifications. The publisher marks the whole law as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:5b42510243894b70",
+      "answer": "withdrawn",
+      "quote": "La notificación ordenada en el párrafo segundo de la regla quinta del artículo 131",
+      "note": "131 is the Ley Hipotecaria's: the text opens with articles 130 and following of the Ley, whose 131 has a rule 5 on notices. The parser took it for this Regulation's 131, which had no rules."
+    },
+    {
+      "id": "ES:reference-to-repealed:8240ffdaf17460ae",
+      "answer": "confirmed",
+      "quote": "a las que se refiere el artículo 2 de la Ley 2/1981, de 25 de marzo, de regulación del mercado hipotecario",
+      "note": "Point a) ties article 2 to Ley 2/1981 by name, and that article lists the credit institutions meant. The publisher marks the whole law as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:87b983b2bfaa94bc",
+      "answer": "confirmed",
+      "quote": "con la salvedad a que se refiere el artículo 157 de este Reglamento",
+      "note": "The text says that 157 is an article of this same Regulation. It falls in the block of articles 150 to 161, which now reads (Derogados)."
+    },
+    {
+      "id": "ES:reference-to-repealed:9f2a94402955d66e",
+      "answer": "confirmed",
+      "quote": "lo ordenado en el artículo veintiuno respecto a la colación del grado de Doctor",
+      "note": "Article 21 is this law's own: its earlier wording governed the degree of Doctor, the subject the text gives it. It now reads (Derogado)."
+    },
+    {
+      "id": "ES:reference-to-repealed:ae51aaacc3c8af3f",
+      "answer": "confirmed",
+      "quote": "para lograr lo preceptuado en el artículo 90, apartado b), precaución segunda",
+      "note": "90 is this Regulation's own article: its part b), second precaution, limited the heat of exhaust gases, as the text describes. It now reads (Derogado)."
+    },
+    {
+      "id": "ES:reference-to-repealed:b87a836f73b12dcd",
+      "answer": "confirmed",
+      "quote": "con preferencia a los demás acreedores del comitente, salvo lo dispuesto en el artículo 375",
+      "note": "Point 2 cites this Code's own article 375, which falls in the block of articles 349 to 379 that now reads (Derogados). The publisher also keeps 375 as an entry of its own."
+    },
+    {
+      "id": "ES:reference-to-repealed:bcbd1db780e0af22",
+      "answer": "confirmed",
+      "quote": "en la forma y condiciones del artículo 139 de la Ley 30/1992, de 26 de noviembre",
+      "note": "The text ties article 139 to Ley 30/1992 by name, and that article is on compensation by the administration. The publisher marks the whole law as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:e3c3a2809fad3ac1",
+      "answer": "confirmed",
+      "quote": "según lo prevenido en los artículos 4.º y 11 del presente Decreto",
+      "note": "The text says that 11 is an article of this same Decree; it was on the merits an applicant shows. It now reads (Derogado)."
+    },
+    {
+      "id": "ES:reference-to-repealed:e741e44d57b05188",
+      "answer": "confirmed",
+      "quote": "de conformidad con lo previsto en los artículos 58 y 59 de la Ley 30/1992, de 26 de noviembre",
+      "note": "The second paragraph ties article 59 to Ley 30/1992 by name, and that article is on how notice is given. The publisher marks the whole law as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:ee11a427b251442a",
+      "answer": "withdrawn",
+      "quote": "Cuando la tercera subasta, que determina la regla 12 del artículo 131, quedare desierta por falta de licitadores",
+      "note": "131 is the Ley Hipotecaria's, whose rule 12 set the third auction. The parser took the unnamed number for this Regulation's 131, which was on withdrawing an appeal and had no rules."
+    },
+    {
+      "id": "ES:reference-to-repealed:ef5ddbb0dc376acd",
+      "answer": "confirmed",
+      "quote": "en los registros y oficinas previstos en el artículo 38.4 de la Ley 30/1992, de 26 de noviembre",
+      "note": "The third paragraph ties article 38.4 to Ley 30/1992 by name; its paragraph 4 lists where filings may be made. The publisher marks the whole law as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:f6bad9316a1bb9b0",
+      "answer": "confirmed",
+      "quote": "En los demás casos se aplicará el artículo 614 de este Reglamento",
+      "note": "The last paragraph says that 614 is an article of this same Regulation; it was on who pays the registrar's fees. It now reads (Derogado)."
+    }
+  ]
+}
