@@ -154,6 +154,14 @@ class Fixture(unittest.TestCase):
         spent = self.norms["BOE-A-2020-3692"]
         self.assertEqual((spent.status, spent.ended), ("spent", None))
 
+    def test_the_official_page_is_the_one_for_readers(self) -> None:
+        # The mirror's entry gives the address of the raw copy, which is XML.
+        api = "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/" + ALARM
+        first = next(e for e in fixture_entries() if e["norm"] == ALARM)
+        raw = (FIXTURE / "sources" / f"{ALARM}.xml").read_bytes()
+        read = es_boe.Adapter([first]).parse(raw, {**first, "url": api})
+        self.assertEqual(read.url, f"https://www.boe.es/buscar/act.php?id={ALARM}")
+
     def test_numbers_written_in_words(self) -> None:
         articles = self.articles(ALARM)
         self.assertEqual(list(articles)[:3], ["articulo-1", "articulo-2", "articulo-3"])
