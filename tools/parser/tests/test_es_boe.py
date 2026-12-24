@@ -704,6 +704,25 @@ class RawCopies(unittest.TestCase):
         )
         self.assertEqual(norm.articles[0].versions[0].notice, "repealed")
 
+    def test_a_notice_of_repeal_is_the_end_of_its_provision(self) -> None:
+        def ends(expires: str, start: str, text: str = "(Derogado)") -> tuple[str | None, str]:
+            norm = self.parse(
+                block(
+                    "a1",
+                    "Artículo 1",
+                    version("Artículo 1.", "Texto."),
+                    version("Artículo 1.", text, start=start),
+                    expires=expires,
+                )
+            )
+            return norm.articles[0].expires, norm.articles[0].versions[-1].start
+
+        self.assertEqual(ends("20191231", "20191231"), ("2019-12-31", "2019-12-31"))
+        self.assertEqual(ends("20191231", "20200101"), ("2020-01-01", "2020-01-01"))
+        # Two days that disagree, and a text that is no notice, are read as they are.
+        self.assertEqual(ends("20191231", "20200102"), ("2019-12-31", "2020-01-02"))
+        self.assertEqual(ends("20191231", "20200101", "Otro."), ("2019-12-31", "2020-01-01"))
+
     def test_an_end_day_outside_the_calendar_is_not_read(self) -> None:
         # As in articles 309 and 1873 bis of the Civil Code, and 246 of BOE-A-1986-9865.
         norm = self.parse(
