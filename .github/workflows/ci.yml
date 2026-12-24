@@ -1,5 +1,6 @@
 # The checks every change to this repository must pass. The job names are
-# the names of the required checks: lint, test, build and commits.
+# the names of the required checks: lint, test, build and commits. The job batch
+# is not required, since it is a maintainer's own run of it that counts.
 name: CI
 
 on:
@@ -106,3 +107,36 @@ jobs:
         run: >-
           uv run --python 3.12 --no-project --with "$CHECK_JSONSCHEMA"
           python tools/ci/checks.py replay --range "$BASE_SHA..$HEAD_SHA"
+
+  # Checks a batch of readings that the pull request adds, and passes where it
+  # adds none. A pull request from a fork runs its own copy of this job, with a
+  # token that can only read, so the result is advice to its author: a
+  # maintainer runs main's copy of the same check before merging a batch.
+  batch:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read # read the claim that grants the batch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.13"
+          checksum: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+          enable-cache: false
+      # Each value comes as an environment variable, never inside the command.
+      - name: Check the batch of readings
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: >-
+          uv run --python 3.12 --no-project python tools/reviews/batch.py check
+          --base "$BASE_SHA" --head "$HEAD_SHA" --author-id "$AUTHOR_ID" --author "$AUTHOR"
