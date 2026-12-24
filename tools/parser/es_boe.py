@@ -25,7 +25,10 @@ The adapter takes the publisher's data as it is:
   that are no day of the calendar there, such as 00000015: the provision is read with no such
   day, with a remark. A version whose day in force is 99999999 is not in force and has no day
   yet: it is left out, with a remark, and so is a provision with no other version. Its heading
-  still counts for the rule of ids, below.
+  still counts for the rule of ids, below. Where a provision's last version only records that it
+  is repealed, annulled or left without content, and comes into force on the day the provision
+  expires or on the day after, the two say one thing, the end of the provision: it expires on the
+  day that version starts. Further apart, the two days disagree, and are read as they are.
 - the parts of a norm: a block of the type encabezado whose title starts with ANEXO, NUEVO
   ANEXO, TEXTO REFUNDIDO, REGLAMENTO or ESTATUTO opens a part, such as the regulation a royal
   decree approves, and every provision after it belongs to that part. A part is named by those
@@ -106,6 +109,7 @@ from __future__ import annotations
 
 import bisect
 import dataclasses
+import datetime
 import re
 import unicodedata
 
@@ -431,6 +435,11 @@ def day_of(text: str | None) -> str | None:
     return f"{text[:4]}-{text[4:6]}-{text[6:]}"
 
 
+def day_after(day: str) -> str:
+    """Return the day after a day of the calendar, both written YYYY-MM-DD."""
+    return (datetime.date.fromisoformat(day) + datetime.timedelta(days=1)).isoformat()
+
+
 def words_value(words: str) -> int | None:
     """Return the value of a number in words, cardinal or ordinal, or None for other words.
 
@@ -718,6 +727,19 @@ def wording_of(version: ET.Element, own: str, title: tuple[str, ...]) -> Wording
     )
 
 
+def end_with_notice(block: Block) -> None:
+    """End a block on the day its last wording starts, where that wording is the block's end.
+
+    It is where it only records that the provision is gone, and starts on the day after the
+    publisher stops showing the block; one that starts on that very day ends it there already.
+    """
+    if not block.wordings or block.expires is None:
+        return
+    last = block.wordings[-1]
+    if last.notice and last.start == day_after(block.expires):
+        block.expires = last.start
+
+
 def block_of(element: ET.Element, own: str) -> Block:
     """Read one provision, outside any part.
 
@@ -738,6 +760,7 @@ def block_of(element: ET.Element, own: str) -> Block:
         block.remarks.append("end day that is no day of the calendar, not read")
     if len(block.wordings) < len(wordings):
         block.remarks.append("wording with no day in force yet, left out")
+    end_with_notice(block)
     return block
 
 
