@@ -10,7 +10,7 @@ This folder defines the three files. The schemas are the definition; this page e
 | `faults.jsonl` | `finding/2`, on each line | `finding.schema.json` | The findings, one per line |
 | `complexity.json` | `complexity/1` | `complexity.schema.json` | The measures of each norm the parser read |
 
-`examples/` holds one run of the invented collection of `ZZ`, the jurisdiction the project reserves for invented law: the three files that `tools/audit/run_audit.py` writes for the fixture `fixtures/ZZ`, with the date, the audit commit and the reviews that `examples/example.toml` names. None of it is real law: the norms, their texts and their publisher are invented, the commit is made up, and `laws.zz.example` stands in for a publisher's site. CI runs the fixture the same way and checks that the run still writes exactly these files, so the example is always what the export writes.
+`examples/` holds one run of the invented collection of `ZZ`, the jurisdiction the project reserves for invented law: the three files that `tools/audit/run_audit.py` writes for the fixture `fixtures/ZZ`, with the date, the audit commit and the reviews that `examples/example.toml` names. Beside them, `examples/reviews/` holds one [batch of readings](#batches-of-readings), a file that a run reads and does not publish. None of it is real law: the norms, their texts and their publisher are invented, the commit is made up, and `laws.zz.example` stands in for a publisher's site. CI runs the fixture the same way and checks that the run still writes exactly these files, so the example is always what the export writes.
 
 ## What the files are not
 
@@ -209,7 +209,27 @@ Norm ids are the publisher's own, and provision ids are permanent in the project
 - It becomes **confirmed** once a person, or a second model, has read the texts it involves and found what its statement says.
 - It becomes **withdrawn** once a reading has shown that the parser misread the text. A withdrawn finding stays in the file, so the share that held up can be counted, and it becomes a test case for the parser.
 
-A finding is the same finding in every run that produces its id, so a review is recorded once, against the id, and every later run that produces the id gives it the same state and review. A finding whose texts a run no longer produces is not in that run's file; earlier releases keep it with its review. Reviews are recorded between runs in `reviews/<country>.jsonl` in this repository, one line for each reviewed finding: its `id`, its `state` and its `review`. The example's are in `examples/reviews.jsonl`.
+A finding is the same finding in every run that produces its id, so a review is recorded once, against the id, and every later run that produces the id gives it the same state and review. A finding whose texts a run no longer produces is not in that run's file; earlier releases keep it with its review. Reviews are recorded between runs in this repository, in two places: a maintainer's own in `reviews/<country>.jsonl`, one line for each reviewed finding, with its `id`, its `state` and its `review`; and those of contributors in batches. Where both review a finding, the maintainer's stands. The example's are in `examples/reviews.jsonl` and `examples/reviews/`.
+
+### Batches of readings
+
+An account claims about 20 findings at a time, reads the texts of each, and answers for all of them in one file, `reviews/<country>/<claim>.json`. Its contract is `finding-batch/1`, defined by `finding-batch.schema.json`. A run turns each answer but `unsure` into the finding's state and review. A batch is on `main` only once a maintainer has had some of its answers, and every withdrawal, read a second time, so a withdrawal on `main` is one that was upheld. A batch is never edited once it is merged: a maintainer who decides otherwise writes the finding's review in `reviews/<country>.jsonl`, and a batch that should not count is taken out whole.
+
+| Field | Meaning |
+| --- | --- |
+| `schema` | Always `finding-batch/1`. |
+| `claim` | The number of the issue that granted the batch, which names the file. |
+| `jurisdiction` | The jurisdiction whose findings were read. |
+| `release` | The tag of the release the claim granted them from. The batch is checked against that release, even once a newer one is out. |
+| `account` | The GitHub account that holds the claim: `account_id`, its permanent number, which identifies it, and `login`, its name when the batch was read. |
+| `agent` | The agent that ran the model, or `null`. |
+| `model` | The model that read the texts, with its version; `null` when a person read them. |
+| `read_at` | When the reading ended. |
+| `findings` | One entry for each finding the claim granted, sorted by `id`, at most 25. |
+| `findings[].id` | The finding's id. |
+| `findings[].answer` | `confirmed`, when the texts do what the statement says; `withdrawn`, when the parser misread them; `unsure`, when they do not settle it for the reader. At most 3 are `unsure`: those findings stay candidates until a maintainer decides them. |
+| `findings[].quote` | The words of the citing wording that make the citation, or that the parser misread, copied exactly, 20 characters or more; `null` only for `unsure`. A quote is law text, under its publisher's terms, and is not published with the finding. |
+| `findings[].note` | One line of at most 200 characters, with no link, mention or markup: which law the cited number belongs to and where the text shows it, how the parser misread it, or what the text leaves open. It becomes the review's `note`. |
 
 ## `complexity.json`
 

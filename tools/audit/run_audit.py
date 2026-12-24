@@ -70,6 +70,8 @@ FIXTURE_DATE = "2026-12-09"
 STEPS = ("parse", "build", "join", "check", "prove", "validate")
 # The steps that --shard splits; the others run over the whole collection.
 SPLIT = ("parse", "build", "prove")
+# The answer of a batch that leaves its finding a candidate.
+UNSURE = "unsure"
 
 Json = dict[str, Any]
 
@@ -111,12 +113,40 @@ def shard_of(items: Sequence[str], shard: str) -> list[str]:
     return list(items[index - 1 :: count])
 
 
+def batch_reviews(path: Path) -> list[Json]:
+    """Return the reviews that a batch of readings makes, one for each answer but unsure.
+
+    The file follows contract finding-batch/1. Its quotes stay there: a review holds none.
+    """
+    batch = json.loads(path.read_text(encoding="utf-8"))
+    read = {"account": batch["account"]["login"], "model": batch["model"], "at": batch["read_at"]}
+    return [
+        {
+            "id": reading["id"],
+            "state": reading["answer"],
+            "review": {**read, "note": reading["note"]},
+        }
+        for reading in batch["findings"]
+        if reading["answer"] != UNSURE
+    ]
+
+
 def reviews_of(path: Path) -> list[Json]:
-    """Return the reviews recorded in a JSON Lines file, or none if it does not exist."""
-    if not path.is_file():
-        return []
-    lines = path.read_text(encoding="utf-8").splitlines()
-    return [json.loads(line) for line in lines if line.strip()]
+    """Return the reviews recorded for a country, one for each finding, sorted by id.
+
+    They are a maintainer's own, in the JSON Lines file at path, and those of each batch, in the
+    folder of the same name beside it. Either may be missing. Where both review a finding, the
+    maintainer's stands. Two batches never hold the same finding, so that stops the run.
+    """
+    batched: dict[str, Json] = {}
+    for file in sorted(path.with_suffix("").glob("*.json")):
+        for review in batch_reviews(file):
+            if review["id"] in batched:
+                raise SystemExit(f"{file}: another batch reviews {review['id']} too")
+            batched[review["id"]] = review
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    own = {review["id"]: review for review in map(json.loads, filter(str.strip, lines))}
+    return sorted({**batched, **own}.values(), key=lambda review: str(review["id"]))
 
 
 def fault_checks(schema: Path = SUMMARY_SCHEMA) -> list[str]:
