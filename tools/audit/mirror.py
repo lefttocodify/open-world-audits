@@ -7,11 +7,13 @@ chain and checks every hash on the way, so the entries read are the ones the SHA
 manifest.json, which texts-pin.toml records, covers. A norm can have several entries, one per
 fetch of its raw copy; the one with the latest fetched_at is current.
 
-A part's version says which version the lines of its files follow. Both versions of the part
-that this reader knows, texts-manifest-jurisdiction/1 and /2, list norm files of
-texts-norm-entry/1 lines, which is all the audit reads: the snapshot files and the capture
-files that a part also lists are left alone. A manifest or a part of a version not named here
-is refused, as its norm files may no longer mean what this reader takes them to mean.
+A part's version says which version the lines of its files follow. This reader knows the
+versions 1 to 6 of the part, texts-manifest-jurisdiction. Up to the fourth, its norm files hold
+texts-norm-entry/1 lines, and from the fifth texts-norm-entry/2 lines, which differ only in that
+the entry of a norm as its gazette first published it says so, with first_published and related.
+The norm files are all the audit reads: the snapshot, capture, cut and note files that a part
+also lists are left alone. A manifest or a part of a version not named here is refused, as its
+norm files may no longer mean what this reader takes them to mean.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from typing import Any
 Entry = dict[str, Any]
 
 MANIFEST = "texts-manifest/1"
-PARTS = ("texts-manifest-jurisdiction/1", "texts-manifest-jurisdiction/2")
+PARTS = tuple(f"texts-manifest-jurisdiction/{version}" for version in range(1, 7))
 
 
 class ManifestError(ValueError):

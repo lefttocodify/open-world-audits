@@ -91,6 +91,28 @@ class CurrentEntries(unittest.TestCase):
         self.save_part(part | {"schema": "texts-manifest-jurisdiction/1"})
         self.assertEqual(len(mirror.current_entries(self.root, ["ZZ"])), 7)
 
+    def test_each_later_version_known_is_read_with_its_other_files_left_alone(self) -> None:
+        # A cut and a note, by a few of their fields, for an invented text.
+        entry: dict[str, object] = {"norm": "ZZ-A-2020-1", "provision": "archives-act/4"}
+        part = self.part() | {
+            "cut_files": [self.listed("manifest/ZZ/cuts/00.jsonl", [entry])],
+            "note_files": [self.listed("manifest/ZZ/notes/00.jsonl", [entry])],
+        }
+        for version in range(3, 7):
+            with self.subTest(version=version):
+                self.save_part(part | {"schema": f"texts-manifest-jurisdiction/{version}"})
+                self.assertEqual(len(mirror.current_entries(self.root, ["ZZ"])), 7)
+
+    def test_an_entry_of_a_first_publication_is_read(self) -> None:
+        path = self.norm_file()
+        lines = path.read_text(encoding="utf-8").splitlines()
+        first = json.loads(lines[0]) | {"norm": "ZZ-A-2099-1", "first_published": True}
+        path.write_text("\n".join([*lines, fixture.line(first | {"related": []})]) + "\n")
+        self.rehash(path)
+        self.save_part(self.part() | {"schema": "texts-manifest-jurisdiction/6"})
+        entries = {e["norm"]: e for e in mirror.current_entries(self.root, ["ZZ"])}
+        self.assertTrue(entries["ZZ-A-2099-1"]["first_published"])
+
     def test_snapshot_and_capture_files_are_left_alone(self) -> None:
         # A few fields of each, in the shape contract 1 gives them, for an invented text.
         snapshot: dict[str, object] = {
@@ -127,7 +149,7 @@ class CurrentEntries(unittest.TestCase):
         self.assertEqual(entries["ZZ-A-2099-1"]["status"], "spent")
 
     def test_a_part_of_an_unknown_version_is_refused(self) -> None:
-        self.save_part(self.part() | {"schema": "texts-manifest-jurisdiction/3"})
+        self.save_part(self.part() | {"schema": "texts-manifest-jurisdiction/7"})
         with self.assertRaisesRegex(mirror.ManifestError, "manifest/ZZ.json: schema"):
             mirror.current_entries(self.root, ["ZZ"])
 
