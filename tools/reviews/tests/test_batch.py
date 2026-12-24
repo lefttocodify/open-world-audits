@@ -53,7 +53,7 @@ def answers(claim: int = 7, author: batch.Author = READER) -> dict[str, Any]:
 
 
 def comment(account_id: int, release: str = TAG) -> dict[str, Any]:
-    body = "Granted.\n" + grant.marker(grant.Grant(release, tuple(IDS), "2026-12-25T00:00:00Z"))
+    body = grant.OPENING + grant.marker(grant.Grant(release, tuple(IDS), "2026-12-25T00:00:00Z"))
     return {"user": {"id": account_id}, "body": body}
 
 
