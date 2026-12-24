@@ -2,7 +2,7 @@
 
 .github/workflows/publish.yml runs it in its first two jobs and in its last:
 
-    python tools/audit/publish.py plan [--trial <country>]
+    python tools/audit/publish.py plan [--trial <country>] [--daily true --repo <owner/name>]
     python tools/audit/publish.py tag <country> --repo <owner/name> --commit <sha>
         --date <date> --run <number>
     python tools/audit/publish.py release <country> <folder> --repo <owner/name> --run <number>
@@ -19,6 +19,12 @@ publish.toml lists it, whose files are kept and not published. An empty country 
 output publish says whether the last job may make releases: it is true only for a run that is no
 trial and has a country to run. The output date is the day the run is dated, set here once, so
 that the tag and the files agree where a run passes midnight.
+
+plan --daily true plans the daily run, which keeps a country only where its reviews,
+reviews/<country>/ or reviews/<country>.jsonl, are not those of the commit its newest release was
+made from. A country with no release is compared with no reviews. It reads the releases and not
+the tags alone, since a run that failed or has not ended leaves a tag too. Where it cannot compare,
+it fails. --daily false is no daily run.
 
 tag creates the tag of one country's release, <jurisdiction>-<date>-<run>, on the commit the run
 audits, before the audit starts. GitHub refuses the workflow's token a release that targets
@@ -45,7 +51,8 @@ import re
 import subprocess
 import sys
 import tomllib
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -57,12 +64,15 @@ NO_COMMIT = "0" * 40
 FILES = ("audit-summary.json", "faults.jsonl", "complexity.json")
 COUNTRY = re.compile(r"[A-Z]{2}")
 ADDRESS = re.compile(r"https://\S+/")
+# What git compares with where a country has no release: the tree with nothing in it.
+NOTHING = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 COMMIT = re.compile(r"[0-9a-f]{40}")
 RUN_NUMBER = re.compile(r"[1-9][0-9]*")
 JOB_LIMIT = 256  # the most jobs GitHub makes from one matrix
 
 Json = dict[str, Any]
 Runner = Callable[[Sequence[str]], int]
+Reader = Callable[[Sequence[str]], str]
 
 
 class ConfigError(ValueError):
@@ -92,6 +102,18 @@ def call(command: Sequence[str]) -> int:
     """Run a command, showing it and its output, and return its exit code."""
     print(f"$ {' '.join(command)}", flush=True)
     return subprocess.run(list(command), check=False).returncode
+
+
+def read(command: Sequence[str]) -> str:
+    """Run a command and return what it prints.
+
+    Raises:
+        SystemExit: it failed.
+    """
+    result = subprocess.run(list(command), stdout=subprocess.PIPE, text=True, check=False)
+    if result.returncode != 0:
+        raise SystemExit(f"failed: {' '.join(command)}")
+    return result.stdout
 
 
 def escape(text: str) -> str:
@@ -159,8 +181,52 @@ def shares(count: int) -> str:
     return json.dumps([f"{i}/{count}" for i in range(1, count + 1)], separators=(",", ":"))
 
 
-def plan(root: Path = ROOT, trial: str = "") -> tuple[dict[str, str], list[str]]:
+def newest_release(jurisdiction: str, tags: Iterable[str]) -> str | None:
+    """Return the tag of a jurisdiction's release that the latest run made, or None."""
+    form = re.compile(re.escape(jurisdiction) + r"-\d{4}-\d{2}-\d{2}-([1-9]\d*)", re.ASCII)
+    runs = {int(match[1]): tag for tag in tags if (match := form.fullmatch(tag))}
+    return runs[max(runs)] if runs else None
+
+
+def with_new_reviews(
+    countries: Iterable[str], repo: str, runner: Runner, reader: Reader, root: Path = ROOT
+) -> tuple[list[str], list[str]]:
+    """Return the countries whose reviews changed since their newest release, and the notices.
+
+    Raises:
+        SystemExit: where the releases cannot be read, or the reviews not compared.
+    """
+    published = ".[] | select(.draft | not) | .tag_name"
+    path = f"repos/{repo}/releases?per_page=100"
+    tags = reader(["gh", "api", "--paginate", path, "--jq", published]).splitlines()
+    git = ["git", "-C", str(root)]
+    kept, notices = [], []
+    for country in countries:
+        config = read_toml(root / "Countries" / country / "audit.toml")
+        tag = newest_release(config["jurisdiction"], tags)
+        if tag and runner([*git, "fetch", "--quiet", "origin", f"refs/tags/{tag}"]) != 0:
+            raise SystemExit(f"failed to fetch {tag}, the newest release of {country}")
+        since = ["FETCH_HEAD" if tag else NOTHING, "HEAD"]
+        reviews = [f"reviews/{country}", f"reviews/{country}.jsonl"]
+        code = runner([*git, "diff", "--quiet", *since, "--", *reviews])
+        if code not in (0, 1):
+            raise SystemExit(f"failed to compare the reviews of {country} with {tag or 'none'}")
+        if code == 1:
+            kept.append(country)
+        else:
+            than = f"since its release {tag}" if tag else "and no release"
+            notices.append(f"{country} has no new review {than}, so it does not run today")
+    return kept, notices
+
+
+def plan(
+    root: Path = ROOT,
+    trial: str = "",
+    keep: Callable[[list[str]], tuple[list[str], list[str]]] | None = None,
+) -> tuple[dict[str, str], list[str]]:
     """Return the outputs of the first job, and the notices to show with them.
+
+    keep says which of the countries a daily run keeps, with its notices; None keeps them all.
 
     The outputs are countries, parse_shards and proof_shards, each a JSON list for a matrix,
     publish, true or false, evidence_address, texts_repo, texts_commit, and date, today in UTC.
@@ -175,6 +241,9 @@ def plan(root: Path = ROOT, trial: str = "") -> tuple[dict[str, str], list[str]]
     elif pin["commit"] == NO_COMMIT:
         notices.append(f"{PIN} names no mirror commit, so no country runs")
         countries = []
+    if keep and countries:
+        countries, dropped = keep(countries)
+        notices += dropped
     outputs = {
         "countries": json.dumps(countries, separators=(",", ":")),
         "publish": "true" if countries and not trial else "false",
@@ -331,6 +400,8 @@ def arguments() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     first = commands.add_parser("plan", help="write what to run, from the two configurations")
     first.add_argument("--trial", default="", metavar="country")
+    first.add_argument("--daily", default="false", choices=("true", "false"))
+    first.add_argument("--repo")
     start = commands.add_parser("tag", help="tag the commit that the run of one country audits")
     start.add_argument("country")
     for option in ("--repo", "--commit", "--date", "--run"):
@@ -348,6 +419,7 @@ def main(
     env: Mapping[str, str] | None = None,
     runner: Runner = call,
     root: Path = ROOT,
+    reader: Reader = read,
 ) -> int:
     """Plan, tag or publish, as the module docstring says."""
     options = arguments().parse_args(argv)
@@ -358,8 +430,13 @@ def main(
     if options.command == "release":
         item = Release(options.country, options.folder, options.repo, options.run)
         return release(item, env, runner, root)
+    keep = None
+    if options.daily == "true":
+        if options.trial or not options.repo:
+            raise SystemExit("--daily true needs --repo, and is no trial")
+        keep = partial(with_new_reviews, repo=options.repo, runner=runner, reader=reader, root=root)
     try:
-        outputs, notices = plan(root, options.trial)
+        outputs, notices = plan(root, options.trial, keep)
     except ConfigError as error:
         raise SystemExit(f"{CONFIG}: {error}") from None
     for text in notices:

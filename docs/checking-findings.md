@@ -52,7 +52,7 @@ A maintainer then has part of the batch read a second time, by another model or 
 
 ## What it earns
 
-A merged batch earns 1 point, and 3 more, once, when at least one of its withdrawals held up. The points are on the leaderboard of [Open World Laws](https://github.com/lefttocodify/open-world-laws/blob/main/docs/points.md), where a cell earns 10. The ledger there records a batch some time after it merges.
+A merged batch earns 1 point, and 3 more, once, when at least one of its withdrawals held up. The points are on the leaderboard of [Open World Laws](https://github.com/lefttocodify/open-world-laws/blob/main/docs/points.md), where a cell earns 10. The ledger there records a batch some time after it merges. The findings you checked appear on the website the day after the batch merges, once the daily run has published them.
 
 ## For maintainers
 

@@ -7,6 +7,7 @@ import datetime
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -198,6 +199,115 @@ class Plan(unittest.TestCase):
     def test_an_output_with_a_line_break_is_refused(self) -> None:
         with self.assertRaises(SystemExit):
             publish.write_outputs({"texts_repo": "a\nb"}, None)
+
+
+class Daily(unittest.TestCase):
+    """The daily run, over a real repository whose releases are those a test names."""
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.git("init", "-q", "-b", "main")
+        self.git("remote", "add", "origin", str(self.root))
+        for name in ("texts-pin.toml", "publish.toml"):
+            shutil.copyfile(ROOT / name, self.root / name)
+        self.write("Countries/ES/audit.toml", 'jurisdiction = "ES"\n')
+        self.write("reviews/ES/3.json")
+        self.git("tag", "ES-2027-01-04-9")
+        self.releases = ["ES-2027-01-04-9"]
+
+    def git(self, *arguments: str) -> None:
+        name = ("-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "core.hooksPath=")
+        command = ["git", *name, *arguments]
+        subprocess.run(command, cwd=self.root, check=True, capture_output=True)
+
+    def write(self, path: str, text: str = "{}\n") -> None:
+        file = self.root / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text, encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "change")
+
+    def plan(self, daily: str = "true") -> str:
+        def releases(command: Sequence[str]) -> str:
+            self.assertIn(f"repos/{REPO}/releases?per_page=100", command)
+            return "".join(f"{tag}\n" for tag in self.releases)
+
+        argv = ["plan", "--trial", "", "--daily", daily, "--repo", REPO]
+        code, printed = quietly(publish.main, argv, {}, publish.call, self.root, releases)
+        self.assertEqual(code, 0)
+        return printed
+
+    def runs(self, printed: str) -> bool:
+        kept = 'countries=["ES"]\n' in printed and "publish=true\n" in printed
+        none = "countries=[]\n" in printed and "publish=false\n" in printed
+        self.assertNotEqual(kept, none)
+        return kept
+
+    def test_a_new_batch_runs_the_country(self) -> None:
+        self.write("reviews/ES/7.json")
+        self.assertTrue(self.runs(self.plan()))
+
+    def test_a_maintainers_review_or_a_batch_taken_out_runs_it_too(self) -> None:
+        self.write("reviews/ES.jsonl")
+        self.assertTrue(self.runs(self.plan()))
+        self.git("tag", "ES-2027-01-05-10")
+        self.releases.append("ES-2027-01-05-10")
+        self.assertFalse(self.runs(self.plan()))
+        self.git("rm", "-q", "reviews/ES/3.json")
+        self.git("commit", "-q", "-m", "out")
+        self.assertTrue(self.runs(self.plan()))
+
+    def test_with_no_new_batch_nothing_runs_and_a_notice_says_so(self) -> None:
+        self.write("README.md")
+        self.write("reviews/PT/8.json")
+        printed = self.plan()
+        self.assertFalse(self.runs(printed))
+        self.assertIn("ES has no new review since its release ES-2027-01-04-9", printed)
+
+    def test_the_tag_of_a_failed_run_is_not_compared_with(self) -> None:
+        self.write("reviews/ES/7.json")
+        self.git("tag", "ES-2027-01-05-10")
+        self.assertTrue(self.runs(self.plan()))
+
+    def test_the_newest_release_is_the_latest_runs(self) -> None:
+        self.write("reviews/ES/7.json")
+        self.git("tag", "ES-2027-01-05-10")
+        self.releases = ["ES-2027-01-04-9", "ES-2027-01-05-10", "ZZ-2027-01-05-11"]
+        self.assertFalse(self.runs(self.plan()))
+
+    def test_a_country_with_no_release_runs_where_it_has_a_review(self) -> None:
+        self.releases = []
+        self.assertTrue(self.runs(self.plan()))
+        self.git("rm", "-q", "-r", "reviews")
+        self.git("commit", "-q", "-m", "out")
+        printed = self.plan()
+        self.assertFalse(self.runs(printed))
+        self.assertIn("no new review and no release", printed)
+
+    def test_what_cannot_be_compared_fails(self) -> None:
+        self.releases = ["ES-2027-01-05-10"]
+        with self.assertRaisesRegex(SystemExit, "failed to fetch ES-2027-01-05-10"):
+            quietly(self.plan)
+        self.releases = ["ES-2027-01-04-9"]
+
+        def broken(command: Sequence[str]) -> int:
+            return 128 if "diff" in command else 0
+
+        with self.assertRaisesRegex(SystemExit, "failed to compare the reviews of ES"):
+            publish.with_new_reviews(["ES"], REPO, broken, lambda _: "", self.root)
+        with self.assertRaisesRegex(SystemExit, "failed: false"):
+            publish.read(["false"])
+
+    def test_every_other_run_compares_nothing(self) -> None:
+        self.releases = ["ES-2027-01-05-10"]
+        self.assertTrue(self.runs(self.plan(daily="false")))
+
+    def test_the_workflow_tells_the_daily_run_by_its_schedule(self) -> None:
+        text = (ROOT / ".github/workflows/publish.yml").read_text(encoding="utf-8")
+        named = text.split("github.event.schedule == '")[1].split("'")[0]
+        self.assertIn(f'- cron: "{named}" # the daily run', text)
 
 
 class FakeGh:
