@@ -891,6 +891,122 @@ class RawCopies(unittest.TestCase):
             (Target(PROCEDURE), Target(OWN, "articulo-8")),
         )
 
+    def cited_by(self, title: str, own: tuple[str, ...], *body: str) -> list[str]:
+        """Return the numbers that article 226 of a norm with this title cites of the norm itself.
+
+        own is the text of the article 131 it has.
+        """
+        self.entry = entry(OWN, title)
+        self.adapter = es_boe.Adapter([self.entry, *COLLECTION[1:]])
+        norm = self.parse(
+            block("a131", "Artículo 131", version("Artículo 131.", *own)),
+            block("a226", "Artículo 226", version("Artículo 226.", *body)),
+        )
+        return [t.number for t in norm.articles[1].versions[0].refs if t.norm == OWN]
+
+    MORTGAGES = "Decreto de 14 de febrero de 1947 por el que se aprueba el Reglamento Hipotecario."
+    WITHDRAWAL = (
+        "Mientras no recaiga resolución definitiva del recurso, el recurrente podrá desistir de "
+        "él mediante solicitud.",
+    )
+
+    def test_a_part_that_a_regulations_own_article_does_not_have(self) -> None:
+        numbered = ("1. El Comité se reunirá.", "2. Podrán asistir: a) los vocales.")
+        cases: list[tuple[str, tuple[str, ...], str, list[str]]] = [
+            # Those that must go. Articles 226 and 229 of BOE-A-1947-3843, findings
+            # 5b42510243894b70 and ee11a427b251442a.
+            (
+                "regla quinta",
+                self.WITHDRAWAL,
+                "2. La notificación ordenada en el párrafo segundo de la regla quinta del "
+                "artículo 131 no será necesaria respecto a las personas que hayan inscrito.",
+                [],
+            ),
+            (
+                "regla 12",
+                self.WITHDRAWAL,
+                "Cuando la tercera subasta, que determina la regla 12 del artículo 131, quedare "
+                "desierta por falta de licitadores.",
+                [],
+            ),
+            # Article 9 of BOE-A-1998-13938 and articles 4 and 17 of BOE-A-2022-16586.
+            ("apartado 6", numbered, "Las contempladas en el apartado 6 del artículo 131.", []),
+            ("a letter", numbered, "Dicho objetivo, previsto en el artículo 131.d), podrá.", []),
+            ("letters", numbered, "Los objetivos del artículo 131, letras a), e) y f), son.", []),
+            # Those that must stay: a part the article has, by its number or in words.
+            ("apartado 2", numbered, "Según el apartado 2 del artículo 131.", ["articulo-131"]),
+            ("letra a)", numbered, "Según el artículo 131.2.a), podrá.", ["articulo-131"]),
+            (
+                "regla segunda",
+                ("Reglas:", "Primera. Una.", "Segunda. Otra."),
+                "Según la regla 2.ª del artículo 131.",
+                ["articulo-131"],
+            ),
+            # Transitional disposition 1 of BOE-A-1984-13859, whose article numbers its parts 11.3.
+            (
+                "a part numbered after its article",
+                ("Exigencias:", "131.1 Carnet.", "131.3 Vestuario:", "f) Gorro."),
+                "Lo establecido en el artículo 131, punto 3, apartado f), será exigible.",
+                ["articulo-131"],
+            ),
+            # No part named, a paragraph by its ordinal, the norm's own name, or a list.
+            ("no part", self.WITHDRAWAL, "En la forma del artículo 131.", ["articulo-131"]),
+            ("párrafo", self.WITHDRAWAL, "El párrafo segundo del artículo 131.", ["articulo-131"]),
+            (
+                "de este Reglamento",
+                self.WITHDRAWAL,
+                "Según la regla 12 del artículo 131 de este Reglamento.",
+                ["articulo-131"],
+            ),
+            # Article 142 of BOE-A-1994-28972.
+            (
+                "a list",
+                self.WITHDRAWAL,
+                "Las comprendidas en los artículos 131 y 226, apartados 1 y 2.",
+                ["articulo-131", "articulo-226"],
+            ),
+            # The publisher keeps no text of the article, so nothing says what it had.
+            ("no text", ("(Derogado)",), "La regla 12 del artículo 131.", ["articulo-131"]),
+        ]
+        for name, own, text, numbers in cases:
+            with self.subTest(name):
+                self.assertEqual(self.cited_by(self.MORTGAGES, own, text), numbers)
+
+    def test_only_a_regulation_is_read_so(self) -> None:
+        text = "Cuando la regla 12 del artículo 131 quedare desierta."
+        titles = {
+            "Orden de 4 de febrero de 1993 por la que se desarrolla el Reglamento de la Ley.": [],
+            "Real Decreto 1/1998, por el que se aprueba el Reglamento General de la Ley.": [],
+            "Ley 1/2015, de 24 de marzo, de una materia.": ["articulo-131"],
+            "Real Decreto-ley 6/2022, de 29 de marzo, de medidas.": ["articulo-131"],
+            "Decreto de 8 de febrero de 1946 por el que se aprueba la nueva redacción oficial de "
+            "la Ley Hipotecaria.": ["articulo-131"],
+            "Real Decreto de 24 de julio de 1889 por el que se publica el Código Civil.": [
+                "articulo-131"
+            ],
+        }
+        for title, numbers in titles.items():
+            with self.subTest(title):
+                self.assertEqual(self.cited_by(title, self.WITHDRAWAL, text), numbers)
+
+    def test_an_article_that_the_wording_also_cites_of_another_norm(self) -> None:
+        rules = (
+            "Real Decreto 1012/2015, de 6 de noviembre, por el que se desarrolla la Ley 11/2015."
+        )
+        plain = "De conformidad con el artículo 131 o después de la resolución."
+        cases: list[tuple[str, str, str, list[str]]] = [
+            # Article 73 of BOE-A-2015-12056, and article 4 of BOE-A-2022-16586.
+            ("a law", rules, "La facultad del artículo 131 de la Ley 11/2015, de 18 de junio.", []),
+            ("a union act", self.MORTGAGES, "El artículo 131 del Reglamento (UE) 2021/2115.", []),
+            # Those that must stay.
+            ("another number", rules, "El artículo 38 de la Ley 11/2015.", ["articulo-131"]),
+            # In a Reglamento, "del Reglamento" is itself.
+            ("itself", self.MORTGAGES, "El artículo 131 del Reglamento.", ["articulo-131"]),
+        ]
+        for name, title, first, numbers in cases:
+            with self.subTest(name):
+                self.assertEqual(self.cited_by(title, self.WITHDRAWAL, first, plain), numbers)
+
     def test_the_items_of_a_repealing_disposition(self) -> None:
         def refs(title: str) -> tuple[Target, ...]:
             item = "c) Los artículos 5 y 6 de la Ley 39/2015, de 1 de octubre."
