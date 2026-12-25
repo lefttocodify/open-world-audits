@@ -1,0 +1,135 @@
+{
+  "schema": "finding-batch/1",
+  "claim": 34,
+  "jurisdiction": "ES",
+  "release": "ES-2026-12-24-14",
+  "account": {
+    "account_id": 117197308,
+    "login": "KarlaS99"
+  },
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "read_at": "2026-12-25T00:28:46Z",
+  "findings": [
+    {
+      "id": "ES:reference-to-repealed:094b1442e3a312b3",
+      "answer": "confirmed",
+      "quote": "de conformidad con lo señalado en el número dos del artículo tercero del presente Decreto",
+      "note": "Article 3 is this Decree's own, as the text says three times; number two of its last wording set how the contribution bases are normalised each year, which this provision builds on."
+    },
+    {
+      "id": "ES:reference-to-repealed:12781811275fc7e2",
+      "answer": "confirmed",
+      "quote": "Un vínculo de control en el sentido que determina el artículo 4 de la Ley 24/1988, del Mercado de Valores",
+      "note": "The text names article 4 of Ley 24/1988, the securities market law, for the meaning of control; the publisher records that law as repealed by Real Decreto Legislativo 4/2015."
+    },
+    {
+      "id": "ES:reference-to-repealed:133dee29a225816c",
+      "answer": "confirmed",
+      "quote": "tendrán el destino señalado en el número tres del artículo cuarto del presente Decreto",
+      "note": "Article 4 is this Decree's own in number one, c); its number three assigned the share for special schemes to a fund. The article 4 cited in number three is of another decree, 384/1969."
+    },
+    {
+      "id": "ES:reference-to-repealed:1514918d6ba6d27d",
+      "answer": "confirmed",
+      "quote": "reúnan el requisito general exigido en el número 1 del artículo 94",
+      "note": "The bare 94 is this Law's own: in the 1974 official gazette its number 1 sets the general requirement of being registered. It lies in the block of articles 83 to 97, repealed in 1994."
+    },
+    {
+      "id": "ES:reference-to-repealed:158c686629707ca2",
+      "answer": "confirmed",
+      "quote": "fondo de compensación profesional previsto en el número tres del artículo cuarto de este Decreto",
+      "note": "Article 4 is this Decree's own, as the text says; number three of its last wording created the professional compensation fund that bears the increase."
+    },
+    {
+      "id": "ES:reference-to-repealed:2aec68380bada612",
+      "answer": "confirmed",
+      "quote": "la falta prevista en el apartado j) del artículo treinta y tres de este Real Decreto-ley",
+      "note": "Article 33 is this Real Decreto-ley's own, as the text says; letters j) and k) of its last wording were the grounds for dismissal over strikes that this article cites."
+    },
+    {
+      "id": "ES:reference-to-repealed:390cba97e694fe69",
+      "answer": "confirmed",
+      "quote": "se entenderá hecha al artículo séptimo del presente Decreto",
+      "note": "Article 7 is this Decree's own, as the text says: it redirects there an older reference to articles 43 and 44 of the savings banks' Estatuto. Its last wording governed surpluses and reserves."
+    },
+    {
+      "id": "ES:reference-to-repealed:3df8fd9375557d57",
+      "answer": "confirmed",
+      "quote": "aprobado por el Real Decreto 925/1995, de 9 de junio",
+      "note": "The text cites articles 11 and 12 of the Regulation approved by Real Decreto 925/1995, named by number and date; the publisher records that decree as repealed by Real Decreto 304/2014."
+    },
+    {
+      "id": "ES:reference-to-repealed:40663d776afce806",
+      "answer": "confirmed",
+      "quote": "previsto en el numero tres del artículo cuarto del presente Decreto",
+      "note": "Article 4 is this Decree's own here: its number three created the professional compensation fund. The text also cites article 4 of Decree 384/1969, but there it names that decree."
+    },
+    {
+      "id": "ES:reference-to-repealed:43b095bccb046189",
+      "answer": "confirmed",
+      "quote": "a través de los Servicios o Instituciones previstos en el artículo 4 de esta Ley",
+      "note": "Article 4 is this Law's own, as the text says; in the 1974 official gazette its number 2 is on the bodies for social security studies. It lies in the block of articles 1 to 6, now repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:54f3345c903ba6b1",
+      "answer": "confirmed",
+      "quote": "las bases de cotización normalizadas a que se refiere el número dos del artículo tercero de este Decreto",
+      "note": "Article 3 is this Decree's own, as the text says; number two of its last wording set the normalised contribution bases on which the State subsidy is worked out."
+    },
+    {
+      "id": "ES:reference-to-repealed:aa65ca919bd866ea",
+      "answer": "confirmed",
+      "quote": "el artículo tres del presente Real Decreto será el correspondiente a la base tarifada",
+      "note": "Article 3 is this Real Decreto's own, as the text says; number two of its last wording set the single contribution rate. The Ley General is named only for its third transitional provision."
+    },
+    {
+      "id": "ES:reference-to-repealed:af6f04dac6ba26c3",
+      "answer": "confirmed",
+      "quote": "ante las Comisiones Técnicas Calificadoras a que se refiere el artículo 144",
+      "note": "The bare 144 is this Law's own article on those Commissions. It lies in the block of articles 132 to 145, marked as repealed in 1994; article 144 itself had been repealed in 1982."
+    },
+    {
+      "id": "ES:reference-to-repealed:b3f63ec6712e89d2",
+      "answer": "confirmed",
+      "quote": "de conformidad con lo previsto en el número 2 del artículo 197",
+      "note": "The bare 197 is this Law's own: in the 1974 official gazette its number 2 is on health care for accidents at work through the Instituto. It lies in the repealed block of articles 194 to 209."
+    },
+    {
+      "id": "ES:reference-to-repealed:cc1b6912461358a4",
+      "answer": "confirmed",
+      "quote": "Lo establecido en el artículo séptimo sobre distribución de beneficios líquidos del ejercicio",
+      "note": "The bare article 7 is this Decree's own: no other law is named, and its last wording governed how savings banks distribute their surplus, the subject the text gives."
+    },
+    {
+      "id": "ES:reference-to-repealed:d1e01d677e584a67",
+      "answer": "confirmed",
+      "quote": "los grupos de trabajo o de estudio que se designen, de acuerdo con lo establecido en el artículo cuarto",
+      "note": "Article 4 is this Decree's own, not the Food Code's: its last wording listed the tasks of the Comisión Interministerial, among them, in letter e), setting up working groups."
+    },
+    {
+      "id": "ES:reference-to-repealed:d4ef9cebea77196e",
+      "answer": "confirmed",
+      "quote": "la disposición transitoria primera del presente Real Decreto, las autorizaciones que en ellos se prevean",
+      "note": "The first transitional provision is this Real Decreto's own, as the text says; it ordered a provisional bingo regulation. Real Decreto 2709/1978 repealed it and extended the citing one."
+    },
+    {
+      "id": "ES:reference-to-repealed:ed7e6d6e3b9d5e80",
+      "answer": "confirmed",
+      "quote": "la falta prevista en el apartado j) del artículo treinta y tres de este Real Decreto-ley",
+      "note": "Article 33 is this Real Decreto-ley's own, as the text says, and lies in the block of articles 30 to 44, which the publisher marks as repealed as a whole by Ley 8/1980."
+    },
+    {
+      "id": "ES:reference-to-repealed:ed9f443e1c8b2466",
+      "answer": "confirmed",
+      "quote": "sin perjuicio de lo establecido en el artículo 48.2, las industrias existentes deberán adaptarse",
+      "note": "The bare 48.2 is this Decree's own: in the 1975 official gazette it sets emission levels for existing industries. It lies in the block of articles 41 to 54, repealed in 2011."
+    },
+    {
+      "id": "ES:reference-to-repealed:f807f6a59590e441",
+      "answer": "confirmed",
+      "quote": "ante las Comisiones Técnicas Calificadoras a que se refiere el artículo 144",
+      "note": "The bare 144 is this Law's own: no other law is named, and its last wording set up and regulated the Comisiones Técnicas Calificadoras that the text speaks of."
+    }
+  ]
+}
