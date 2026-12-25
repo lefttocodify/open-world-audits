@@ -1,0 +1,153 @@
+{
+  "schema": "finding-batch/1",
+  "claim": 30,
+  "jurisdiction": "ES",
+  "release": "ES-2026-12-24-14",
+  "account": {
+    "account_id": 117197308,
+    "login": "KarlaS99"
+  },
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "read_at": "2026-12-25T00:23:07Z",
+  "findings": [
+    {
+      "id": "ES:reference-to-repealed:038177afec47982e",
+      "answer": "confirmed",
+      "quote": "siendo de aplicación lo dispuesto en el número 2 del artículo 71",
+      "note": "Article 71 is this Order's own: its number 2, in the official 1970 wording, set the contribution rules for the special agreement, which this article applies. The whole article is now repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:03eb28f2f48d6dad",
+      "answer": "confirmed",
+      "quote": "los empleados de hogar a que se refiere el párrafo b) del número uno del articulo sexto",
+      "note": "Article 6 is this Decree's own: no other law is named, and paragraph b) of number one in its last wording was on domestic employees who apply for registration themselves."
+    },
+    {
+      "id": "ES:reference-to-repealed:165499c42317eda6",
+      "answer": "confirmed",
+      "quote": "establecidas para las Compañías en el número 2 del artículo sexto y en el número 2 del artículo 20 de la presente Orden",
+      "note": "Article 6 belongs to \"la presente Orden\", which closes the pair 6 and 20; its number 2 made companies liable in the second place for their partners, as the text describes."
+    },
+    {
+      "id": "ES:reference-to-repealed:1798f14ab847ea55",
+      "answer": "confirmed",
+      "quote": "A efectos de lo dispuesto en el artículo décimo del presente Decreto",
+      "note": "Article 10 is this Decree's own, as the text says; its last wording dealt with staying registered during temporary incapacity, the subject of this final provision."
+    },
+    {
+      "id": "ES:reference-to-repealed:1bc5190ee35df1c5",
+      "answer": "confirmed",
+      "quote": "Lo dispuesto en el número segundo del artículo tercero del presente Decreto quedará en suspenso",
+      "note": "Article 3 is this Decree's own, as the text says; number two of its last wording was the cap on the sum of a bank's large risks. The provision suspends that number, and so cites the article."
+    },
+    {
+      "id": "ES:reference-to-repealed:1da793fc3eafcc33",
+      "answer": "confirmed",
+      "quote": "adquirirán efectos en cuanto sean obligatorias según lo dispuesto en el artículo 21",
+      "note": "The bare number 21 is this Order's own: no other law is named, and the last wording of 21 fixed when the duty to contribute begins and ends, which decides if a contribution was compulsory."
+    },
+    {
+      "id": "ES:reference-to-repealed:2013083b0146a4b3",
+      "answer": "confirmed",
+      "quote": "establecidas para las compañías en el número dos del artículo nueve y en el número dos del artículo doce de este Decreto",
+      "note": "Article 9 belongs to \"este Decreto\", which closes the pair 9 and 12; its number two made companies liable for their partners. This paragraph still stands in the wording from 1989."
+    },
+    {
+      "id": "ES:reference-to-repealed:259e4178e66983ae",
+      "answer": "confirmed",
+      "quote": "Las normas contenidas en los números 2 y 3 del artículo 14 serán aplicables al devengo de la pensión que se restablece",
+      "note": "The bare number 14 is this Order's own: numbers 2 and 3 of its last wording set from when the old-age pension accrues. The Ley de la Seguridad Social is named only for its articles 10 and 56."
+    },
+    {
+      "id": "ES:reference-to-repealed:25c2535f7f18dd37",
+      "answer": "confirmed",
+      "quote": "en el número 2 del artículo 20 de la presente Orden serán de aplicación a las Cooperativas",
+      "note": "Article 20 is this Order's own, as the text says; its number 2 made companies liable in the second place for their partners' contributions."
+    },
+    {
+      "id": "ES:reference-to-repealed:37f9900c43b532bd",
+      "answer": "confirmed",
+      "quote": "mediante el pago a su cargo de las cuotas, previsto en el numero dos del artículo decimosexto",
+      "note": "Article 16 is this Decree's own: number two of its last wording had the employee pay the contributions in full during temporary incapacity, just what the text refers to."
+    },
+    {
+      "id": "ES:reference-to-repealed:39fd4e2f21132b5f",
+      "answer": "confirmed",
+      "quote": "en la misma proporción que se señala en los artículos séptimo y octavo de la presente Orden",
+      "note": "Article 8 is this Order's own, as number 10 says; its last wording set the percentages of the complementary level of the pension, one of the two levels named there."
+    },
+    {
+      "id": "ES:reference-to-repealed:4395087a1b391922",
+      "answer": "confirmed",
+      "quote": "en la misma proporción que se señala en los artículos séptimo y octavo de la presente Orden",
+      "note": "Article 7 is this Order's own, as number 10 says; its last wording set the scale of percentages for the minimum level of the pension, one of the two levels named there."
+    },
+    {
+      "id": "ES:reference-to-repealed:46986c333cf57058",
+      "answer": "confirmed",
+      "quote": "sin perjuicio de lo previsto en el número dos del artículo decimoquinto del presente Decreto",
+      "note": "Article 15 is this Decree's own, as the text says; number two of its last wording fixed the contribution for the whole period and allowed its revision."
+    },
+    {
+      "id": "ES:reference-to-repealed:5157af31b7973f24",
+      "answer": "confirmed",
+      "quote": "aunque hubiera transcurrido desde ese momento un período superior al que se señala en el artículo 25",
+      "note": "The bare number 25 is this Order's own: its last wording limited the choice of contribution base and set a period of twelve months, the limit and the period this paragraph speaks of."
+    },
+    {
+      "id": "ES:reference-to-repealed:54004898be888298",
+      "answer": "confirmed",
+      "quote": "las bases de cotización previstas en el número uno del artículo quince de este Decreto",
+      "note": "Article 15 is this Decree's own, as the text says; number one of its last wording had the Government set the contribution bases by decree."
+    },
+    {
+      "id": "ES:reference-to-repealed:786526ac5ce5ae8e",
+      "answer": "confirmed",
+      "quote": "De conformidad con lo dispuesto en el artículo catorce y en el número uno del artículo setenta y dos de este Decreto",
+      "note": "Article 14 belongs to \"este Decreto\", which closes the pair 14 and 72; its last wording had the Government set the single contribution rate, which this provision does for the first period."
+    },
+    {
+      "id": "ES:reference-to-repealed:81c89d06815e2731",
+      "answer": "confirmed",
+      "quote": "en el número dos del artículo doce de este Decreto serán de aplicación a las Cooperativas",
+      "note": "Article 12 is this Decree's own, as the text says; its number two made companies liable for their partners' contributions. This paragraph still stands in the wording from 1989."
+    },
+    {
+      "id": "ES:reference-to-repealed:9ca67324faf61775",
+      "answer": "confirmed",
+      "quote": "de conformidad con lo dispuesto en el número cuatro del artículo decimocuarto",
+      "note": "Article 14 is this Decree's own: its number four, in the official 1970 wording, kept the duty to contribute during temporary incapacity. A 1994 change made it number 3, before the repeal."
+    },
+    {
+      "id": "ES:reference-to-repealed:ac388edc40b4c39e",
+      "answer": "confirmed",
+      "quote": "el responsable subsidiario conforme a lo dispuesto en el número 2 del artículo 6.º",
+      "note": "Article 6 is this Order's own: no other law is named, and number 2 of its last wording said who answers in the second place for the duty to register, the liability meant here."
+    },
+    {
+      "id": "ES:reference-to-repealed:befb8e74bc4708aa",
+      "answer": "confirmed",
+      "quote": "el Convenio Especial que se regula en el artículo 71 de la presente Orden",
+      "note": "Article 71 is this Order's own, as the text says, unlike article 11, which is of the earlier Statutes; its last wording regulated the special agreement."
+    },
+    {
+      "id": "ES:reference-to-repealed:cd65cef843e1b816",
+      "answer": "confirmed",
+      "quote": "conservarán en su poder los partes a que se refieren los artículos 17 y 18",
+      "note": "The bare number 17 is this Order's own: no other law is named, and its last wording governed the medical reports of sick leave, confirmation and discharge that firms receive."
+    },
+    {
+      "id": "ES:reference-to-repealed:cf8707e1f86db2a7",
+      "answer": "confirmed",
+      "quote": "conservarán en su poder los partes a que se refieren los artículos 17 y 18",
+      "note": "The bare number 18 is this Order's own: no other law is named, and its last wording governed the maternity reports handed to the firm, which this article has some firms keep."
+    },
+    {
+      "id": "ES:reference-to-repealed:daceb35544cff64b",
+      "answer": "confirmed",
+      "quote": "cuando así resulte de las normas a que se refiere el número 5 del artículo 9",
+      "note": "The bare number 9 is this Order's own: number 5 of its last wording was on counting contributions to the special schemes, and number 1 on the years that fix the pension's percentage."
+    }
+  ]
+}
