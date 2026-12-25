@@ -1,0 +1,153 @@
+{
+  "schema": "finding-batch/1",
+  "claim": 32,
+  "jurisdiction": "ES",
+  "release": "ES-2026-12-24-14",
+  "account": {
+    "account_id": 117197308,
+    "login": "KarlaS99"
+  },
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "read_at": "2026-12-25T00:26:14Z",
+  "findings": [
+    {
+      "id": "ES:reference-to-repealed:125d12d1a704238c",
+      "answer": "confirmed",
+      "quote": "de conformidad con lo dispuesto en el apartado a) del artículo 20",
+      "note": "Article 20 is the Regulation's own: letter a) of its last wording has the employer cover work accidents, as cited here. It lies in the repealed block 20 to 21."
+    },
+    {
+      "id": "ES:reference-to-repealed:209eacf5bfef46cf",
+      "answer": "confirmed",
+      "quote": "de acuerdo con las normas dispuestas en el artículo octavo de este Reglamento",
+      "note": "'de este Reglamento' makes article 8 the Regulation's own; point 5 of its last wording is on splitting sealed packages, as cited here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:27992f020abe884b",
+      "answer": "confirmed",
+      "quote": "de entre los mencionados en los artículos doce y trece de esta Ley",
+      "note": "'de esta Ley' makes article 13 the Motorways Law's own, and its last wording lists the financial benefits named here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:2b310c276e389403",
+      "answer": "confirmed",
+      "quote": "En su defecto, se estará a lo dispuesto en el número cinco del artículo quince",
+      "note": "Article 15 is the Regulation's own: number 5 of its last wording is on workers wrongly entered in the census, the case meant here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:3a382b4d975e2719",
+      "answer": "confirmed",
+      "quote": "en el caso de que incumplan las obligaciones que les imponen los artículos 13 y 17",
+      "note": "Article 13 is the Regulation's own: its last wording obliges employers to register their workers. Article 13 of the 1971 Law it implements sets no such duty. Marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:4238745f5f425a2d",
+      "answer": "confirmed",
+      "quote": "el seguro obligatorio establecido en el artículo 52 de este Reglamento",
+      "note": "'de este Reglamento' makes article 52 the Hunting Regulation's own, and its last wording sets the compulsory insurance named here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:518d033748524437",
+      "answer": "confirmed",
+      "quote": "contrato de seguro obligatorio que se prevé en el artículo 52 del presente Reglamento",
+      "note": "'del presente Reglamento' makes article 52 the Hunting Regulation's own, and its last wording requires the insurance contract named here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:52b5ad3927ff0ef9",
+      "answer": "confirmed",
+      "quote": "afectados por la reducción de la legítima, a que se refieren los artículos 35 y 42",
+      "note": "Article 42 is this Law's own: its last wording reduces the forced heirs' shares in a family holding, as cited here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:559af3af87c6ef3e",
+      "answer": "confirmed",
+      "quote": "Llevar el Registro de Productores a que se refiere el artículo octavo del presente Reglamento",
+      "note": "'del presente Reglamento' makes article 8 the Regulation's own, and point 1 of its last wording sets up the register of producers. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:658f0b190b3a0301",
+      "answer": "confirmed",
+      "quote": "provistos de la chapa de identificación que se menciona en el artículo 4, 3 de este Reglamento",
+      "note": "'de este Reglamento' makes article 4 the Hunting Regulation's own, and point 3 of its last wording is on the dog's identification tag. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:65fc728ab123fb24",
+      "answer": "confirmed",
+      "quote": "Condiciones para ser productor, de acuerdo con el artículo octavo",
+      "note": "The Regulation's own article 8, on the conditions for producers. Law 11/1971 has a like article 8, but the Regulation names that Law whenever it cites it. Marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:6e1b6f5101c8f63d",
+      "answer": "confirmed",
+      "quote": "la información a que se refiere el número uno del artículo dieciséis",
+      "note": "Article 16 is the Regulation's own: in the 1973 gazette text its number 1 has employers inform the Mutualidad. It lies in the repealed block 11 to 19."
+    },
+    {
+      "id": "ES:reference-to-repealed:7c2f9f536accf792",
+      "answer": "confirmed",
+      "quote": "sin perjuicio de lo establecido en los artículos veintidós, veintitrés y veinticuatro de esta Ley",
+      "note": "'de esta Ley' makes article 24 this Law's own, and its last wording creates the island levy on luxury goods, a charge on imports. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:7dd236fbf5b0f0f4",
+      "answer": "confirmed",
+      "quote": "aprobado por Real Decreto Legislativo 339/1990, de 2 de marzo",
+      "note": "The text names the decree by number and date when it cites article 53.1 of the Traffic Law. The publisher records its repeal by Real Decreto Legislativo 6/2015."
+    },
+    {
+      "id": "ES:reference-to-repealed:803fda5699dde127",
+      "answer": "confirmed",
+      "quote": "en el caso de que incumplan las obligaciones que les imponen los artículos 13 y 17",
+      "note": "Article 17 is the Regulation's own, on leaving the census, next to its article 13 on entry. Article 17 of the 1971 Law it implements is not on the census. Marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:8a0a4fefae39ec9c",
+      "answer": "confirmed",
+      "quote": "en el caso de que incumplan las obligaciones que les imponen los artículos 13 y 17",
+      "note": "Both are the Regulation's own: in the 1973 gazette text, 13 is on who must register workers and 17 on leaving the census. They lie in the repealed block 11 to 19."
+    },
+    {
+      "id": "ES:reference-to-repealed:8d4cd4125f3153f0",
+      "answer": "confirmed",
+      "quote": "de conformidad con lo dispuesto en el apartado a) del artículo 20",
+      "note": "Article 20 is the Regulation's own: letter a) of its last wording obliges the employer to cover work accidents, as cited here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:a997f71c600b1400",
+      "answer": "confirmed",
+      "quote": "Texto Articulado aprobado por Real Decreto Legislativo 339/1990, de 2 de marzo",
+      "note": "The text names the decree by number and date as the source of the traffic penalties. The publisher records its repeal by Real Decreto Legislativo 6/2015."
+    },
+    {
+      "id": "ES:reference-to-repealed:c27525cdbd310216",
+      "answer": "confirmed",
+      "quote": "lo dispuesto en el artículo 29 de la Ley 25/1988, de 29 de julio, de Carreteras",
+      "note": "The text names article 29 of Law 25/1988, in its 2001 wording, which has the Delegate set a motorway's conditions of use. Law 37/2015 repealed that Law."
+    },
+    {
+      "id": "ES:reference-to-repealed:c3d4f9ba57c6794c",
+      "answer": "confirmed",
+      "quote": "en las condiciones que se establecen en el artículo 278",
+      "note": "Article 278 is this Law's own: its last wording is on farms aspiring to the title 'Ejemplar' and refers back to article 252. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:c9f6605a9a4ec748",
+      "answer": "confirmed",
+      "quote": "salvo lo establecido en el artículo ochenta y nueve para el caso de que el titular del terreno sea un extranjero",
+      "note": "Article 89 is the Mines Law's own: its last wording is on foreigners holding mining rights, as cited here. The publisher marks it as without content."
+    },
+    {
+      "id": "ES:reference-to-repealed:cad907e539d1bdf0",
+      "answer": "confirmed",
+      "quote": "En su defecto, se estará a lo dispuesto en el número cinco del artículo quince",
+      "note": "Article 15 is the Regulation's own: in the 1973 gazette text its number 5 is on workers wrongly entered in the census. It lies in the repealed block 11 to 19."
+    },
+    {
+      "id": "ES:reference-to-repealed:ed2dfeb8a5146336",
+      "answer": "confirmed",
+      "quote": "la información a que se refiere el número uno del artículo dieciséis",
+      "note": "Article 16 is the Regulation's own: number 1 of its last wording has employers tell the Mutualidad of unregistered workers. It is marked repealed."
+    }
+  ]
+}
