@@ -1,0 +1,165 @@
+{
+  "schema": "finding-batch/1",
+  "claim": 27,
+  "jurisdiction": "ES",
+  "release": "ES-2026-12-24-14",
+  "account": {
+    "account_id": 117197308,
+    "login": "KarlaS99"
+  },
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "read_at": "2026-12-25T00:20:53Z",
+  "findings": [
+    {
+      "id": "ES:reference-to-repealed:00cea5c07a9d9855",
+      "answer": "confirmed",
+      "quote": "los requisitos exigidos en el artículo dieciséis y en el párrafo primero del artículo cincuenta de esta Ley",
+      "note": "'de esta Ley' makes article 16 the Press Law's own; its last wording set who may form a press company, the requirements meant here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:04ac1dde0f33e30e",
+      "answer": "confirmed",
+      "quote": "conforme a lo dispuesto en el segundo párrafo del artículo 21",
+      "note": "Article 21 is this Law's own: in the 1962 gazette text its second paragraph gives the finder's share of the auction. It lies in the repealed block 19 to 22."
+    },
+    {
+      "id": "ES:reference-to-repealed:13318c9b540c4d5e",
+      "answer": "confirmed",
+      "quote": "que le será prestado conforme a lo dispuesto en el artículo 66",
+      "note": "Article 66 is the Regulation's own: in the 1962 gazette text it has the civil governors help recover forests, the aid meant here. It lies in the repealed block 65 to 68."
+    },
+    {
+      "id": "ES:reference-to-repealed:16d4474e97de13c2",
+      "answer": "confirmed",
+      "quote": "por el procedimiento establecido en los artículos 50 y siguientes",
+      "note": "The Regulation's own articles: in the 1962 gazette text, 50 to 63 are its section on ownership suits and prior claims, the procedure meant here. That block is repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:20841cdfe79a0c1c",
+      "answer": "confirmed",
+      "quote": "el complemento familiar que se establece en el artículo 100 de esta Ley",
+      "note": "'de esta Ley' makes article 100 the Civil Servants Law's own, and its last wording is on the family supplement named here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:2df1ce830400bb78",
+      "answer": "confirmed",
+      "quote": "la pensión de vejez a que se refiere el número uno del artículo veintisiete",
+      "note": "Article 27 is the Regulation's own: number one of its last wording sets the amount of the old-age pension, as cited here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:314232a2872576d9",
+      "answer": "confirmed",
+      "quote": "El 20 por 100 de exceso sobre las mismas, establecido en el número 4 del artículo 25 de esta Ley",
+      "note": "'de esta Ley' makes article 25 the Law's own, and number 4 of its last wording holds the 20 per cent excess of diplomas. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:3254ee0feb772ea4",
+      "answer": "confirmed",
+      "quote": "el complemento familiar que se establece en el artículo 100 de esta Ley",
+      "note": "'de esta Ley' makes article 100 the Civil Servants Law's own. It is the last article of the block 96 to 100, which the publisher marks as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:3a638f6707698682",
+      "answer": "confirmed",
+      "quote": "los requisitos exigidos en el artículo dieciséis y en el párrafo primero del artículo cincuenta de esta Ley",
+      "note": "'de esta Ley' makes article 16 the Press Law's own. It is the first article of the block 16 to 25, which the publisher marks as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:411413f404613515",
+      "answer": "confirmed",
+      "quote": "que tengan como objeto social el determinado en el artículo diecinueve",
+      "note": "Article 19 is the Press Law's own: its last wording fixes the corporate object of a press company, which is what is cited. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:4fcece0229043738",
+      "answer": "confirmed",
+      "quote": "podrán constituir la Junta de Fundadores, acomodándose a lo dispuesto en el artículo veinte",
+      "note": "Article 20 is the Press Law's own: its last wording governs the Board of Founders named here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:4fec4b9b2eab65f6",
+      "answer": "confirmed",
+      "quote": "por el procedimiento establecido en los artículos 55 y siguientes de este Reglamento",
+      "note": "'de este Reglamento' makes article 55 and those after it the Regulation's own. They lie in the block 50 to 63, which the publisher marks as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:50a284ae6fa44cad",
+      "answer": "confirmed",
+      "quote": "en virtud de lo dispuesto en el artículo 21 y los 26 a 29 del mismo",
+      "note": "'del mismo' points to 'este Reglamento' in the point before, so article 21 is the Regulation's own. It lies in the repealed block 21 to 22."
+    },
+    {
+      "id": "ES:reference-to-repealed:53d40b7df6d5300d",
+      "answer": "confirmed",
+      "quote": "podrán interponerse los mismos recursos que establece el artículo treinta",
+      "note": "Article 30 is the Press Law's own: its last wording gives the appeals against a refused or cancelled registration. It lies in the repealed block 26 to 32."
+    },
+    {
+      "id": "ES:reference-to-repealed:6cca9592dcbce69a",
+      "answer": "confirmed",
+      "quote": "contenidas en los artículos sexto y sesenta y dos de esta Ley",
+      "note": "'de esta Ley' makes article 62 the Press Law's own. It is the last article of the block 58 to 62, which the publisher marks as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:7b530993381f51da",
+      "answer": "confirmed",
+      "quote": "en la situación de supernumerarios en los términos del artículo 46 de la presente Ley",
+      "note": "'de la presente Ley' makes article 46 this Law's own, not the 1958 Law's; its last wording is on supernumerary status. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:80c947f885ed44cc",
+      "answer": "confirmed",
+      "quote": "el procedimiento establecido en los artículos 43 y 55 al 60 de esta disposición",
+      "note": "'de esta disposición' makes articles 55 to 60 the Regulation's own. They lie in the block 50 to 63, which the publisher marks as repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:839cb360a9b9decf",
+      "answer": "confirmed",
+      "quote": "podrán interponerse los mismos recursos que establece el artículo treinta",
+      "note": "Article 30 is the Press Law's own: its last wording gives the appeals against a refused or cancelled registration, as cited here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:8721b97551f11d20",
+      "answer": "confirmed",
+      "quote": "el ejercicio del derecho de repetición a que se refiere el artículo segundo de esta Ley",
+      "note": "'de esta Ley' makes article 2 this Law's own; the 1962 gazette text has the right of recovery there. It lies in the repealed block 1 to 14."
+    },
+    {
+      "id": "ES:reference-to-repealed:8e8e0d5d95ad88ae",
+      "answer": "confirmed",
+      "quote": "el determinado en el artículo diecinueve, podrán constituir la Junta de Fundadores, acomodándose a lo dispuesto en el artículo veinte",
+      "note": "Articles 19 and 20 are the Press Law's own, on the corporate object and the Board of Founders. Both lie in the repealed block 16 to 25."
+    },
+    {
+      "id": "ES:reference-to-repealed:a09e584e000c75a4",
+      "answer": "confirmed",
+      "quote": "las condiciones establecidas en el apartado c) del punto primero del artículo treinta y uno de esta Ley",
+      "note": "'de esta Ley' makes article 31 the Law's own, and its last wording has a point 1, letter c, on access without a degree. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:bddda30b85ee5ba8",
+      "answer": "confirmed",
+      "quote": "las cuantías a que se refieren los artículos 21, 48 y 50",
+      "note": "Article 21 is this Law's own: the 1962 gazette text sets an amount in pesetas there, as in 48 and 50. It lies in the repealed block 19 to 22."
+    },
+    {
+      "id": "ES:reference-to-repealed:c34c9b3e418a1c4e",
+      "answer": "confirmed",
+      "quote": "las obligaciones de inserción o difusión contenidas en los artículos sexto y sesenta y dos de esta Ley",
+      "note": "'de esta Ley' makes article 62 the Press Law's own, and its last wording holds the duty to insert official notes. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:d925e030974badf0",
+      "answer": "confirmed",
+      "quote": "se procederá a contratarlos, de acuerdo con lo que se dispone en el artículo 6 de esta Ley",
+      "note": "'de esta Ley' makes article 6 the Law's own, and its last wording is on hiring staff by contract, as cited here. It is marked repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:e55e4d59e1a13281",
+      "answer": "confirmed",
+      "quote": "como trámite previo a la judicial, por el procedimiento establecido en los artículos 50 y siguientes",
+      "note": "The Regulation's own articles: in the 1962 gazette text, 50 to 63 cover ownership suits and the claim prior to court named here. That block is repealed."
+    }
+  ]
+}
