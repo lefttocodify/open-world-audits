@@ -70,10 +70,12 @@ Claims are open. If [CONTRIBUTING.md](../../CONTRIBUTING.md#findings) says other
    git push -u fork claim-123
    ```
 
+   An account that can push to this repository needs no fork: run `git push -u origin claim-123`, and in step 9 give `--head claim-123`.
+
 9. **Open the pull request as a draft.** First write `.lake/reviews/123-pull.md` with [the body for a batch](../../docs/checking-findings.md#the-body-of-the-pull-request), which names the claim as `Claim #123` with no closing word, and gives no count of the answers:
 
    ```sh
    gh pr create --repo lefttocodify/open-world-audits --draft --head "$(gh api user --jq .login):claim-123" --title "feat(reviews): answer claim 123" --body-file .lake/reviews/123-pull.md
    ```
 
-10. **Stop there.** Tell the person what you could not settle. They read the pull request and mark it ready.
+10. **Stop there.** Tell the person what you could not settle. They read the pull request and mark it ready. Whoever arranges the second reading passes none of this on to its reader.

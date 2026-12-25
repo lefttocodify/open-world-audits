@@ -83,6 +83,9 @@ class Repository(unittest.TestCase):
             (batch, "breaks", lambda _: ""),
             (findings, "of_release", lambda _: self.release),
             (findings, "wording", lambda _: WORDING),
+            (findings, "marked", lambda _: f"{WORDING}\n{findings.LEFT_OUT}"),
+            (findings, "days", lambda _: ("1999-01-01", "2004-01-01", "2010-01-01")),
+            (findings, "gazette", lambda text: f"https://gazette.example/{text['norm']}"),
             (findings, "law", lambda text: LAWS[text["role"]]),
             (findings, "before_repeal", lambda text: EARLIER[text["role"]]),
             (github, "issue", lambda _: self.issue),
@@ -317,14 +320,19 @@ class Output(Repository):
             "marks this law as repealed from 2020-01-02.",
             "- BOE-A-2: SE DEROGA\n- Una nota.\n",
             "in force from 2004-01-01 to the day before 2020-01-02:\n\n> El último texto.",
+            "Its other wordings are in force from: 1999-01-01, 2010-01-01.\n",
         ):
             self.assertEqual(texts_file.count(expected), len(IDS), expected)
+        # The sign for a table is not quoted, since it is not the law's words.
+        self.assertIn(f"\n\n{findings.LEFT_OUT}\n", texts_file)
+        self.assertNotIn(f"> {findings.LEFT_OUT}", texts_file)
 
-    def test_a_repeal_with_no_earlier_wording_says_so(self) -> None:
+    def test_a_repeal_with_no_earlier_wording_links_the_original_text(self) -> None:
         text = {"role": "cited", "norm": "BOE-A-2", "official_url": "x", "version": "2020-01-02"}
         with mock.patch.object(findings, "before_repeal", lambda _: es_boe.Earlier("", "", None)):
             said = batch.described(1, finding(id=IDS[0], statement="It cites.", texts=[text]))
         self.assertIn("holds no wording from before the repeal", said)
+        self.assertIn("original text: https://gazette.example/BOE-A-2\n", said)
 
 
 if __name__ == "__main__":

@@ -42,6 +42,8 @@ class Drawing(unittest.TestCase):
     def test_names_that_may_be_one_model_are_told(self) -> None:
         self.assertTrue(second.may_be_same("Opus 5.6", "Claude opus 5.6"))
         self.assertTrue(second.may_be_same("GPT-6", "GPT-6"))
+        self.assertTrue(second.may_be_same("claude-opus-5-6", "Claude Opus 5.6"))
+        self.assertFalse(second.may_be_same("claude-opus-5-6", "claude-fable-5-2"))
         self.assertFalse(second.may_be_same("Claude Opus 5.6", "Claude Fable 5.2"))
 
 
@@ -65,7 +67,8 @@ class Reading(unittest.TestCase):
             (batch, "merged", lambda _: self.merged),
             (findings, "CACHE", self.root),
             (findings, "of_release", lambda _: release),
-            (findings, "wording", lambda _: "(Anulado)"),
+            (findings, "marked", lambda _: "(Anulado)"),
+            (findings, "days", lambda _: ("1999-01-01", "2004-01-01")),
             (findings, "law", lambda _: es_boe.Law("Ley citada.", None)),
             (
                 findings,
@@ -105,7 +108,12 @@ class Reading(unittest.TestCase):
     def test_the_reader_gets_the_last_wording_before_the_repeal_and_the_title(self) -> None:
         self.run_it("draw")
         written = self.texts.read_text("utf-8")
-        for expected in ("Title: Ley citada.", "last wording before the repeal", "> Un."):
+        for expected in (
+            "Title: Ley citada.",
+            "last wording before the repeal",
+            "> Un.",
+            "from: 1999-01-01.",
+        ):
             self.assertEqual(written.count(expected), second.FIRST_DRAWS)
 
     def test_an_accounts_first_batch_is_read_more(self) -> None:

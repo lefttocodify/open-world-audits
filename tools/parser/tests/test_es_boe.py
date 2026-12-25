@@ -1389,6 +1389,28 @@ class RawCopies(unittest.TestCase):
             es_boe.wording_text(raw, f"{OWN.lower()}/articulo-1", "2020-01-01"), "Ahora."
         )
 
+    def test_says_where_a_table_or_an_image_is_left_out(self) -> None:
+        text = version("Artículo 1.", "La escala será:", "Sigue.", note="Se modifica.")
+        table = "<table><tr><td><p>10</p></td></tr></table>"
+        old = text.replace('<p class="parrafo">Sigue', f'{table}<p class="parrafo">Sigue')
+        image = version("Artículo 1.", 'Mapa:<img src="x.png" />', start="20200101")
+        gone = version("Artículo 1.", "(Derogado)", start="20210101")
+        raw = raw_copy(block("a1", "Artículo 1", old, image, gone))
+        article, sign = f"{OWN.lower()}/articulo-1", es_boe.LEFT_OUT
+        self.assertEqual(
+            es_boe.marked_text(raw, article, "2015-03-26"), f"La escala será:\n{sign}\nSigue."
+        )
+        # The wording that quotes are looked for in has no sign.
+        self.assertEqual(es_boe.wording_text(raw, article, "2015-03-26"), "La escala será:\nSigue.")
+        earlier = es_boe.Earlier("2020-01-01", "2021-01-01", f"Mapa:\n{sign}")
+        self.assertEqual(es_boe.before_repeal(raw, article, "2021-01-01"), earlier)
+        self.assertEqual(es_boe.text_days(raw, article), ("2015-03-26", "2020-01-01"))
+
+    def test_links_the_original_text_of_the_state_gazette_alone(self) -> None:
+        page = "https://www.boe.es/diario_boe/txt.php?id=BOE-A-1962-24365"
+        self.assertEqual(es_boe.gazette_page("BOE-A-1962-24365"), page)
+        self.assertIsNone(es_boe.gazette_page("BOJA-b-2020-90100"))
+
     def test_gives_the_last_wording_before_a_repeal(self) -> None:
         days = ("20100101", "20150101", "20180101", "20200101")
         bodies = ("Antes.", "Ahora.", "(Anulado)", "(Derogado)")

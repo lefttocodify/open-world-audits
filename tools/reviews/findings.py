@@ -26,17 +26,31 @@ import evidence  # noqa: E402
 
 CACHE = ROOT / ".lake" / "reviews"
 FAULTS = "faults.jsonl"
+# The line of a marked wording that stands for a table or an image.
+LEFT_OUT = es_boe.LEFT_OUT
 
 
 class Reader(NamedTuple):
     """How to read a raw copy of a country whose findings are offered."""
 
     wording: Callable[[bytes, str, str], str | None]
+    marked: Callable[[bytes, str, str], str | None]
+    days: Callable[[bytes, str], tuple[str, ...]]
+    gazette: Callable[[str], str | None]
     before_repeal: Callable[[bytes, str, str], es_boe.Earlier | None]
     law: Callable[[bytes], es_boe.Law]
 
 
-READERS = {"ES": Reader(es_boe.wording_text, es_boe.before_repeal, es_boe.law_of)}
+READERS = {
+    "ES": Reader(
+        wording=es_boe.wording_text,
+        marked=es_boe.marked_text,
+        days=es_boe.text_days,
+        gazette=es_boe.gazette_page,
+        before_repeal=es_boe.before_repeal,
+        law=es_boe.law_of,
+    )
+}
 
 
 def of_release(tag: str) -> dict[str, Json]:
@@ -86,6 +100,26 @@ def wording(text: Json) -> str | None:
         return None
     read = READERS[text["jurisdiction"]].wording
     return read(raw_copy(text["raw_sha256"]), text["provision"], text["version"])
+
+
+def marked(text: Json) -> str | None:
+    """Return the wording that a text names, with a sign for each table or image left out."""
+    if text["provision"] is None or text["version"] is None:
+        return None
+    read = READERS[text["jurisdiction"]].marked
+    return read(raw_copy(text["raw_sha256"]), text["provision"], text["version"])
+
+
+def days(text: Json) -> tuple[str, ...]:
+    """Return the days of every wording of the provision a text names, but notices of a repeal."""
+    if text["provision"] is None:
+        return ()
+    return READERS[text["jurisdiction"]].days(raw_copy(text["raw_sha256"]), text["provision"])
+
+
+def gazette(text: Json) -> str | None:
+    """Return the page of the original text of the norm a text names, where its gazette has one."""
+    return READERS[text["jurisdiction"]].gazette(text["norm"])
 
 
 def before_repeal(text: Json) -> es_boe.Earlier | None:

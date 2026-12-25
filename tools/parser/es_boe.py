@@ -207,6 +207,10 @@ NAME = "es-boe-consolidada"
 VERSION = "0.1.0"
 # The page of a norm for readers, before the norm's id.
 PAGE = "https://www.boe.es/buscar/act.php?id="
+# The page of a norm as the state gazette first published it.
+GAZETTE = "https://www.boe.es/diario_boe/txt.php?id="
+# Stands in a wording's lines where the publisher shows something that is no paragraph.
+LEFT_OUT = "[A table or an image is left out here. The official link shows it.]"
 
 RELATIONS: dict[str, RelationKind] = {
     "330": "cites",
@@ -934,18 +938,26 @@ def notice_of(body: Sequence[str]) -> Notice | None:
 def paragraphs_of(version: ET.Element) -> tuple[str | None, list[str]]:
     """Return a version's heading, if it has one, and the text of its other paragraphs.
 
-    The publisher's notes, in blockquote, are not the norm's text, and are left out.
+    LEFT_OUT stands where the version has a table or an image. The publisher's notes, in
+    blockquote, are not the norm's text, and are left out with no sign.
     """
     heading: str | None = None
-    body: list[str] = []
-    for paragraph in version.iterfind("p"):
-        text = "".join(paragraph.itertext())
-        if heading is None and paragraph.get("class") == "articulo":
+    lines: list[str] = []
+    for element in version:
+        if element.tag == "blockquote":
+            continue
+        if element.tag != "p":
+            lines.append(LEFT_OUT)
+            continue
+        text = "".join(element.itertext())
+        if heading is None and element.get("class") == "articulo":
             heading = text
-            body = []
+            lines = []
         else:
-            body.append(text)
-    return heading, body
+            lines.append(text)
+        if element.find(".//img") is not None:
+            lines.append(LEFT_OUT)
+    return heading, lines
 
 
 @dataclass
@@ -957,7 +969,7 @@ class Wording:
     start is empty for a version that is not in force and has no day yet. interim says that the
     publisher's note gives the version a set time, after which the one it stands in for holds.
     ends says that the version is a text, and that its last words or the publisher's note on it say
-    that the provision is gone.
+    that the provision is gone. lines are the paragraphs of body with LEFT_OUT where it belongs.
     """
 
     start: str
@@ -970,6 +982,7 @@ class Wording:
     carried: tuple[str, ...]
     notice: Notice | None
     body: list[str]
+    lines: list[str]
 
 
 @dataclass
@@ -1015,7 +1028,8 @@ def compared_numbers(heading: str, title: str, *, ends: bool) -> tuple[str, ...]
 
 def wording_of(version: ET.Element, own: str, title: str) -> Wording:
     """Read one version of a provision, whose block has the folded title given."""
-    heading, body = paragraphs_of(version)
+    heading, lines = paragraphs_of(version)
+    body = [line for line in lines if line != LEFT_OUT]
     folded = fold(heading or "")
     notice = notice_of(body)
     start = day_of(version.get("fecha_vigencia")) or day_of(version.get("fecha_publicacion"))
@@ -1033,6 +1047,7 @@ def wording_of(version: ET.Element, own: str, title: str) -> Wording:
         carried=heading_numbers(folded) or heading_numbers(title),
         notice=notice,
         body=body,
+        lines=lines,
     )
 
 
@@ -1570,6 +1585,22 @@ def wording_text(raw: bytes, provision: str, version: str) -> str | None:
     return "\n".join("\n".join(w.body) for w in wordings if w.start == version) or None
 
 
+def marked_text(raw: bytes, provision: str, version: str) -> str | None:
+    """Return the text wording_text gives, with the line LEFT_OUT for each table or image."""
+    wordings = wordings_of(document(raw), provision)
+    return "\n".join("\n".join(w.lines) for w in wordings if w.start == version) or None
+
+
+def text_days(raw: bytes, provision: str) -> tuple[str, ...]:
+    """Return the days from which the wordings of a provision hold that are not only a notice."""
+    return tuple(w.start for w in wordings_of(document(raw), provision) if not w.notice)
+
+
+def gazette_page(norm: str) -> str | None:
+    """Return the page of a norm's original text, or None if the state gazette has none."""
+    return GAZETTE + norm if norm.startswith("BOE-A-") else None
+
+
 def wordings_of(data: ET.Element, provision: str) -> list[Wording]:
     """Return the wordings of the provision that has the id given, in the order they held."""
     own = (data.findtext("metadatos/identificador") or "").strip()
@@ -1582,7 +1613,8 @@ def wordings_of(data: ET.Element, provision: str) -> list[Wording]:
 class Earlier(NamedTuple):
     """The last wording of a provision before its repeal: its days, from start until end, and text.
 
-    text is None where the raw copy holds no earlier wording; the days are then empty.
+    text has LEFT_OUT for each table or image, as marked_text gives it. It is None where the raw
+    copy holds no earlier wording; the days are then empty.
     """
 
     start: str
@@ -1603,7 +1635,7 @@ def before_repeal(raw: bytes, provision: str, version: str) -> Earlier | None:
         at -= 1
     if wordings[at].notice or wordings[at].ends:
         return Earlier("", "", None)
-    return Earlier(wordings[at].start, wordings[at + 1].start, "\n".join(wordings[at].body))
+    return Earlier(wordings[at].start, wordings[at + 1].start, "\n".join(wordings[at].lines))
 
 
 class Law(NamedTuple):
