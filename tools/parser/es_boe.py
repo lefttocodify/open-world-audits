@@ -148,6 +148,19 @@ norm's, and so is one that no sentence changes, or that an exception takes out. 
 is named by its number, as in "Reforma del Código de Comercio", or more than one is, the provision
 is still read as the citing norm's.
 
+A regulation that applies a law goes on citing that law's articles by number alone. In a real
+decreto, a decreto or an orden that does not itself approve a law or a code, one article cited with
+no norm is read as text outside the collection, as the text does not say whose it is, where one of
+two signs shows that it may be another norm's:
+
+- the words name a part of it that no wording of the regulation's own article has, as "la regla 12
+  del artículo 131" does where its article 131 has no rules. A paragraph cited by its ordinal, as
+  "párrafo segundo", is no sign, and there is none where the publisher keeps no text of the article.
+- the same wording cites the article of that number of a norm it names, as in "el artículo 38 de la
+  Ley 11/2015". "Del Reglamento" names no other norm in a regulation whose title has that word.
+
+No number is given to the other norm. A list or a range of articles is still the citing norm's.
+
 A name is a kind of norm (Ley, Ley Orgánica, Ley Foral, Real Decreto, Real Decreto-ley, Real
 Decreto Legislativo, Decreto, Decreto-ley, Decreto Legislativo, Decreto Foral, Orden) and a
 number, such as 39/2015 or TMA/245/2020, or "la Constitución"; it names the norm of the
@@ -542,6 +555,37 @@ PIECES = re.compile(
     r"|[ ,.)(])*"
 )
 BOUNDARY = re.compile(r"[;:] ")
+# The title of a regulation, after its kind, that approves or publishes a law or a code.
+APPROVES_LAW = re.compile(
+    r"\b(?:apr[ou]eba|aprobando|publica)n? (?:el |la )?"
+    r"(?:(?:texto|nueva redaccion)\b[^,;]{0,60}? )?(?:ley|codigo)\b"
+)
+REGULATIONS = ("real decreto", "decreto", "orden")
+# A part of an article, and the number or letter it carries.
+PART_WORD = r"(?:sub)?apartado|regla|norma|numero|punto|epigrafe|letra"
+PART_NUMBER = rf"(?:\d+|{ordinal('[oa]', ALL_TENS)}|{CARDINAL}|[a-z]\b)"
+# The part named just before an article, as in "la regla quinta del" or "la primera regla del".
+PART_BEFORE = re.compile(
+    rf"\b(?:(?:{PART_WORD}) (?P<number>{PART_NUMBER})[.)]?|parrafo (?P<letter>[a-z])\)"
+    rf"|(?P<first>{ordinal('[oa]', ALL_TENS)}) (?:{PART_WORD})),? del $"
+)
+# The parts named after its number: "apartado 6", "letras b), e) y f)", and in its detail ".6" and
+# "d)".
+PART_AFTER = re.compile(rf"\b(?:(?:{PART_WORD})s? (?P<number>{PART_NUMBER})|(?P<letter>[a-z])\))")
+PART_DETAIL = re.compile(r"^\.(?P<number>\d+)\b|\b(?P<letter>[a-z])\)")
+# The mark that opens a part in an article's text: the number or letter at the start of a paragraph,
+# as in "Primera", "a)" or "11.3", or one that a point or the like follows in it, as in "12.".
+PART_MARK = re.compile(
+    rf"^(?:\d+\.)*(?P<first>{PART_NUMBER})|[ (](?P<number>{PART_NUMBER})(?=[.)\]:,-])"
+)
+# Words that name a norm after an article, with or without its number. A regulation may call itself
+# by the second kind.
+OTHER_NORM = re.compile(
+    r",? (?:de|del) (?:la |el |los |las )?(?:(?:citad|mencionad|referid|propi)[oa]s? |dich[oa]s? )?"
+    rf"(?:{NAME_PATTERN}|(?P<law>ley|constitucion|directiva|convenio)\b"
+    r"|(?P<text>reglamento|estatuto|codigo|texto refundido|ordenanzas?)\b"
+    r"(?P<union> \((?:ue|ce))?)"
+)
 TITLE = re.compile(rf"^{NAME_PATTERN}")
 
 # A title or heading numbers no paragraph, so its "160.1" is the article 160-1.
@@ -826,6 +870,41 @@ def names_before(before: str, after: str, title: str, number: str) -> bool:
         and follows(rest, TELLING.findall(title[match.end() :]))
         for match in MENTION.finditer(title)
     )
+
+
+def is_regulation(title: str) -> bool:
+    """Say whether a folded title is that of a regulation that does not itself approve a law."""
+    kind = next((k for k in KINDS if re.match(rf"{k}\b", title)), "")
+    return kind in REGULATIONS and APPROVES_LAW.search(title) is None
+
+
+def part_value(number: str) -> str:
+    """Return the number of a part in digits, or its letter."""
+    value = words_value(number)
+    return number if value is None else str(value)
+
+
+def parts_named(text: str, match: re.Match[str]) -> set[str]:
+    """Return the parts that the words around a reference to one article name of it."""
+    found: list[str | None] = []
+    if before := PART_BEFORE.search(text, max(match.start() - 60, 0), match.start()):
+        found.append(before.group("number") or before.group("letter") or before.group("first"))
+    if first := ARTICLE_NUMBER.match(match.group("numbers")):
+        for part in PART_DETAIL.finditer(first.group("detail")):
+            found.append(part.group("number") or part.group("letter"))
+    if after := QUALIFIER.match(text, match.end()):
+        for part in PART_AFTER.finditer(after.group(0)):
+            found.append(part.group("number") or part.group("letter"))
+    return {part_value(number) for number in found if number}
+
+
+def parts_held(body: Iterable[str]) -> set[str]:
+    """Return the numbers and letters that the parts of an article's text carry."""
+    return {
+        part_value(mark.group("number") or mark.group("first"))
+        for paragraph in body
+        for mark in PART_MARK.finditer(fold(paragraph))
+    }
 
 
 def names_pieces(words: str) -> bool:
@@ -1192,6 +1271,20 @@ def renumber(blocks: Sequence[Block]) -> dict[str, set[str]]:
     return carried
 
 
+def held_parts(blocks: Sequence[Block]) -> dict[str, set[str]]:
+    """Return the parts that the wordings of each provision have, by its number once renumbered.
+
+    A number that only wordings with no text carry, as notices of a repeal, is left out.
+    """
+    held: dict[str, set[str]] = {}
+    for block in blocks:
+        for wording in block.wordings:
+            if wording.body and not wording.notice:
+                for number in wording.numbers:
+                    held.setdefault(number, set()).update(parts_held(wording.body))
+    return held
+
+
 def naming(blocks: Sequence[Block], place: Callable[[Block], str]) -> Callable[[Block, str], str]:
     """Return what writes a block's part before a number that a block outside it carries too.
 
@@ -1247,6 +1340,10 @@ class Citing:
     amended is the norm a version that amends another names, "" when that norm is outside the
     collection, and None for a version that amends no norm. repealing says that the provision is
     a repealing disposition, whose references name no norm only when the norm is another one.
+
+    title is the folded title of the citing norm where it is a regulation, and "" where it is not.
+    held gives the parts that the wordings of each of its articles have, by the article's number,
+    and elsewhere the articles that the version cites of another norm it names.
     """
 
     own: str
@@ -1257,6 +1354,9 @@ class Citing:
     repealing: bool = False
     changed: frozenset[str] = frozenset()
     altered: str | None = None
+    title: str = ""
+    held: dict[str, set[str]] = field(default_factory=dict)
+    elsewhere: frozenset[str] = frozenset()
 
     def carries(self, number: str) -> bool:
         """Say whether some provision of the citing norm carries a number."""
@@ -1443,6 +1543,40 @@ class Adapter:
         title = self.titles.get(citing.altered, "")
         return citing.altered if is_object(text, span, False, title) else None
 
+    def elsewhere(self, body: Sequence[str], citing: Citing) -> frozenset[str]:
+        """Return the articles that a version of a regulation cites of another norm it names."""
+        found: set[str] = set()
+        for piece in unquoted(body if citing.title else ()):
+            text = fold(piece)
+            for match in ARTICLES.finditer(text):
+                qualifier = QUALIFIER.match(text, match.end())
+                named = OTHER_NORM.match(text, qualifier.end() if qualifier else match.end())
+                if named is None:
+                    continue
+                word = named.group("text")
+                if word and word in citing.title and not named.group("union"):
+                    continue
+                if named.group("kind") and self.resolve(named, citing.dated) == citing.own:
+                    continue
+                plural = match.group("word") in ("articulos", "arts.")
+                found.update(number for number, _ in listed_articles(match["numbers"], plural))
+        return frozenset(found)
+
+    def doubtful(
+        self, text: str, match: re.Match[str], numbers: Sequence[Listed], citing: Citing
+    ) -> bool:
+        """Say whether a regulation's reference to one article may be to another norm's."""
+        if not citing.title or match.re is not ARTICLES or len(numbers) != 1:
+            return False
+        number, alternative = numbers[0]
+        if number in citing.elsewhere:
+            return True
+        target = citing.own_target(number, alternative).number
+        held = citing.held.get(target)
+        if held is None or target.rpartition(".")[2] != number:
+            return False
+        return not parts_named(text, match) <= held
+
     def piece_references(self, text: str, citing: Citing) -> list[tuple[int, Target]]:
         """Return the references one piece of folded text makes, each with where it starts."""
         found: list[tuple[int, Target]] = []
@@ -1472,7 +1606,7 @@ class Adapter:
                 sentence = bisect.bisect_right(ends, start)
                 if any(s == sentence and at < start for s, at in others):
                     norm = ""
-            if norm is None and citing.repealing:
+            if norm is None and (citing.repealing or self.doubtful(text, match, numbers, citing)):
                 norm = ""
             covered.append((start, end))
             if not self.is_reference(text, (start, end), norm, citing):
@@ -1494,7 +1628,10 @@ class Adapter:
     def reading(self, wording: Wording, citing: Citing) -> Citing:
         """Return what one version's references are read against."""
         return dataclasses.replace(
-            citing, amended=self.amended(wording, citing), altered=self.altered(wording, citing)
+            citing,
+            amended=self.amended(wording, citing),
+            altered=self.altered(wording, citing),
+            elsewhere=self.elsewhere(wording.body, citing),
         )
 
     def references(self, body: Sequence[str], citing: Citing) -> tuple[Target, ...]:
@@ -1516,6 +1653,9 @@ class Adapter:
         carried = renumber(blocks)
         dated = dated_names(data)
         changed = changed_norms(data, own)
+        title = fold(entry["title"])
+        title = title if is_regulation(title) else ""
+        held = held_parts(blocks) if title else {}
         articles: list[Article] = []
         ids, remarks = provision_ids(slug_, blocks)
         self.remarks.extend(f"{own}: {remark}" for remark in remarks)
@@ -1524,7 +1664,9 @@ class Adapter:
             if provision is None or not block.wordings:
                 continue
             repealing = any(n.startswith("disposicion-derogatoria") for n in block.label)
-            citing = Citing(own, block.text, carried, dated, None, repealing, changed)
+            citing = Citing(
+                own, block.text, carried, dated, None, repealing, changed, title=title, held=held
+            )
             versions = tuple(
                 Version(
                     start=w.start,
