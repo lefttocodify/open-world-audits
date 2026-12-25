@@ -7,7 +7,8 @@
 new writes reviews/<country>/<claim>.json with every finding the claim grants and no answers
 yet, and .lake/reviews/<claim>.md, which gives each finding's statement and the texts to read:
 the title of each law, the wordings the finding names, the last wording of a repealed provision
-before its repeal, and what the publisher records of the repeal of a cited law.
+before its repeal or a link to the original text, the days of the cited provision's other wordings,
+and what the publisher records of the repeal of a cited law.
 
 check <claim> reads the file as it stands, before it is committed, and applies every rule below
 but the first. check alone reads the batch that the commits from base to head add, and refuses it
@@ -287,9 +288,12 @@ def passed(text: str, path: str, base: str, author: Author) -> Json:
 
 
 def quoted(wording: str) -> list[str]:
-    """Return a wording as the quoted paragraphs of a texts file."""
+    """Return a wording as the quoted paragraphs of a texts file.
+
+    The sign for what is left out is not the law's words, and is not quoted.
+    """
     lines = filter(None, map(findings.matching_form, wording.split("\n")))
-    return [f"> {shown(line)}" for line in lines]
+    return [line if line == findings.LEFT_OUT else f"> {shown(line)}" for line in lines]
 
 
 def described(number: int, finding: Json) -> str:
@@ -305,18 +309,24 @@ def described(number: int, finding: Json) -> str:
                 records = [f"- {shown(record)}" for record in (*law.acts, *law.notes)]
                 parts.append("What it records of the repeal, and in its opening notes:")
                 parts.append("\n".join(records))
-        wording = findings.wording(text)
+        wording = findings.marked(text)
         if wording is not None:
             parts += [f"The wording from {text['version']}:", *quoted(wording)]
         earlier = findings.before_repeal(text)
         if earlier is not None and earlier.text is None:
-            parts.append("The publisher's copy holds no wording from before the repeal.")
+            said = "The publisher's copy holds no wording from before the repeal."
+            page = findings.gazette(text)
+            parts.append(f"{said} The law's original text: {page}" if page else said)
         elif earlier is not None:
             parts.append(
                 f"Its last wording before the repeal, in force from {earlier.start} to the day "
                 f"before {earlier.end}:"
             )
             parts += quoted(earlier.text or "")
+        given = {text["version"], earlier.start if earlier else None}
+        others = [day for day in findings.days(text) if day not in given]
+        if text["role"] == "cited" and others:
+            parts.append(f"Its other wordings are in force from: {', '.join(others)}.")
     return "\n\n".join(parts) + "\n"
 
 

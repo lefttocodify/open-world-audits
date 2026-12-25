@@ -213,7 +213,7 @@ A finding is the same finding in every run that produces its id, so a review is 
 
 ### Batches of readings
 
-An account claims about 20 findings at a time, reads the texts of each, and answers for all of them in one file, `reviews/<country>/<claim>.json`. Its contract is `finding-batch/1`, defined by `finding-batch.schema.json`. A run turns each answer but `unsure` into the finding's state and review. A batch is on `main` only once a maintainer has had some of its answers, and every withdrawal, read a second time, so a withdrawal on `main` is one that was upheld. A batch is never edited once it is merged: a maintainer who decides otherwise writes the finding's review in `reviews/<country>.jsonl`, and a batch that should not count is taken out whole.
+An account claims 20 to 25 findings at a time, reads the texts of each, and answers for all of them in one file, `reviews/<country>/<claim>.json`. Its contract is `finding-batch/1`, defined by `finding-batch.schema.json`. A run turns each answer but `unsure` into the finding's state and review. A batch is on `main` only once a maintainer has had some of its answers, and every withdrawal, read a second time, so a withdrawal on `main` is one that was upheld. A batch is never edited once it is merged: a maintainer who decides otherwise writes the finding's review in `reviews/<country>.jsonl`, and a batch that should not count is taken out whole.
 
 | Field | Meaning |
 | --- | --- |

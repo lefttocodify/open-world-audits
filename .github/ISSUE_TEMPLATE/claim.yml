@@ -1,5 +1,5 @@
 name: Claim findings to check
-description: Reserve about 20 findings of an audit while you read the texts behind them.
+description: Reserve 20 to 25 findings of an audit while you read the texts behind them.
 title: "Claim: ES findings"
 labels: [claim]
 body:

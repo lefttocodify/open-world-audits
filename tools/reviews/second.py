@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import secrets
 import sys
 from collections.abc import Callable, Iterable, Sequence
@@ -115,8 +116,12 @@ def draw(number: int, *, more: bool) -> None:
 
 
 def may_be_same(one: str, other: str) -> bool:
-    """Say whether two names may be one model's: the words of one are a run of the other's."""
-    short, long = sorted((one.casefold().split(), other.casefold().split()), key=len)
+    """Say whether two names may be one model's: the words of one are a run of the other's.
+
+    Words are letters and digits, so an id, claude-opus-5-6, and a name, Claude Opus 5.6, agree.
+    """
+    names = (re.findall(r"[^\W_]+", name.casefold()) for name in (one, other))
+    short, long = sorted(names, key=len)
     starts = range(len(long) - len(short) + 1)
     return any(long[at : at + len(short)] == short for at in starts)
 
