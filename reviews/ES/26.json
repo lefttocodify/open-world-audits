@@ -1,0 +1,135 @@
+{
+  "schema": "finding-batch/1",
+  "claim": 26,
+  "jurisdiction": "ES",
+  "release": "ES-2026-12-24-14",
+  "account": {
+    "account_id": 117197308,
+    "login": "KarlaS99"
+  },
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "read_at": "2026-12-25T00:21:51Z",
+  "findings": [
+    {
+      "id": "ES:reference-to-repealed:183e8274de790e94",
+      "answer": "confirmed",
+      "quote": "Véanse los artículos 380 a 381 de las presentes Ordenanzas que regulan las operaciones de ingreso en general",
+      "note": "Article 380 is the Ordenanzas' own: note 1 to the article says \"de las presentes Ordenanzas\", and the last wording of 380 governs how customs debts are paid in, as the note describes."
+    },
+    {
+      "id": "ES:reference-to-repealed:1f0d6fe1905bb711",
+      "answer": "confirmed",
+      "quote": "lo dispuesto en la regla tercera del artículo ochenta y cuatro, salvo si el acreedor prestare fianza suficiente",
+      "note": "Article 84 is this law's own: it names no other law, and rule three of the repealed 84 gave the creditor interim possession of the mortgaged goods, which this article sets aside for vehicles."
+    },
+    {
+      "id": "ES:reference-to-repealed:23f4a90040f9d526",
+      "answer": "confirmed",
+      "quote": "en la forma establecida en el artículo 369 de estas Ordenanzas, si la suma a afianzar excediese de diez mil pesetas",
+      "note": "Article 369 is the Ordenanzas' own, as the text says; its last wording set out the guarantee signed by two merchants for sums from 10,000 pesetas."
+    },
+    {
+      "id": "ES:reference-to-repealed:275aa823e2fbd9b6",
+      "answer": "confirmed",
+      "quote": "después de haberse colocado los signos de circulación, conforme dispone el artículo 378",
+      "note": "Article 378 is the Ordenanzas' own: its first official wording, in force from 1948, had seized goods marked before delivery to buyers and referred back to article 422. It was replaced in 1967."
+    },
+    {
+      "id": "ES:reference-to-repealed:2cc42decf13e13bc",
+      "answer": "confirmed",
+      "quote": "Se dará cumplimiento a lo dispuesto en el artículo 178 de este Reglamento",
+      "note": "Article 178 is this Regulation's own, as the text says, and it lies in the block of articles 177 to 189, which the publisher marks as repealed as a whole."
+    },
+    {
+      "id": "ES:reference-to-repealed:2f3870234dfe21d1",
+      "answer": "confirmed",
+      "quote": "una de las epizootias comprendidas en los artículos 4.º y 5.º, de este Reglamento",
+      "note": "Article 5 is this Regulation's own, as the text says; its last wording listed the diseases subject to official declaration, which is what the citing article is about."
+    },
+    {
+      "id": "ES:reference-to-repealed:3369dc5917e5f135",
+      "answer": "confirmed",
+      "quote": "Se dará cumplimiento a lo dispuesto en el artículo 178 de este Reglamento",
+      "note": "Article 178 is this Regulation's own, as the text says for land contaminated by blackleg; it falls in the block of articles 177 to 189, marked as repealed as a whole."
+    },
+    {
+      "id": "ES:reference-to-repealed:3722e17f68e3be50",
+      "answer": "confirmed",
+      "quote": "Véanse los artículos 380 a 381 de las presentes Ordenanzas que regulan las operaciones de ingreso en general",
+      "note": "Article 381 closes the range that note 1 cites \"de las presentes Ordenanzas\"; its last wording dealt with moving funds from customs offices to the Bank of Spain, as the note describes."
+    },
+    {
+      "id": "ES:reference-to-repealed:3d5790cf36ffecef",
+      "answer": "confirmed",
+      "quote": "se redondearán en pesetas, con eliminación de los céntimos, en la forma ya prevista en el artículo 100",
+      "note": "Article 100 is the Ordenanzas' own: no other law is named, and the last wording of 100 held the rule on dropping fractions of a peseta in assessments that this article refers to."
+    },
+    {
+      "id": "ES:reference-to-repealed:3db64c72e770ea39",
+      "answer": "confirmed",
+      "quote": "en forma análoga a lo prevenido en el artículo 369 de estas Ordenanzas cuando los referidos Jefes lo estimen necesario",
+      "note": "Article 369 is the Ordenanzas' own, as the text says; its last wording set out the obligation guaranteed by merchants and itself referred back to article 110."
+    },
+    {
+      "id": "ES:reference-to-repealed:4ca3fcaf37399f25",
+      "answer": "confirmed",
+      "quote": "se sujetarán a las normas que establece el artículo 113 de estas Ordenanzas",
+      "note": "Article 113 is the Ordenanzas' own, as the text says; its last wording governed protests over the quality or quantity of goods, the claims this article speaks of."
+    },
+    {
+      "id": "ES:reference-to-repealed:4f022d4b8a17fae1",
+      "answer": "confirmed",
+      "quote": "una de las epizootias comprendidas en los artículos 4.º y 5.º, de este Reglamento",
+      "note": "Article 4 is this Regulation's own, as the text says; its last wording was the list of animal diseases subject to strict sanitary measures."
+    },
+    {
+      "id": "ES:reference-to-repealed:545c883fe900a164",
+      "answer": "confirmed",
+      "quote": "de que se trata en la regla 5.ª del artículo 100 de estas Ordenanzas",
+      "note": "Article 100 is the Ordenanzas' own, as the text says at rule 4; rule 8 cites it again. The rule 5 it names is not in the last wording of 100, but the whole article is repealed."
+    },
+    {
+      "id": "ES:reference-to-repealed:695ce2e530ed3fb3",
+      "answer": "confirmed",
+      "quote": "las mercancías a que se refiere el artículo 277 de estas Ordenanzas",
+      "note": "Article 277 is the Ordenanzas' own, as the text says in case 16; its last wording governed bay traffic under the same series C, number 1 document."
+    },
+    {
+      "id": "ES:reference-to-repealed:6c7c945c35cde3f5",
+      "answer": "confirmed",
+      "quote": "«Guía de Origen y Sanidad Pecuaria» señalada en el artículo 32 de este Reglamento",
+      "note": "Article 32 is this Regulation's own, as the text says; its last wording created the certificate of origin and animal health that the citing article requires."
+    },
+    {
+      "id": "ES:reference-to-repealed:771123e05b0a35f2",
+      "answer": "confirmed",
+      "quote": "«Guía de Origen y Sanidad Pecuaria» según se preceptúa en los artículos 32 y 33",
+      "note": "The bare number 32 is this Regulation's own: no other law is named, and the last wording of 32 required the same certificate of origin and animal health for moving livestock."
+    },
+    {
+      "id": "ES:reference-to-repealed:811b5af1467aa239",
+      "answer": "confirmed",
+      "quote": "con las facultades que les otorga el artículo 24 de estas Ordenanzas",
+      "note": "Article 24 is the Ordenanzas' own, as the text says; its last wording listed the powers and duties of the Inspectores de Muelles, whose character this article gives to the Interventores."
+    },
+    {
+      "id": "ES:reference-to-repealed:a3c050521cfd918d",
+      "answer": "confirmed",
+      "quote": "Presidir las Juntas Arbitrales a que se refiere el artículo 365 de estas Ordenanzas",
+      "note": "Article 365 is the Ordenanzas' own, as the text says; its last wording governed the procedure before the Juntas Arbitrales that the citing article names."
+    },
+    {
+      "id": "ES:reference-to-repealed:bfa3f0951e8c9aee",
+      "answer": "confirmed",
+      "quote": "deberán remitirse los originales a la Dirección General de Aduanas, conforme previene el artículo 362 de estas Ordenanzas",
+      "note": "Article 362 is the Ordenanzas' own, as the text says; its last wording required files with a final decision of the Juntas Arbitrales to be sent to the Dirección General."
+    },
+    {
+      "id": "ES:reference-to-repealed:cd960d8ff687d66d",
+      "answer": "confirmed",
+      "quote": "De conformidad con lo dispuesto en el artículo 178 de este Reglamento",
+      "note": "Article 178 is this Regulation's own, as the text says for swine erysipelas zones; it falls in the block of articles 177 to 189, marked as repealed as a whole."
+    }
+  ]
+}
